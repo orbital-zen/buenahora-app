@@ -1,0 +1,1739 @@
+@import './ui-feedback.css';
+@import './workspace-type-scale.css';
+/* Operate system. Canvas interiors retain their existing geometry, colors and controls. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) {
+ --primary:light-dark(var(--ui-light-accent,#6e00fe),var(--ui-dark-accent,#b499ff));--accent:var(--primary);
+ --background:light-dark(var(--ui-light-background,#f7f8fa),var(--ui-dark-background,#14161b));
+ --card:light-dark(var(--ui-light-surface,#fff),var(--ui-dark-surface,#20232b));
+ --text:light-dark(var(--ui-light-text,#232630),var(--ui-dark-text,#edf0f6));
+ --surface:color-mix(in srgb,var(--text) 5%,var(--card));--muted:color-mix(in srgb,var(--text) 67%,var(--card));--line:color-mix(in srgb,var(--text) 12%,var(--card));
+ --primary-ink:light-dark(var(--ui-light-accent-ink,#fff),var(--ui-dark-accent-ink,#111));--sidebar-bg:light-dark(var(--ui-light-sidebar,#eef0f4),var(--ui-dark-sidebar,#191c23));--sidebar-ink:light-dark(var(--ui-light-sidebar-ink,#111),var(--ui-dark-sidebar-ink,#fff));
+ font-size:.875rem;background:var(--background);color:var(--text);
+}
+.module-rail,.header-identity,.topbar-context { display:none; }
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar { top:6rem;bottom:1rem;left:1rem;width:15rem;padding:0 0 0 4.75rem;background:transparent;border:0;gap:1.25rem; }
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar > .brand {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .module-rail {position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:.5rem;background:var(--card);padding:.75rem .5rem;border-radius:2rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .module-rail button {width:2.75rem;height:2.75rem;border:0;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .module-rail button[hidden] {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .module-rail button:hover {color:var(--primary);background:var(--surface);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .module-rail button.active {background:var(--text);color:var(--primary);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .sidebar-search {font-size:.8125rem;width:100%;background:var(--card);border:0;border-radius:1.25rem;padding:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-search kbd {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .nav-label:not(.space-label),.orbita#orbita-workspace:not(.canvas-fullscreen) .plan-card {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar nav > [data-view=overview] {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen)[data-ui-module=general] .sidebar nav > [data-view=overview] {display:flex;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#store-navigation,#scheduling-navigation,#creative-navigation,#company-navigation) {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen)[data-ui-module=store] #store-navigation,.orbita#orbita-workspace:not(.canvas-fullscreen)[data-ui-module=scheduling] #scheduling-navigation,.orbita#orbita-workspace:not(.canvas-fullscreen)[data-ui-module=creative] #creative-navigation,.orbita#orbita-workspace:not(.canvas-fullscreen)[data-ui-module=company] #company-navigation {display:block;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .nav-item {font-size:.8125rem;gap:.625rem;padding:.75rem .625rem;min-height:2.5rem;border-radius:.875rem;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .navigation-parent {color:var(--text);font-weight:600;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .store-submenu {margin:.375rem 0;padding-left:0;border:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .store-submenu button {font-size:.8125rem;min-height:2.375rem;padding:.625rem .75rem;border-radius:.75rem;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .store-submenu button.active {background:var(--card);color:var(--primary);font-weight:600;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {border:0;background:var(--card);border-radius:1rem;padding:.375rem;margin-top:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .profile {padding:.625rem;gap:.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .profile :is(strong,small) {font-size:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .app-shell {margin-left:16.5rem;padding-top:5.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar {position:fixed;inset:0 0 auto;z-index:50;height:5rem;min-height:5rem;padding:0 1.75rem;gap:1.25rem;background:var(--background);border:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .header-identity {display:flex;align-items:center;gap:.625rem;color:var(--text);text-decoration:none;width:13rem;flex:none;font-size:1.5rem;letter-spacing:-.04em;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .header-identity img {max-width:10rem;height:2.5rem;object-fit:contain;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .header-identity > svg {background:var(--primary);color:var(--primary-ink);padding:.375rem;box-sizing:content-box;border-radius:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar .breadcrumbs {display:contents;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .breadcrumbs > :not(button) {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context {display:flex;justify-content:center;align-items:center;flex:1;gap:.375rem;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button {border:0;border-radius:2rem;padding:.75rem 1rem;background:var(--card);color:var(--muted);font-size:.8125rem;white-space:nowrap;cursor:pointer;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button.active {color:var(--text);font-weight:600;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-right {gap:.625rem;flex:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #save-state {font-size:.85rem;white-space:nowrap;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar .icon-btn {width:2.5rem;height:2.5rem;background:var(--card);border:0;border-radius:50%;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar .icon-btn svg {width:1.25rem;height:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main {padding:1rem 1.75rem 2rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .page-heading {margin-bottom:1.75rem;gap:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main h1 {font-size:1.875rem;line-height:1.2;letter-spacing:-.04em;font-weight:600;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main h2 {font-size:1.125rem;line-height:1.4;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main :is(.panel,.metric-card,.settings-panel) {background:var(--card);border:0;box-shadow:none;border-radius:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#workspace-main,#editor-dialog) .button {font-size:.8125rem;min-height:2.5rem;padding:.625rem 1rem;border-radius:2rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#workspace-main,#editor-dialog) .button.primary {background:var(--primary);color:var(--primary-ink);border-color:transparent;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#workspace-main,#editor-dialog) .button.secondary {background:var(--surface);color:var(--text);border-color:transparent;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#workspace-main,#editor-dialog) :is(input,select,textarea) {font-size:.875rem;accent-color:var(--primary);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#workspace-main,#editor-dialog) :is(label,p,small,.section-note) {font-size:.8125rem;line-height:1.55;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.inline-check,.work-check) {display:flex!important;align-items:center;gap:.625rem!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.inline-check,.work-check) input {margin:0 .375rem 0 0;flex:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer {position:fixed;inset:0 0 0 auto;margin:0;height:100dvh;max-height:100dvh;width:min(42rem,100vw);max-width:100vw;padding:2rem;border:0;border-radius:1.5rem 0 0 1.5rem;background:var(--card);color:var(--text);box-shadow:-1rem 0 4rem #0002;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer .modal-x {position:sticky;top:0;float:right;z-index:2;background:var(--surface);color:var(--text);border:0;width:2rem;height:2rem;border-radius:50%;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog h2 {font-size:1.5rem;line-height:1.3;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog form {gap:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .palette-mode-label {max-width:15rem;display:grid;gap:.5rem;margin:1.5rem 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .palette-fields {display:grid;gap:.5rem;max-width:36rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .palette-field {display:grid;grid-template-columns:1fr auto 3rem;gap:1rem;align-items:center;padding:1rem;background:var(--surface);border-radius:.875rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .palette-field input {padding:0;width:2.75rem;height:2.25rem;border:0;border-radius:.5rem;cursor:pointer;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .palette-field code {font-size:.75rem;color:var(--muted);}
+@media(max-width:1180px) { .orbita#orbita-workspace:not(.canvas-fullscreen) .header-identity {width:10rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button {padding:.625rem .75rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button:last-child {display:none;} }
+@media(max-width:900px) { .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context {display:none;} .orbita#orbita-workspace:not(.canvas-fullscreen) .header-identity {flex:1;} .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar {width:14rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) .app-shell {margin-left:15.5rem;} }
+@media(max-width:1024px) { .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context {display:none;} .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar {height:4.5rem;min-height:4.5rem;padding:0 1rem;gap:.5rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) .header-identity {width:auto;min-width:0;font-size:1.25rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) .header-identity > svg {width:1.25rem;height:1.25rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar {top:4.5rem;bottom:0;left:0;width:min(19rem,90vw);padding:1rem 1rem 1rem 5rem;background:var(--background);transform:translateX(-110%);z-index:49;} .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar.open {transform:none;} .orbita#orbita-workspace:not(.canvas-fullscreen) .module-rail {top:1rem;left:.5rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) .app-shell {margin-left:0;padding-top:5rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main {padding:.75rem 1rem 2rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) #save-state {max-width:8rem;overflow:hidden;text-overflow:ellipsis;} .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-right {gap:.375rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-right .top-divider {display:none;} .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-right .icon-btn {width:2rem;height:2rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar .mobile-toggle {display:grid;} .orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer {padding:1.5rem;border-radius:1rem 0 0 1rem;} }
+@media(max-width:480px) { .orbita#orbita-workspace:not(.canvas-fullscreen) #save-state {display:none;} }
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .reservations-toolbar {display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:1rem;background:var(--card);border-radius:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #catalog-search {display:flex;align-items:center;gap:.5rem;flex:1;min-width:15rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #catalog-search label {flex:1;max-width:19rem;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #catalog-search :is(input,select) {width:100%;background-color:var(--surface);border:0;font-size:.8125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .catalog-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:1.25rem;align-items:stretch;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .reservation-card {padding:1.375rem;gap:1rem;border:0;border-radius:1.25rem;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .reservation-card h2 {font-size:1.0625rem;line-height:1.45;font-weight:600;margin:0;overflow-wrap:anywhere;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-card-heading {display:flex;align-items:start;justify-content:space-between;gap:1rem;position:relative;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-symbol {width:3rem;height:3rem;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--primary) 10%,var(--card));color:var(--primary);border-radius:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-card-heading .catalog-image-frame {width:100%;height:9rem;aspect-ratio:auto;margin:0;background:var(--surface);border-radius:.875rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .has-image .catalog-status {position:absolute;right:.5rem;top:.5rem;background:var(--card);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-status {display:inline-flex;align-items:center;gap:.375rem;padding:.25rem .5rem;border-radius:2rem;background:var(--surface);color:var(--muted);font-size:.6875rem;white-space:nowrap;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-status i {width:.375rem;height:.375rem;border-radius:50%;background:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-status.is-active i {background:light-dark(#25845c,#75c9a4);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .catalog-description {color:var(--muted);font-size:.8125rem;margin:0;line-height:1.6;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-price {display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin-top:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-price strong {font-size:1.5rem;font-weight:600;letter-spacing:-.035em;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-price > :is(span,small) {font-size:.75rem;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-price small {flex-basis:100%;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:0;padding:1rem 0;border-block:1px solid var(--line);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-facts dt {display:flex;align-items:center;gap:.375rem;font-size:.6875rem;color:var(--muted);margin-bottom:.375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-facts dd {margin:0;font-size:.8125rem;font-weight:500;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-card-footer {display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:auto;min-height:2.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-card-footer > span {display:flex;gap:.375rem;align-items:center;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-card-footer small {font-size:.6875rem;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-copy {display:grid;place-items:center;width:2.25rem;height:2.25rem;border:0;background:transparent;border-radius:50%;color:var(--muted);cursor:pointer;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-copy:hover {background:var(--surface);color:var(--primary);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-package-content {font-size:.8125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-package-content summary {cursor:pointer;color:var(--muted);padding:.375rem 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-package-content ul {padding-top:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-directory {display:grid;gap:.5rem;background:var(--card);padding:.75rem;border-radius:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-row {display:flex;align-items:center;gap:1rem;padding:1rem;margin-left:calc(var(--category-depth) * 1rem);border-radius:1rem;background:var(--card);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-row:hover {background:var(--surface);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-copy {flex:1;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .category-copy h2 {font-size:.9375rem;overflow-wrap:anywhere;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-copy p {font-size:.75rem;color:var(--muted);margin:.25rem 0 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-service-count {font-size:.75rem;color:var(--muted);white-space:nowrap;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-person-top {display:flex;justify-content:space-between;align-items:center;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .directory-person-avatar {display:grid;place-items:center;width:3.25rem;height:3.25rem;border-radius:50%;background:color-mix(in srgb,var(--primary) 12%,var(--card));color:var(--primary);font-size:1rem;font-weight:600;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .directory-person-avatar.location,.orbita#orbita-workspace:not(.canvas-fullscreen) .directory-person-avatar.resource {border-radius:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-contact {display:grid;gap:.75rem;margin:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-contact div {display:flex;gap:.5rem;align-items:center;font-size:.8125rem;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-contact :is(dt,dd) {margin:0;overflow-wrap:anywhere;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .reservation-settings {padding:1.75rem;gap:1.75rem;max-width:64rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .reservation-settings > .form-grid {gap:1.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .reservation-hours {border:0!important;border-radius:1.25rem;padding:1.25rem!important;background:var(--surface);margin:0;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .reservation-hours > h2 {font-size:1rem;font-weight:600;margin:0 0 1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .reservation-period {display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:1rem;align-items:end;padding:1rem;background:var(--card);border-radius:.875rem;margin-bottom:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .reservation-period label {display:grid;gap:.5rem;font-size:.75rem;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .reservation-period :is(input,select) {min-width:0;width:100%;margin:0;font-size:.8125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .reservation-period[data-date-period] {grid-template-columns:1.2fr auto 1fr 1fr auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .reservation-hours .section-note {background:transparent;padding:.75rem 0;color:var(--muted);border:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .kanban-board {gap:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .kanban-column {padding:.75rem;border-radius:1.25rem;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .kanban-column h2 {display:flex;gap:.5rem;align-items:center;margin:0 0 1rem;padding:.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .column-name {padding:0;border:0;background:transparent;text-align:left;flex:1;min-width:0;white-space:normal;color:var(--text);font-size:.875rem;font-weight:600;cursor:text;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .column-name:disabled {opacity:1;cursor:default;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .column-name input {width:100%;min-width:0;font-size:.875rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .kanban-task {background:var(--card);border:0;border-radius:1.125rem;padding:1.125rem;box-shadow:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .kanban-task h3 {font-size:.9375rem;font-weight:500;line-height:1.5;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .task-inline-description {font-size:.8125rem;color:var(--muted);line-height:1.6;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .task-progress-summary {display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:center;margin-top:1rem;font-size:.6875rem;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) progress {appearance:none;width:100%;height:.3rem;border:0;border-radius:2rem;overflow:hidden;background:var(--surface);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) progress::-webkit-progress-bar {background:var(--surface);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) progress::-webkit-progress-value {background:var(--primary);border-radius:2rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) progress::-moz-progress-bar {background:var(--primary);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .task-progress-summary progress {grid-column:1/-1;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #kanban-board .task-progress-summary progress {
+  --task-progress-track:color-mix(in srgb,var(--task-pastel) 86%,#000);
+  background:var(--task-progress-track);
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #kanban-board .task-progress-summary progress::-webkit-progress-bar {
+  background:var(--task-progress-track);
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .task-card-signals {display:flex;align-items:center;gap:.75rem;margin-top:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .task-card-signals button,.orbita#orbita-workspace:not(.canvas-fullscreen) .task-card-signals > span:not(.task-person-avatar) {display:flex;align-items:center;gap:.375rem;background:none;border:0;color:var(--muted);font-size:.75rem;cursor:pointer;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .task-person-avatar {display:grid;place-items:center;flex:none;width:1.875rem;height:1.875rem;overflow:hidden;border-radius:50%;background:color-mix(in srgb,var(--primary) 12%,var(--card));color:var(--primary);font-size:.6875rem;font-weight:600;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .task-person-avatar img {width:100%;height:100%;object-fit:cover;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .task-footer {font-size:.6875rem;color:var(--muted);margin-top:.75rem;flex-wrap:wrap;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .task-board-progress {display:grid;gap:.625rem;margin:0 0 1.5rem;max-width:30rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .task-board-progress > div {display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .task-board-progress span {color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .kanban-board.timeline-mode {display:block;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .project-timeline {padding:1.25rem;background:var(--card);border-radius:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-toolbar {display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-toolbar p {font-size:.75rem;color:var(--muted);margin:.25rem 0 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-scroll {overflow:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-grid {min-width:48rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-head {display:grid;grid-template-columns:14rem repeat(7,1fr);background:var(--surface);border-radius:.75rem;font-size:.75rem;align-items:center;text-align:center;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-head > * {padding:1rem .5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-head strong {text-align:left;padding-left:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-row {display:grid;grid-template-columns:14rem 1fr;min-height:6rem;border-bottom:1px solid var(--line);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-person {display:flex;align-items:center;gap:.75rem;padding:1rem;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-person > span:last-child {display:grid;gap:.25rem;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-person strong {font-size:.8125rem;line-height:1.4;font-weight:500;overflow-wrap:anywhere;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-person small {font-size:.6875rem;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-track {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;position:relative;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-day {grid-row:1;height:100%;border-left:1px solid var(--line);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .is-today {background:color-mix(in srgb,var(--primary) 5%,transparent);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-range {position:relative;grid-row:1;grid-column:var(--from)/span var(--span);margin:.5rem .25rem;padding:.75rem;text-align:left;border:1px solid color-mix(in srgb,var(--primary) 22%,var(--card));border-radius:.75rem;background:color-mix(in srgb,var(--primary) 11%,var(--card));color:var(--text);display:grid;gap:.25rem;cursor:pointer;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-range strong {font-size:.75rem;font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-range small {font-size:.625rem;color:var(--muted);white-space:nowrap;overflow:hidden;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-range.tone-1 {background:color-mix(in srgb,#f0ba5b 18%,var(--card));border-color:color-mix(in srgb,#f0ba5b 35%,var(--card));}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-range.tone-2 {background:color-mix(in srgb,#dd86aa 16%,var(--card));border-color:color-mix(in srgb,#dd86aa 30%,var(--card));}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-undated {padding-top:1rem;font-size:.8125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-undated button {margin:.75rem .5rem 0 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-project-tasks {display:grid;gap:.75rem;}
+@media(max-width:760px) { .orbita#orbita-workspace:not(.canvas-fullscreen) #catalog-search {flex-wrap:wrap;min-width:0;} .orbita#orbita-workspace:not(.canvas-fullscreen) #catalog-search label {flex-basis:100%;max-width:none;} .orbita#orbita-workspace:not(.canvas-fullscreen) .category-row {gap:.5rem;flex-wrap:wrap;margin-left:calc(var(--category-depth) * .5rem);padding:.75rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) .category-row .catalog-status {display:none;} .orbita#orbita-workspace:not(.canvas-fullscreen) .category-service-count {margin-left:auto;} .orbita#orbita-workspace:not(.canvas-fullscreen) .reservation-period,.orbita#orbita-workspace:not(.canvas-fullscreen) .reservation-period[data-date-period] {grid-template-columns:1fr 1fr;gap:.75rem;padding:.875rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) .reservation-period label:first-child {grid-column:1/-1;} .orbita#orbita-workspace:not(.canvas-fullscreen) .reservation-period > button {justify-self:end;grid-column:2;} .orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .reservation-settings {padding:1.25rem;} .orbita#orbita-workspace:not(.canvas-fullscreen) .task-board-toolbar {flex-wrap:wrap;} .orbita#orbita-workspace:not(.canvas-fullscreen) .task-board-progress > div {flex-wrap:wrap;} }
+
+.orbita#orbita-workspace.canvas-fullscreen :is(.module-rail,.header-identity,.topbar-context) {display:none!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .module-rail,.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {background:var(--sidebar-bg);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .module-rail button:not(.active),.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom .nav-item,.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom .profile {color:var(--sidebar-ink);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom .profile small {color:color-mix(in srgb,var(--sidebar-ink) 72%,var(--sidebar-bg));}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .scheduling-line-chart path[stroke] {stroke:var(--primary);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar svg {transition:color .18s ease,filter .18s ease;}
+html.theme-dark .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar :is(button,a):hover > svg {color:#fff;filter:drop-shadow(0 0 .25rem #ffffff80);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) {--accent-text:light-dark(var(--ui-light-accent-text,#6e00fe),var(--ui-dark-accent-text,#b499ff));--chart-color:light-dark(var(--ui-light-chart,#6e00fe),var(--ui-dark-chart,#b499ff));}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar {height:auto;max-height:calc(100dvh - 7rem);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-navigation {flex:1;min-height:0;overflow:auto;scrollbar-width:thin;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {flex:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .header-orbit-symbol {display:grid;place-items:center;width:2.5rem;height:2.5rem;background:var(--primary);color:var(--primary-ink);border-radius:.75rem;font-size:2rem;font-weight:400;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .module-rail button.active {background:var(--primary);color:var(--primary-ink);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .store-submenu button.active,.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-symbol {color:var(--accent-text);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .scheduling-line-chart path[stroke] {stroke:var(--chart-color);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .catalog-product-card > h2 {min-height:3rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .catalog-category-label {display:block;font-size:.75rem;line-height:1.25;min-height:1rem;color:var(--muted);margin-top:-.5rem;}
+@media(max-width:1024px){.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar{max-height:calc(100dvh - 4.5rem);}}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#workspace-main,#editor-dialog) :is(button,a).primary {background:var(--primary)!important;color:var(--primary-ink)!important;border-color:transparent;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#workspace-main,#editor-dialog) :is(button,a).primary:hover {background:color-mix(in srgb,var(--primary) 88%,var(--text))!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#workspace-main,#editor-dialog) .button.secondary {background:var(--surface)!important;color:var(--text)!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #kanban-board .task-footer {font-size:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .work-tabs button[aria-selected=true] {background:var(--primary);color:var(--primary-ink);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar {box-shadow:none;}
+@media(max-width:1024px){.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar:not(.open){visibility:hidden;pointer-events:none;}.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar.open{visibility:visible;pointer-events:auto;translate:0;transform:none;}}
+
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .settings-tabs button.active {background:var(--surface);color:var(--accent-text);}
+
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#workspace-main,#editor-dialog) :is(button,a).primary {border-color:transparent!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .app-footer {font-size:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .nav-count {background:var(--primary);color:var(--primary-ink);}
+@media(max-width:760px){
+ .orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .reservations-toolbar {display:grid;grid-template-columns:minmax(0,1fr);}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) #catalog-search {display:grid;grid-template-columns:minmax(0,1fr);width:100%;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) #catalog-search label {width:100%;max-width:none;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) #catalog-search :is(input,select) {min-width:0;width:100%;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .reservations-toolbar > .heading-actions {justify-content:space-between;}
+}
+
+/* Global modules in the header; the sidebar contains the active module only. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar {padding-inline:1.5rem;border:0!important;box-shadow:none!important;transition:box-shadow .2s ease;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar.is-scrolled {box-shadow:0 .375rem 1.5rem #080c1510!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .header-identity {width:13rem;gap:.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .header-orbit-symbol {width:1.875rem;padding:0;line-height:1;flex:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .header-orbit-symbol svg {width:1.875rem;height:1.875rem;display:block;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context {
+  display:flex;
+  flex:0 0 auto;
+  width:max-content;
+  margin-inline:auto;
+  gap:.25rem;
+  padding:.25rem;
+  border-radius:999px;
+  background:#fff;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button {padding:.75rem .875rem;font-size:.8125rem;flex:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button[hidden] {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button.active {background:var(--text);color:var(--card);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar {left:1.5rem;width:14rem;padding:0;gap:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .sidebar-search {width:2.5rem;height:2.5rem;min-height:2.5rem;padding:0;display:grid;place-items:center;flex:none;align-self:flex-start;border-radius:50%;background:var(--card);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-search :is(span,kbd) {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-search svg {width:1.25rem;height:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-navigation {padding:.75rem .5rem;background:var(--sidebar-bg);border-radius:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {width:100%;box-sizing:border-box;margin-inline:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-right :is(.icon-btn,.my-avatar) {display:grid;place-items:center;width:2.5rem;min-width:2.5rem;height:2.5rem;min-height:2.5rem;padding:0!important;border:0;border-radius:50%;flex:none;font-size:.875rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-right .header-mode-toggle {background:light-dark(#fff,var(--card))!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-right .header-mode-toggle:hover {background:var(--surface)!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer.search-dialog {inset:0;margin:auto;width:min(40rem,calc(100vw - 2rem));height:fit-content;max-height:75dvh;border-radius:1.5rem;box-shadow:0 1.5rem 5rem #0003;animation:ui-search-in .22s ease both;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer.search-dialog[data-drawer-state=closing] {animation:ui-search-out .22s ease both;}
+@keyframes ui-search-in {from{opacity:0;transform:translateY(.5rem);}to{opacity:1;transform:none;}}
+@keyframes ui-search-out {from{opacity:1;transform:none;}to{opacity:0;transform:translateY(.5rem);}}
+@media(max-width:1180px) {
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .header-identity {width:11rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) #save-state {display:none;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button {padding:.75rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button:last-child {display:block;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button:last-child[hidden] {display:none;}
+}
+@media(max-width:1024px) {
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .header-identity {width:auto;margin-right:auto;font-size:1.25rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar {height:8.5rem;min-height:8.5rem;flex-wrap:wrap;align-content:center;gap:.75rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context {order:4;flex-basis:100%;justify-content:flex-start;overflow-x:auto;padding-bottom:.125rem;scrollbar-width:thin;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button {padding:.625rem .875rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar {top:9rem;left:1rem;max-height:calc(100dvh - 10rem);padding:1rem;width:16rem;background:var(--background);border-radius:1.25rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .app-shell {padding-top:9rem;}
+}
+@media(max-width:480px) {
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar {padding-inline:1rem;gap:.5rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-right :is(.icon-btn,.my-avatar) {width:2rem;min-width:2rem;height:2rem;min-height:2rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .header-identity {font-size:1.25rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .header-orbit-symbol {height:2.25rem;}
+}
+@media(prefers-reduced-motion:reduce) {
+ .orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer.search-dialog {animation:none;}
+}
+
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar {width:12.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .app-shell {margin-left:14rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .sidebar-search {width:100%;display:flex;justify-content:flex-start;gap:.625rem;padding:0 .875rem;box-sizing:border-box;border-radius:2rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-search span {display:inline;font-size:.8125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #task-count {border-radius:999rem;}
+
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-row {border-bottom:1px solid var(--line);border-radius:0;margin-left:calc(var(--category-depth) * 2rem);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-row[style*="--category-depth:0"] {background:var(--surface);border-radius:.875rem;margin-top:1rem;}
+@media(max-width:1024px){.orbita#orbita-workspace:not(.canvas-fullscreen) .app-shell{margin-left:0}.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar{width:15rem}}
+
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .store-submenu:not(.team-submenu) {margin-inline:0!important;padding-inline:0!important;width:100%;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .store-submenu:not(.team-submenu) > button {margin-inline:0!important;padding-inline:.75rem!important;width:100%;box-sizing:border-box;}
+
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .module-heading {cursor:default;padding-inline:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .profile-menu {position:fixed;inset:4.5rem 1.5rem auto auto;margin:0;padding:.5rem;width:17rem;border:0;border-radius:1rem;background:var(--card);color:var(--text);box-shadow:0 .75rem 2.5rem #0002;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .profile-menu button {display:flex;align-items:center;gap:.75rem;width:100%;padding:.875rem;border:0;background:transparent;color:inherit;font-size:.8125rem;text-align:left;border-radius:.75rem;cursor:pointer;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .profile-menu button:hover {background:var(--surface);}
+
+.orbita#orbita-workspace:not(.canvas-fullscreen) #save-state {display:none!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .profile-menu button {justify-content:flex-start!important;text-align:left!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .profile-menu button svg {flex:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .filter-search {background:var(--card)!important;overflow:hidden;border-radius:2rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .filter-search input {background:transparent!important;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-navigation {margin-top:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {margin-top:0;}
+@media(min-width:1025px){.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main > [data-panel=overview] {padding-top:0!important;}}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar > :is(.sidebar-search,.sidebar-navigation,.sidebar-bottom) {margin:0!important;}
+/* Refinements requested on 18 November. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) .private-area-empty {padding-inline:.75rem;margin-inline:0;line-height:1.4;font-size:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom a[href="/administracion"] {background:var(--primary);color:#fff;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom a[href="/administracion"] svg {color:#fff;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .module-heading {font-size:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .team-navigation > .navigation-parent {font-weight:400;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button {
+  padding:.5rem 1rem;
+  background:transparent;
+  color:#4b5563;
+  transition:background-color .2s ease,color .2s ease;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button:hover {
+  background:var(--secondary);
+  color:var(--secondary-ink);
+}
+@media (min-width:1025px) and (max-width:1180px) {
+  .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button {padding-inline:.75rem;}
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context button.active {background:var(--primary);color:var(--primary-ink);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(button,input,textarea,select,a):focus {outline:none!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(button,input,textarea,select,a):focus-visible {box-shadow:0 0 0 .1875rem color-mix(in srgb,var(--primary) 30%,transparent);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer {border-radius:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.compact-drawer {width:min(30rem,100vw);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.compact-drawer .create-grid {grid-template-columns:1fr;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .integration-notice {background:light-dark(#e5edff,#263452);color:light-dark(#253b65,#e3ebff);border:0!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .integration-notice strong {display:block;font-size:1rem;margin-bottom:.125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .integration-notice .button.secondary {background:light-dark(#fff,#344970)!important;color:inherit!important;border:0!important;font-weight:600;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today {background:light-dark(#dfeee9,#203c36);color:light-dark(#183e33,#e4f5ed);border:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .scheduling-today :is(p,small,.scheduling-appointment-meta) {color:inherit;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) {--secondary:light-dark(var(--ui-light-secondary,#e5edf9),var(--ui-dark-secondary,#343d50));--secondary-ink:light-dark(var(--ui-light-secondary-ink,#111),var(--ui-dark-secondary-ink,#fff));--outline-color:light-dark(var(--ui-light-outline,#56627a),var(--ui-dark-outline,#bac4da));}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#workspace-main,#editor-dialog) .button.secondary {background:var(--secondary)!important;color:var(--secondary-ink)!important;border:1px solid transparent!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#workspace-main,#editor-dialog) .button.outline {background:transparent!important;border:1px solid var(--outline-color)!important;color:var(--text)!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .palette-fields {grid-template-columns:repeat(2,minmax(0,1fr));max-width:none;gap:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .palette-field {grid-template-columns:1fr auto;gap:.625rem;padding:1.125rem;background:var(--background);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .palette-field > span {font-weight:500;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .palette-field input {grid-column:2;grid-row:1/3;width:3.5rem;height:3.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .palette-field code {grid-column:1;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .palette-preview {grid-column:1/-1;padding:1.25rem 0;display:grid;gap:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-directory {display:grid;gap:1rem;background:transparent;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-group {background:var(--card);padding:.5rem 1.25rem;border-radius:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-group .category-row {margin:0!important;padding:1rem 0!important;border:0;background:transparent!important;border-radius:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-group > .category-row h2 {font-weight:600;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-children {list-style:none;margin:0 0 .75rem 1.25rem;padding:0 0 0 1.25rem;border-left:1px solid var(--line);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-children .catalog-symbol {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-children .category-row h2 {font-size:.875rem!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .category-children .category-row {border-top:1px solid var(--line);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer.search-dialog {inset:var(--search-top) auto auto var(--search-left);margin:0;width:var(--search-width);height:auto;max-height:none;padding:0;border:0;border-radius:2rem;background:transparent;box-shadow:none;overflow:visible;animation:ui-search-in .18s ease both;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .search-dialog #dialog-content > h2 {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .search-dialog #dialog-content > label {font-size:0;display:block;margin:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .search-dialog #global-search {width:100%;height:2.5rem;box-sizing:border-box;border-radius:2rem;background:var(--card);font-size:.8125rem;padding:.75rem;border:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .search-dialog #search-results {position:absolute;top:0;left:calc(100% + 1rem);width:min(34rem,calc(100vw - var(--search-left) - var(--search-width) - 2rem));max-height:70dvh;overflow:auto;background:var(--card);color:var(--text);padding:1rem;border-radius:1rem;box-shadow:0 1rem 3rem #0002;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.search-dialog .modal-x {position:absolute;top:-2.5rem;right:0;float:none;}
+@media(max-width:760px){.orbita#orbita-workspace:not(.canvas-fullscreen) .palette-fields{grid-template-columns:1fr;}.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer.search-dialog{inset:9rem 1rem auto;width:calc(100vw - 2rem);}.orbita#orbita-workspace:not(.canvas-fullscreen) .search-dialog #search-results{top:3.25rem;left:0;width:100%;box-sizing:border-box;max-height:55dvh;}.orbita#orbita-workspace:not(.canvas-fullscreen) .category-group{padding:.5rem .875rem;}.orbita#orbita-workspace:not(.canvas-fullscreen) .category-children{margin-left:.375rem;padding-left:.75rem;}}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .integration-notice .button.secondary {background:light-dark(#fff,#344970)!important;color:light-dark(#253b65,#e3ebff)!important;border:0!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today :is(h2,p,small,strong,span,a) {color:inherit;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom a[href="/administracion"] {background:var(--primary)!important;color:#fff!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom a[href="/administracion"] svg {color:#fff!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-navigation {padding-inline:.875rem;padding-block:.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .module-heading {padding-block:.5rem;min-height:2.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .store-submenu:not(.team-submenu) {border-left:1px solid var(--line)!important;margin:.375rem 0 .75rem .75rem!important;padding-left:.5rem!important;width:calc(100% - .75rem);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .store-submenu:not(.team-submenu) > button {padding-block:.5rem!important;min-height:2.125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .business-table thead th {background:light-dark(#e8edf9,#2b3449);color:light-dark(#34415c,#e2e9f6);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .team-row .member-status {display:inline-flex;align-items:center;justify-content:center;width:fit-content;min-width:0;gap:.375rem;padding:.375rem .625rem;border-radius:999rem;background:light-dark(#e4f2e9,#223d30);color:light-dark(#28603e,#b5e3c5);font-size:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .team-row .member-status:before {content:'';width:.3125rem;height:.3125rem;background:currentColor;border-radius:50%;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .team-row .member-status.disabled {background:light-dark(#f8ebdf,#443426);color:light-dark(#78502d,#edceaa);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .chart-legend small {font-size:.6875rem!important;line-height:1.4;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .month-goals-card .button.outline {background:transparent!important;color:inherit!important;border:1px solid currentColor!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;align-items:stretch;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming {background:light-dark(#e5eafb,#29334b);color:light-dark(#28375b,#e7ecfa);border:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming :is(h2,p,small,strong,span) {color:inherit;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-main-grid {display:block;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .scheduling-priority-grid .scheduling-panel-heading {flex-wrap:wrap;gap:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .scheduling-ranking {display:grid;gap:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .ranking-label {gap:.75rem;align-items:center;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .ranking-label > strong {flex:1;font-size:.875rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .ranking-position {width:1.75rem;height:1.75rem;display:grid;place-items:center;border-radius:.5rem;background:var(--surface);font-size:.75rem;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .ranking-count {font-size:.75rem;color:var(--muted);white-space:nowrap;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .ranking-count b {font-size:1.125rem;color:var(--text);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .scheduling-ranking .scheduling-track {height:.625rem;border-radius:2rem;margin-top:.75rem;overflow:hidden;background:var(--surface);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .scheduling-ranking .scheduling-track span {height:100%;border-radius:2rem;background:var(--primary);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-detail-heading {display:grid;gap:.75rem;margin-bottom:1.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-detail-heading .commerce-pill {justify-self:start;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-detail-heading :is(h2,p) {margin:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog #reservation-state-form {gap:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-time-summary {display:grid;grid-template-columns:1fr 1fr;gap:1rem;padding:1.25rem;background:var(--surface);border-radius:1rem;order:-1;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-time-summary > div {display:grid;gap:.5rem;align-content:start;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-time-summary :is(span,small) {font-size:.75rem;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-time-summary strong {font-size:1rem;line-height:1.4;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-extras-summary {padding:1rem;background:var(--surface);border-radius:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-extras-summary h3 {font-size:.875rem;margin:0 0 .75rem;font-weight:600;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-extras-summary p {font-size:.8125rem;margin:.5rem 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-detail-facts {display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin:.5rem 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-detail-facts dt {font-size:.75rem;color:var(--muted);margin-bottom:.375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-detail-facts dd {font-size:.875rem;margin:0;overflow-wrap:anywhere;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .customer-directory .table-panel {overflow:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .scheduling-customers td {padding:1rem;}
+@media(max-width:760px){.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid{grid-template-columns:1fr;}.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .booking-time-summary{grid-template-columns:1fr;}.orbita#orbita-workspace:not(.canvas-fullscreen) .scheduling-customers{min-width:40rem;}}
+.orbita#orbita-workspace:not(.canvas-fullscreen) {--focus-width:0px;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(button,input,textarea,select,a) {outline:0!important;}
+@media(max-width:760px){
+ .orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .page-heading {flex-wrap:wrap;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .page-heading > div:first-child {flex:1 0 100%;min-width:0;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .page-heading h1 {word-break:normal;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming ul {height:auto;max-height:none;}
+}
+/* Keep both profile labels on one line within the sidebar width. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom .profile {display:grid;grid-template-columns:2rem minmax(0,1fr) 1rem;gap:.5rem;width:100%;box-sizing:border-box;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom .profile > span:not(.avatar) {min-width:0;max-width:100%;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom .profile :is(#profile-name,#profile-role) {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-width:0;line-height:1.4;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(button,input,textarea,select):focus-visible {outline:0!important;box-shadow:none!important;}
+
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom a[href="/administracion"] {background:light-dark(var(--ui-light-primary-white-background,var(--primary)),var(--ui-dark-primary-white-background,var(--primary)))!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .space-label {padding-inline:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .private-index-link {padding:0;border:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .space-label {padding-inline:.75rem!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .private-index-link {font-size:.6875rem!important;line-height:1.4;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-navigation.private-only .sidebar-divider {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-navigation.private-only .space-label {margin-top:0!important;padding-top:0!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .billing-panel {padding:1.75rem;background:var(--card);border:0;border-radius:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-panel-heading {display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-panel-heading > div {flex:1;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-panel-heading h2 {margin:0 0 .375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-panel-heading p {margin:0;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-symbol {display:grid;place-items:center;flex:none;width:3rem;height:3rem;border-radius:1rem;background:var(--secondary);color:var(--text);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #billing-message {padding:1rem 1.25rem;border:0;border-radius:.875rem;background:light-dark(#e8eefc,#29364b);color:light-dark(#344463,#dfe7f7);margin:0 0 1.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #billing-message:empty {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-onboarding {display:grid;grid-template-columns:1fr 1fr;gap:2rem;padding:.5rem 0;align-items:start;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-onboarding h3 {font-size:1.25rem;margin:0 0 .75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-onboarding p {color:var(--muted);margin:0 0 1.5rem;line-height:1.6;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-onboarding ol {display:grid;gap:1.25rem;margin:0;padding:0;list-style:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-onboarding li {display:flex;align-items:start;gap:.875rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-onboarding li > span {display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--secondary);color:var(--secondary-ink);flex:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-onboarding li p {margin:.375rem 0 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-panel .module-form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-panel .module-form > :is(p,button) {grid-column:1/-1;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-panel details {padding:1rem;background:var(--surface);border-radius:.875rem;margin-top:1rem;}
+@media(max-width:760px){.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-onboarding,.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-panel .module-form{grid-template-columns:1fr;}.orbita#orbita-workspace:not(.canvas-fullscreen) .billing-panel-heading{flex-wrap:wrap;}.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .billing-panel{padding:1.25rem;}}
+
+/* Shared navigation, appointments and priority drawer refinements. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-navigation.private-only .space-label {margin-top:.75rem!important;padding-top:.5rem!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {background:light-dark(#e9e5f3,#302a40);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom .profile {background:transparent;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .profile-menu button {display:grid;grid-template-columns:1.125rem minmax(0,1fr);column-gap:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .profile-menu button svg {width:1.125rem;height:1.125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .platform-admin-trigger {display:grid;place-items:center;color:var(--primary);background:var(--card);text-decoration:none;border-radius:50%;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today {background:#183c39;color:#fff;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-panel-heading {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.75rem;padding:1.5rem 1.5rem 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-panel-heading h2 {font-size:1.0625rem;margin:0;line-height:1.35;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-panel-heading p {font-size:.75rem;line-height:1.5;margin:.5rem 0 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-panel-heading > button {margin:0;padding:.5rem .625rem;font-size:.6875rem;min-height:2rem;border:0;border-radius:999rem;white-space:nowrap;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today :is(.button,.subtle-button) {background:#ffffff17;color:#fff;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid ul {padding:1rem 1.5rem 1.5rem;margin:0;list-style:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment {display:grid;grid-template-columns:3.5rem minmax(0,1fr);gap:.75rem 1rem;padding:1.125rem 0;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent);align-items:start;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment:last-child {border:0;padding-bottom:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-time {display:grid;gap:.375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-time strong {font-size:1.125rem;font-variant-numeric:tabular-nums;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-time small {font-size:.6875rem;line-height:1.5;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment-copy {gap:.375rem;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment-copy strong {font-weight:600;font-size:.875rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment-copy :is(span,small) {font-size:.75rem;color:inherit;opacity:.8;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment-end {grid-column:2;display:flex;flex-direction:row;align-items:center;justify-content:space-between;width:100%;padding:0;gap:.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today .commerce-pill {background:#ffffff20;color:#fff;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-ranking .scheduling-track span {background:linear-gradient(90deg,color-mix(in srgb,var(--primary) 45%,#c2e7ff),var(--primary));}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#workspace-main,#editor-dialog) .section-note {border:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.focus-drawer #dialog-content {display:flex;flex-direction:column;min-height:calc(100dvh - 4rem);gap:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.focus-drawer #focus-options {flex:1;min-height:4rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.focus-drawer #focus-picked {border:0;background:var(--surface);border-radius:.75rem;padding:.875rem 1rem;margin:.5rem 0 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.focus-drawer #save-focus {width:100%;flex:none;margin:0;min-height:2.75rem;}
+@media(max-width:760px){.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.focus-drawer #dialog-content {min-height:calc(100dvh - 3rem);}.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-panel-heading {padding:1.25rem 1.125rem 0;}.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid ul {padding:1rem 1.125rem 1.25rem;}}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today .scheduling-panel-heading,
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today .scheduling-panel-heading > div {color:#fff;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today :is(.button,.subtle-button) {background:#ffffff17!important;color:#fff!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid ul {height:auto;max-height:26rem;overflow-y:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.focus-drawer .focus-picker-row {display:grid;grid-template-columns:1.125rem minmax(0,1fr);align-items:start;gap:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.focus-drawer .focus-picker-row input {margin-top:.125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main #reservations-content .scheduling-today :is(h2,p,.button,.subtle-button) {color:#fff!important;}
+
+/* Profile current state, themed appointments and scroll affordance. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) #billing-message {margin-bottom:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #profile-menu button.active {background:var(--primary)!important;color:var(--primary-ink)!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #profile-password .form-grid > label:first-child {grid-column:1/-1;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #profile-password input {width:100%;box-sizing:border-box;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {background:linear-gradient(135deg,light-dark(#dbd4ff,#35304e),light-dark(#ffe0ee,#462c41) 55%,light-dark(#d2f2ef,#244744));}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar .platform-admin-trigger {background:var(--primary)!important;color:#fff!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today {background:var(--primary);color:var(--primary-ink);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main #reservations-content .scheduling-today :is(h2,p,.button,.subtle-button) {color:var(--primary-ink)!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today .scheduling-panel-heading,
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today .scheduling-panel-heading > div {color:var(--primary-ink);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-person-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.375rem .625rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-person-heading .commerce-pill {opacity:1;font-size:.625rem;white-space:nowrap;flex:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-appointment-end {justify-content:flex-end;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming {--upcoming-bg:light-dark(#e5eafb,#29334b);background:var(--upcoming-bg);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming-scroll {position:relative;min-height:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming-scroll ul {scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--primary) 65%,var(--upcoming-bg)) var(--upcoming-bg);scrollbar-gutter:stable;overscroll-behavior:contain;max-height:26rem;padding-bottom:2.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming-scroll ul::-webkit-scrollbar {width:8px;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming-scroll ul::-webkit-scrollbar-thumb {background:color-mix(in srgb,var(--primary) 65%,var(--upcoming-bg));border:2px solid var(--upcoming-bg);border-radius:999rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming-scroll.has-more:after {content:'';position:absolute;pointer-events:none;inset:auto 8px 0 0;height:4rem;background:linear-gradient(transparent,var(--upcoming-bg));border-radius:0 0 1.25rem 1.25rem;}
+
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming-scroll ul {overflow-y:scroll;}
+
+@supports selector(::-webkit-scrollbar) {
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming-scroll ul {scrollbar-width:auto;scrollbar-color:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming-scroll ul::-webkit-scrollbar-track {background:color-mix(in srgb,var(--primary) 10%,var(--upcoming-bg));border-radius:999rem;}
+}
+
+/* Compact profile and consistent scroll regions. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom > .profile {border:1px solid #fff!important;border-radius:0 0 .75rem .75rem!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #profile-avatar {background:#fff!important;color:#526170;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-panel-heading h2 {margin-bottom:0!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-panel-heading p {margin-top:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-person-heading .commerce-pill {font-size:.625rem!important;line-height:1.2;padding:.25rem .5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment-copy {gap:.125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment-copy > :is(span,small) {margin:0;line-height:1.35;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment-end {justify-content:flex-end;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment-end .subtle-button {padding:.375rem .75rem!important;min-height:2rem;font-size:.75rem;font-weight:600;border-radius:999rem;background:#ffffff80;color:inherit;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today .scheduling-appointment-end .subtle-button {background:#ffffff28!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .overflow-hint {position:relative;min-height:0;--scroll-bg:var(--card);--scroll-thumb:var(--primary);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .overflow-hint {margin:0 .75rem .875rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming-scroll {--scroll-bg:var(--upcoming-bg);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-today-scroll {--scroll-bg:var(--primary);--scroll-thumb:var(--primary-ink);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .overflow-hint > [data-scroll-region] {max-height:24rem;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--scroll-bg);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .overflow-hint > ul {padding:1rem .75rem 2rem;margin:0;height:auto;max-height:24rem;overflow-y:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .overflow-hint.has-more:after,
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming-scroll.has-more:after {content:'';position:absolute;pointer-events:none;inset:auto 8px 0 0;height:3rem;background:linear-gradient(transparent,var(--scroll-bg));border-radius:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .my-day-scroll {margin:0 1.25rem .875rem;flex:1;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .today-panel .my-day-scroll #today-tasks {display:grid;gap:.75rem;padding:0 .5rem 1rem 0;max-height:17rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #billing-summary:empty {display:none;margin:0;}
+@supports selector(::-webkit-scrollbar) {
+.orbita#orbita-workspace:not(.canvas-fullscreen) .overflow-hint > [data-scroll-region],
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .overflow-hint > ul {scrollbar-width:auto;scrollbar-color:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .overflow-hint > [data-scroll-region]::-webkit-scrollbar {width:8px;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .overflow-hint > [data-scroll-region]::-webkit-scrollbar-thumb,
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .overflow-hint > ul::-webkit-scrollbar-thumb {background:color-mix(in srgb,var(--scroll-thumb) 65%,var(--scroll-bg));border:2px solid var(--scroll-bg);border-radius:999rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .overflow-hint > [data-scroll-region]::-webkit-scrollbar-track,
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .overflow-hint > ul::-webkit-scrollbar-track {background:color-mix(in srgb,var(--scroll-thumb) 10%,var(--scroll-bg));border-radius:999rem;}
+}
+
+/* Appointment status stays with its time; navigation stays at the upper right. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {background:linear-gradient(135deg,light-dark(#dbd4ff,#35304e),light-dark(#ffe0ee,#462c41) 55%,light-dark(#fff1b8,#514628));}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom > .profile {border:0!important;border-top:1px solid #fff!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment {grid-template-columns:5.5rem minmax(0,1fr) auto;gap:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-time {grid-column:1;grid-row:1;min-width:0;justify-items:start;gap:.375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment-copy {grid-column:2;grid-row:1;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment-end {grid-column:3;grid-row:1;align-self:start;justify-self:end;width:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-time .booking-status {background:#ececf3;color:#444457;opacity:1;font-size:.625rem!important;line-height:1.2;padding:.25rem .5rem;white-space:nowrap;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-time .booking-status[data-booking-status=confirmed] {background:#d7f8e5;color:#145737;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-time .booking-status[data-booking-status=pending] {background:#fff1b4;color:#73530b;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-time .booking-status[data-booking-status=canceled] {background:#ffe0e4;color:#922b38;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-time .booking-status[data-booking-status=completed] {background:#dceaff;color:#244f90;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-time .booking-status[data-booking-status=no_show] {background:#e9e1f4;color:#58426f;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-bottom-grid .scheduling-panel-heading h2 {margin-bottom:0!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-bottom-grid .scheduling-panel-heading p {margin:0!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .integration-notice {border-radius:1.25rem;}
+@media(max-width:600px){.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment {grid-template-columns:5rem minmax(0,1fr) auto;gap:.5rem;}.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-priority-grid .scheduling-appointment-end .subtle-button{padding:.375rem .5rem!important;font-size:.6875rem;}}
+
+/* Project directories, dashboard proportions and shared controls. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.topbar,.sidebar) {background:var(--background)!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .profile-menu {width:15rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {background:linear-gradient(358deg,#becdff,light-dark(#e3e8ff,#462c41) 55%,light-dark(#fff,#514628));}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.demo-notice,.reservation-demo-note) {background:#fff!important;color:#334155!important;border:0;border-radius:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming .booking-status[data-booking-status] {background:var(--primary)!important;color:#fff!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-insights-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;align-items:start;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-insights-grid .scheduling-bottom-grid {display:grid;grid-template-columns:1fr;gap:1.25rem;margin:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-insights-grid .scheduling-chart .scheduling-panel-heading {flex-wrap:wrap;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-insights-grid .scheduling-chart figure {margin-inline:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .space-name-row h2 {margin:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .space-title-copy .space-card-count {margin-left:0;padding-left:.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#spaces-grid .space-directory-card,#task-project-grid .task-project-card,#pages-list .page-card,#workspace-files-grid .asset-card) {border:0!important;box-shadow:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(#task-project-grid .directory-entry-footer,#pages-list .page-card-footer) {border:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #order-detail .business-table thead th {background:#fff!important;color:#34415c;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .team-row.team-head {background:light-dark(#e8edf9,#2b3449);color:light-dark(#34415c,#e2e9f6);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .board-tabs-progress {display:flex;align-items:center;justify-content:space-between;gap:1.5rem;margin-bottom:1.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .board-tabs-progress .work-tabs {margin:0;flex:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .board-tabs-progress .task-board-progress {width:21rem;max-width:50%;margin:0;gap:.375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .board-tabs-progress .task-board-progress > div {gap:.5rem;font-size:.6875rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .task-mode-switch,
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-toolbar > .heading-actions {background:var(--secondary);padding:.375rem;border-radius:999rem;gap:.375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main :is(.timeline-toolbar .heading-actions,.task-mode-switch) button {background:#fff!important;color:#334155!important;border:0!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main :is(.timeline-toolbar,.task-mode-switch) button:is([aria-pressed=true],.active) {background:var(--primary)!important;color:var(--primary-ink)!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-toolbar .segmented {background:transparent;gap:.375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-range[data-timeline-task] {min-height:72px;touch-action:none;cursor:grab;padding-inline:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-resize-handle {position:absolute;top:50%;width:5px;height:60px;max-height:90%;transform:translateY(-50%);border-radius:999rem;background:var(--primary);opacity:.6;cursor:ew-resize;touch-action:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-resize-handle.start {left:3px;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-resize-handle.end {right:3px;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .date-dragging {z-index:20!important;opacity:.85;cursor:grabbing;box-shadow:0 .5rem 1.5rem #0002;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .overflow-hint > ul::-webkit-scrollbar-thumb {border:0!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content #reservation-settings {background:transparent;border:0;padding:0;display:grid;gap:1.5rem;max-width:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservation-settings .reservation-preferences {background:#fff;padding:1.75rem;color:#232630;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservation-settings .reservation-preferences .form-grid {gap:1.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservation-settings .reservation-hours {background:var(--sidebar-bg);border:0;margin:0;border-radius:1.25rem;padding:1.75rem;}
+@media(max-width:760px){.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-insights-grid{grid-template-columns:1fr;}.orbita#orbita-workspace:not(.canvas-fullscreen) .board-tabs-progress{flex-wrap:wrap;}.orbita#orbita-workspace:not(.canvas-fullscreen) .board-tabs-progress .task-board-progress{width:100%;max-width:none;}.orbita#orbita-workspace:not(.canvas-fullscreen) .timeline-toolbar>.heading-actions{flex-wrap:wrap;border-radius:1rem;}.orbita#orbita-workspace:not(.canvas-fullscreen) #reservation-settings :is(.reservation-preferences,.reservation-hours){padding:1.25rem;}}
+
+/* Hour calendar uses actual event duration and supports day/week/month views. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-panel {padding:0;overflow:hidden;background:var(--card);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-panel > .panel-heading {padding:1.25rem 1.5rem;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-panel .heading-actions {margin-left:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-view-switch {background:var(--secondary);border-radius:999rem;padding:.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-view-switch button {background:var(--card);border:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-view-switch button.active {background:var(--primary);color:var(--primary-ink);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #calendar-grid.project-hour-calendar {display:block;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-hour-head,.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-hour-body {display:grid;grid-template-columns:3.5rem repeat(var(--calendar-days),minmax(0,1fr));min-width:760px;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-day-label {padding:.75rem .5rem;border-left:1px solid var(--line);font-size:.75rem;text-align:center;min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-day-label.is-today {background:var(--primary);color:var(--primary-ink);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-zone {padding:.75rem .5rem;color:var(--muted);font-size:.6875rem;text-align:center;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-hour-scroll {max-height:38rem;overflow:auto;border-top:1px solid var(--line);overscroll-behavior:contain;scrollbar-width:thin;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-hour-labels {position:relative;height:1344px;background:var(--card);z-index:2;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-hour-labels span {position:absolute;left:.375rem;font-size:.6875rem;line-height:1;transform:translateY(.375rem);color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-hour-column {position:relative;height:1344px;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0px,transparent 55px,var(--line) 55px,var(--line) 56px);min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-hour-column.is-today {background-color:color-mix(in srgb,var(--primary) 3%,var(--card));}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-slot {position:absolute;inset-inline:0;height:14px;border:0;border-radius:0;background:transparent;cursor:crosshair;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-slot:hover {background:color-mix(in srgb,var(--primary) 9%,transparent);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.calendar-hour-event,.calendar-month-event) {--event-bg:light-dark(#e9dfff,#413354);--event-ink:light-dark(#402766,#f2e7ff);position:absolute;display:flex;flex-direction:column;align-items:start;justify-content:flex-start;gap:.25rem;padding:.625rem .5rem;min-height:0;border:0;border-radius:.5rem;background:var(--event-bg);color:var(--event-ink);text-align:left;overflow:hidden;cursor:grab;touch-action:none;box-sizing:border-box;z-index:3;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.calendar-hour-event,.calendar-month-event).tone-1 {--event-bg:light-dark(#d9f3fb,#294751);--event-ink:light-dark(#204d5e,#dcf7ff);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.calendar-hour-event,.calendar-month-event).tone-2 {--event-bg:light-dark(#fff0cb,#514527);--event-ink:light-dark(#655019,#fff3ce);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.calendar-hour-event,.calendar-month-event).tone-3 {--event-bg:light-dark(#ffddd8,#53332f);--event-ink:light-dark(#762f23,#ffe4de);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.calendar-hour-event,.calendar-month-event) strong {font-size:.75rem;line-height:1.3;font-weight:600;overflow:hidden;overflow-wrap:anywhere;width:100%;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.calendar-hour-event,.calendar-month-event) :is(small,.calendar-event-time) {font-size:.625rem;line-height:1.3;color:inherit;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-resize-handle {position:absolute;left:50%;transform:translateX(-50%);width:60px;max-width:80%;height:5px;border-radius:999rem;background:currentColor;opacity:.45;touch-action:none;cursor:ns-resize;z-index:2;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-resize-handle.start {top:2px;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-resize-handle.end {bottom:2px;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-milestone {display:block;width:100%;border:0;background:var(--surface);color:var(--text);font-size:.625rem;padding:.25rem;text-align:left;border-radius:.25rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #calendar-grid.project-month-grid {grid-template-columns:repeat(7,minmax(0,1fr));min-width:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .project-month-grid .calendar-day {display:block;position:relative;min-height:8rem;text-align:left;padding:.5rem;cursor:default;border:1px solid var(--line);border-width:1px 0 0 1px;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .project-month-grid .calendar-date {display:block;font-size:.75rem;margin-bottom:.375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .project-month-grid .calendar-month-event {position:relative;width:100%;padding:.375rem .5rem;margin:.25rem 0;min-height:2.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservation-settings .reservation-preferences {--card:#fff;--text:#232630;--surface:#f5f6f8;--muted:#526170;--line:#dce1e8;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main #reservation-settings .reservation-preferences :is(h2,p,small,label) {color:#232630!important;}
+@media(max-width:760px){.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-panel>.panel-heading{padding:1rem;}.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-panel .heading-actions{margin-left:0;flex-wrap:wrap;}.orbita#orbita-workspace:not(.canvas-fullscreen) .project-month-grid .calendar-day{min-height:6rem;padding:.25rem;}.orbita#orbita-workspace:not(.canvas-fullscreen) .project-month-grid .calendar-month-event strong{font-size:.625rem;}}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.calendar-hour-event,.calendar-month-event) strong {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;max-height:2.5em;flex-shrink:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.calendar-hour-event,.calendar-month-event) :is(small,.calendar-event-time) {display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) :is(.timeline-resize-handle,.calendar-resize-handle):before {content:'';position:absolute;inset:-5px;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-hour-event {padding:.5rem .375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-hour-event.is-compact strong {-webkit-line-clamp:1;max-height:1.25em;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-hour-event.is-short {padding:.375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-hour-event.is-short .calendar-event-time {display:none;}
+
+/* Compact forms share one width; only long content needs to scroll. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer.compact-drawer:not(.task-dialog):not(.search-dialog) {inset:1rem 1rem auto auto;width:min(30rem,calc(100vw - 2rem));height:auto;max-height:calc(100dvh - 2rem);padding:1.5rem;border-radius:1.25rem;overflow-y:auto;box-sizing:border-box;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.compact-drawer #dialog-content {min-height:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.compact-drawer h2 {font-size:1.25rem;line-height:1.3;margin:0 2.25rem .625rem 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.compact-drawer #dialog-content > p {margin:0 0 1.25rem;font-size:.8125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.compact-drawer form {display:grid;gap:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.compact-drawer label {display:grid;gap:.375rem;margin:0;font-size:.8125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.compact-drawer :is(input,select,textarea) {width:100%;box-sizing:border-box;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.compact-drawer :is(form > .primary,.dialog-actions .primary,#save-focus) {width:100%;min-height:2.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.compact-drawer .dialog-actions {margin:0;padding-top:.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.compact-drawer .form-error:empty {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.focus-drawer #focus-options {flex:initial;max-height:35dvh;overflow:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .optional-fields {padding: .875rem 1rem;background:var(--surface);border-radius:.875rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .optional-fields summary {cursor:pointer;font-size:.8125rem;font-weight:600;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .optional-fields summary small {margin-left:.5rem;font-weight:400;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .optional-fields > div {display:grid;gap:1rem;padding-top:1rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .access-help {font-size:.75rem;color:var(--muted);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .access-help summary {cursor:pointer;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .access-help p {margin:.75rem 0 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #profile-menu .profile-logout {background:var(--primary);color:#fff;margin-top:.375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #profile-menu .profile-logout:hover {background:color-mix(in srgb,var(--primary) 88%,#000);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming {--upcoming-bg:var(--card);background:var(--upcoming-bg);color:var(--text);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming .scheduling-appointment-end button {background:light-dark(#e5eafb,#34415d)!important;color:light-dark(#344866,#edf3ff)!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-metric-trend {margin-top:auto;display:flex;gap:.5rem;align-items:center;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-metric-trend > span {font-size:.625rem;color:var(--muted);flex:1;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-metric-trend svg {width:45%;height:2.5rem;overflow:visible;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .chart-instruction {font-size:.6875rem;color:var(--muted);margin:.5rem 0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-data summary {display:inline-flex;align-items:center;gap:.5rem;padding:.625rem .875rem;background:var(--secondary);border-radius:999rem;cursor:pointer;font-size:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-data summary:before {content:'+';}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-data[open] summary:before {content:'−';}
+.orbita#orbita-workspace .sidebar-veil,.mobile-nav-heading,.nav-chevron,.mobile-accounting {display:none;}
+@media(min-width:1025px) { .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .module-heading {pointer-events:none;} .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .mobile-accounting {display:none;} }
+@media(max-width:1024px) {
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar {height:4.5rem;min-height:4.5rem;flex-wrap:nowrap;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context {display:none!important;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .app-shell {padding-top:5rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar {position:fixed;inset:0 auto 0 0;z-index:101;width:min(22rem,calc(100vw - 3rem));height:100dvh;max-height:100dvh;box-sizing:border-box;padding:1rem;gap:1rem;overflow-y:auto;border-radius:0;background:var(--background);transform:translateX(-100%);opacity:0;visibility:hidden;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .35s ease,visibility .35s;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar.open {transform:translateX(0);opacity:1;visibility:visible;box-shadow:1rem 0 3rem #0003;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-veil {display:block;position:fixed;inset:0;z-index:100;border:0;border-radius:0;background:#0009;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility .35s;pointer-events:none;}
+ .orbita#orbita-workspace.navigation-open {overflow:hidden;}
+ .orbita#orbita-workspace.navigation-open .sidebar-veil {opacity:1;visibility:visible;pointer-events:auto;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .mobile-nav-heading {display:flex;align-items:center;justify-content:space-between;flex:none;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .mobile-nav-heading strong {font-size:1rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .mobile-nav-heading button {font-size:1.5rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-navigation {overflow:visible;flex:1 0 auto;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar nav > :is(#store-navigation,#company-navigation,#creative-navigation,#scheduling-navigation):not([hidden]) {display:block;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar nav > :is([data-view=overview],.mobile-accounting):not([hidden]) {display:flex;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .module-heading {display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:transparent;text-align:left;cursor:pointer;font-size:.875rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .module-heading.has-current {color:var(--primary);}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .nav-chevron {display:inline-block;transition:transform .2s;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) [aria-expanded=true] .nav-chevron {transform:rotate(180deg);}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .store-submenu[hidden] {display:none!important;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .store-submenu button[aria-current=page] {background:var(--card);color:var(--primary);font-weight:600;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {flex:none;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .profile-menu {top:4rem;right:1rem;}
+}
+@media(prefers-reduced-motion:reduce) { .orbita#orbita-workspace :is(.sidebar,.sidebar-veil,.nav-chevron) {transition:none!important;} }
+
+/* Full-height drawers retain a shared narrow width, flush to the right edge. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer:not(.search-dialog),
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer.compact-drawer:not(.task-dialog):not(.search-dialog) {inset:0 0 0 auto;margin:0;padding:0;width:min(30rem,calc(100vw - 2rem));height:100dvh;max-height:100dvh;border:0;border-radius:0;overflow:visible;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer:not(.search-dialog) #dialog-content {height:100%;min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:1.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer:not(.search-dialog) .modal-x {position:absolute;inset:1.375rem auto auto -1rem;float:none;width:2rem;height:2rem;z-index:5;box-shadow:0 .125rem .75rem #0002;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer h2 {margin-right:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.focus-drawer #dialog-content {display:flex;flex-direction:column;gap:.875rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.focus-drawer #focus-options {flex:1;min-height:0;max-height:none;overflow-y:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.compact-drawer .create-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:.625rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .create-grid button {min-width:0;padding:1rem .75rem;overflow-wrap:anywhere;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .header-orbit-symbol {background:transparent;color:var(--primary);border-radius:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom > .profile {border:0!important;border-top:1px solid #cfdaff!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom > [data-view=settings] {transition:background-color .25s ease,color .25s ease;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom > [data-view=settings]:hover {background:#fff;color:#232630;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .team-row :is(.member-status,.team-role-pill) {display:inline-flex;align-items:center;box-sizing:border-box;min-height:1.875rem;line-height:1.25;padding:.375rem .625rem;font-size:.75rem;justify-self:start;margin:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog #member-form .permission-options {background:var(--secondary);border:0;border-radius:1rem;padding:1rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog #member-form .permission-options label {display:flex;align-items:center;gap:.625rem;line-height:1.35;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog #member-form .permission-options input {width:1rem;height:1rem;min-height:0;margin:0;flex:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .member-actions {display:flex;align-items:center;gap:.75rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .member-actions > .primary {flex:1;width:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .member-more {position:relative;flex:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .member-more summary {list-style:none;cursor:pointer;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .member-more summary::-webkit-details-marker {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .member-more-menu {position:absolute;bottom:calc(100% + .5rem);left:0;z-index:6;min-width:14rem;padding:.5rem;border-radius:.875rem;background:var(--card);box-shadow:0 .5rem 2rem #0003;display:grid;gap:.25rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .member-more-menu button {background:transparent;text-align:left;border:0;padding:.75rem;font-size:.8125rem;cursor:pointer;border-radius:.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog .member-more-menu button:hover {background:var(--surface);}
+@media(max-width:1024px){
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar {gap:.625rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar .mobile-toggle {margin:0!important;flex:none;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .topbar .topbar-right {gap:.625rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar .module-heading .nav-chevron {margin-left:auto;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar nav > [data-view=overview] {font-size:.875rem;font-weight:600;color:var(--text);padding:.5rem .75rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar nav > [data-view=overview] svg {display:none;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar nav > .mobile-accounting {font-size:.875rem;font-weight:600;color:var(--text);padding:.5rem .75rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .mobile-nav-brand {display:flex;align-items:center;gap:.25rem;color:var(--text);text-decoration:none;font-size:1.5rem;letter-spacing:-.05em;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .mobile-nav-brand img {max-width:10rem;max-height:2.5rem;object-fit:contain;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .mobile-nav-brand strong {font-size:1.5rem;}
+ .orbita#orbita-workspace:not(.canvas-fullscreen) .mobile-nav-brand .header-orbit-symbol svg {width:1.875rem;height:1.875rem;}
+}
+/* The note action stays at the bottom even when the canvas card is resized. */
+.orbita#orbita-workspace #canvas-nodes .canvas-node.note > .canvas-node-face {display:flex;flex-direction:column;height:100%;box-sizing:border-box;}
+.orbita#orbita-workspace #canvas-nodes .canvas-node.note .canvas-card-content {flex:1;min-height:0;overflow:auto;}
+.orbita#orbita-workspace #canvas-nodes .canvas-node.note .node-to-task {margin-top:auto;flex:none;align-self:flex-start;}
+
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .settings-tabs {
+  gap:.25rem;
+  padding:0;
+  border:0;
+}
+/* Settings use the original compact side navigation. */
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .settings-tabs button {
+  justify-content:flex-start;
+  min-height:2.5rem;
+  padding:.625rem .875rem;
+  border:0;
+  border-radius:.5rem;
+  color:var(--text);
+  background:transparent;
+  text-align:left;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .settings-tabs button:hover {background:var(--surface);}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .settings-tabs button[aria-selected=true] {
+  color:light-dark(#5800cb,#d3b4ff);
+  background:light-dark(#eee5ff,#33234b);
+  font-weight:500;
+}
+@media(max-width:760px) {
+  .orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .settings-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog.ui-drawer:not(.search-dialog) .modal-x {
+  background:var(--primary);
+  color:#fff;
+  box-shadow:none;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog #access-form > label {font-weight:700;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog #access-form .secret-input {display:block;position:relative;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog #access-form .secret-input input {padding-inline-end:5rem;font-weight:400;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog #access-form .secret-input > button {
+  position:absolute;
+  top:50%;
+  transform:translateY(-50%);
+  display:grid;
+  place-items:center;
+  width:2rem;
+  min-width:2rem;
+  height:2rem;
+  min-height:2rem;
+  padding:0;
+  border:0;
+  background:transparent;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog #access-form :is(#copy-username,#copy-secret) {right:2.5rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #editor-dialog #access-form #reveal-secret {right:.375rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main #scheduling-period {font-size:.8125rem;padding-inline-start:1.125rem;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .scheduling-chart .chart-tabs {margin:.75rem 1rem;flex-wrap:wrap;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .scheduling-chart [role=tabpanel][hidden] {display:none;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .scheduling-chart .scheduling-data {overflow:auto;margin:1rem;}
+
+.orbita#orbita-workspace #canvas-nodes > .canvas-node.note {
+  height:auto;
+  min-height:var(--sticky-height,170px);
+}
+.orbita#orbita-workspace #canvas-nodes > .canvas-node.note > .canvas-node-face {
+  height:auto;
+  min-height:var(--sticky-height,170px);
+  flex:1;
+}
+.orbita#orbita-workspace #canvas-nodes > .canvas-node.note .canvas-card-content {
+  flex:1 0 auto;
+  max-height:none;
+  overflow:visible;
+  overflow-wrap:anywhere;
+}
+.orbita#orbita-workspace #canvas-nodes > .canvas-node.note [data-node-to-note] {
+  margin:auto 16px 12px;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #calendar-grid.project-month-grid {display:block;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-month-week {
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  position:relative;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-month-week > .calendar-day {
+  padding-top:calc(1.85rem + var(--event-lanes) * 2.75rem);
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-month-week .calendar-date {
+  position:absolute;
+  top:.375rem;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-event-bars {
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  grid-auto-rows:2.75rem;
+  pointer-events:none;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-month-week > .calendar-event-bars {position:absolute;inset:1.65rem 0 auto;z-index:4;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-week-spans {
+  display:grid;
+  grid-template-columns:3.5rem minmax(0,1fr);
+  min-width:760px;
+  border-top:1px solid var(--line);
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #calendar-grid .calendar-span-event {
+  position:relative;
+  width:auto;
+  min-width:0;
+  margin:2px 3px;
+  padding:.25rem .75rem;
+  flex-direction:row;
+  align-items:center;
+  pointer-events:auto;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-span-event strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-span-event small {width:auto;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-resize-handle.days {
+  width:4px;
+  height:auto;
+  max-height:60px;
+  top:3px;
+  bottom:3px;
+  left:auto;
+  transform:none;
+  cursor:ew-resize;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-resize-handle.days.start {left:2px;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-resize-handle.days.end {right:2px;}
+
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-resize-handle.hours.end {
+  top:auto;
+  left:50%;
+  bottom:2px;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .calendar-resize-handle:focus-visible {opacity:1;}
+
+
+/* Keep the shared metric footer layout while allowing longer labels to wrap. */
+.orbita#orbita-workspace #reservations-content .scheduling-kpis .metric-card {
+  display:flex;
+  flex-direction:column;
+}
+.orbita#orbita-workspace #reservations-content .scheduling-kpis .metric-bottom {
+  flex-wrap:nowrap;
+  white-space:normal;
+  padding-top:.5rem;
+  margin-top:auto;
+}
+.orbita#orbita-workspace #reservations-content .scheduling-kpis .sparkline {
+  display:block;
+}
+.orbita#orbita-workspace .scheduling-daily-comparison {
+  margin:1rem;
+}
+.orbita#orbita-workspace .scheduling-daily-comparison svg {
+  display:block;
+  width:100%;
+}
+.orbita#orbita-workspace .scheduling-daily-comparison svg text {
+  font-size:12px;
+  fill:var(--muted);
+}
+.orbita#orbita-workspace .scheduling-daily-comparison .scheduled-bar {fill:var(--chart-color);}
+.orbita#orbita-workspace .scheduling-daily-comparison .canceled-bar {fill:light-dark(#b24e30,#f29072);}
+.orbita#orbita-workspace .scheduling-daily-comparison .comparison-sample:is(:hover,:focus-visible,.chart-sample-active) {
+  fill:color-mix(in srgb,var(--chart-color) 9%,transparent);
+  stroke:transparent;
+}
+.orbita#orbita-workspace .scheduling-comparison-legend {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.875rem;
+  margin-bottom:.625rem;
+  font-size:.75rem;
+  color:var(--muted);
+}
+.orbita#orbita-workspace .scheduling-comparison-legend span::before {
+  content:"";
+  display:inline-block;
+  width:.55rem;
+  height:.55rem;
+  margin-inline-end:.375rem;
+  border-radius:2px;
+  background:var(--chart-color);
+}
+.orbita#orbita-workspace .scheduling-comparison-legend span + span::before {background:light-dark(#b24e30,#f29072);}
+
+.orbita#orbita-workspace #workspace-main #receipts-table .compact-table-action {
+  box-sizing:border-box;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  height:2.25rem;
+  line-height:1.2;
+}
+.orbita#orbita-workspace #workspace-main .documents-toolbar {
+  --document-control-height:2.375rem;
+  --document-control-font:.75rem;
+}
+.orbita#orbita-workspace #workspace-main .documents-toolbar :is(#document-search,#document-filter,.selection-menu summary) {
+  box-sizing:border-box;
+  font-size:var(--document-control-font);
+  height:var(--document-control-height);
+  min-height:var(--document-control-height);
+}
+.orbita#orbita-workspace #workspace-main .documents-toolbar #document-filter {padding-block:0;}
+.orbita#orbita-workspace #workspace-main .segmented.layout-page-switch {
+  box-sizing:border-box;
+  min-height:2.375rem;
+  gap:.125rem;
+  padding:.1875rem;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:var(--secondary);
+}
+.orbita#orbita-workspace #workspace-main .segmented.layout-page-switch > :is(button,select) {
+  box-sizing:border-box;
+  height:1.875rem;
+  min-height:1.875rem;
+  margin:0;
+  border:0;
+  border-radius:999px;
+  background-color:var(--card);
+  color:var(--text);
+  font-size:.75rem;
+}
+.orbita#orbita-workspace #workspace-main .segmented.layout-page-switch > button[aria-pressed=true] {
+  background:var(--primary)!important;
+  color:var(--primary-ink)!important;
+}
+.orbita#orbita-workspace #workspace-main .segmented.layout-page-switch > select {
+  font-size:.75rem!important;
+  width:auto;
+  min-width:3rem;
+  padding:.25rem 1.375rem .25rem .625rem;
+  background-position:right .45rem center;
+}
+
+.orbita#orbita-workspace #workspace-main .segmented.layout-page-switch > button {
+  width:2.125rem;
+  min-width:2.125rem;
+  padding:0;
+}
+.orbita#orbita-workspace #document-grid .file-preview.has-thumbnail {
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+.orbita#orbita-workspace #document-grid .file-preview.has-thumbnail img {
+  display:block;
+  max-width:100%;
+  height:100%;
+  min-height:0;
+  object-fit:contain;
+}
+.orbita#orbita-workspace #order-detail .order-summary-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1.25rem;
+  margin-bottom:1.25rem;
+}
+.orbita#orbita-workspace #order-detail .order-summary-grid .order-info {margin:0;overflow-wrap:anywhere;}
+@media(max-width:600px) {
+  .orbita#orbita-workspace #order-detail .order-summary-grid {grid-template-columns:1fr;}
+}
+.orbita#orbita-workspace :is(#workspace-main,#editor-dialog) :is(#receipts-table .button.outline,.reservation-hours .button.outline[data-add-exception]) {
+  border-color:color-mix(in srgb,var(--outline-color) 38%,transparent)!important;
+}
+
+html.theme-light .orbita#orbita-workspace:not(.canvas-fullscreen),
+html.theme-light .orbita#orbita-workspace:not(.canvas-fullscreen) :is(.topbar,.sidebar) {
+  background-color:#f7f8fa!important;
+}
+.orbita#orbita-workspace #workspace-main .filter-search {
+  display:flex;
+  align-items:center;
+}
+.orbita#orbita-workspace #workspace-main .filter-search svg {flex:none;}
+.orbita#orbita-workspace #workspace-main #catalog-search .filter-search {max-width:19rem;}
+.orbita#orbita-workspace #workspace-main .documents-toolbar .filter-search {height:2.375rem;min-height:2.375rem;}
+.orbita#orbita-workspace #workspace-main .documents-toolbar .filter-search #document-search {
+  font-size:.75rem;
+  height:100%;
+  min-height:0;
+  padding:0!important;
+}
+
+/* Calendar event text and handles have separate space and hit targets. */
+.orbita#orbita-workspace .calendar-panel .calendar-hour-scroll {--calendar-sticky-head:2.5rem;}
+.orbita#orbita-workspace .calendar-fixed-head {
+  position:sticky;
+  top:0;
+  z-index:6;
+  width:max(100%,760px);
+  background:var(--card);
+  border-bottom:1px solid var(--line);
+}
+.orbita#orbita-workspace .calendar-week-spans .calendar-event-bars {grid-template-columns:repeat(var(--calendar-days,7),minmax(0,1fr));}
+.orbita#orbita-workspace .calendar-panel .calendar-hour-labels,
+.orbita#orbita-workspace .calendar-hour-head > .calendar-zone,
+.orbita#orbita-workspace .calendar-week-spans > .calendar-zone {
+  position:sticky;
+  left:0;
+  background:var(--card);
+  z-index:4;
+}
+.orbita#orbita-workspace #calendar-grid :is(.calendar-hour-event,.calendar-month-event) {
+  display:block;
+  padding:0;
+  overflow:visible;
+}
+.orbita#orbita-workspace #calendar-grid .calendar-event-open {
+  position:relative;
+  display:grid;
+  align-content:start;
+  gap:.125rem;
+  width:100%;
+  max-height:100%;
+  min-height:0;
+  padding:.5rem .375rem;
+  overflow:hidden;
+  border:0;
+  border-radius:inherit;
+  background:transparent;
+  color:inherit;
+  text-align:left;
+  cursor:inherit;
+}
+.orbita#orbita-workspace #calendar-grid .calendar-hour-event:not(.calendar-span-event) .calendar-event-open {
+  position:sticky;
+  top:calc(var(--calendar-sticky-head) + .125rem);
+}
+.orbita#orbita-workspace #calendar-grid .calendar-hour-event:not(.calendar-span-event) .calendar-event-open::after {
+  position:absolute;
+  inset:0;
+  content:"";
+}
+.orbita#orbita-workspace #calendar-grid .calendar-span-event .calendar-event-open {
+  height:100%;
+  padding:.1875rem .625rem .375rem;
+}
+.orbita#orbita-workspace #calendar-grid .calendar-span-event small {width:100%;line-height:1.15;}
+.orbita#orbita-workspace #calendar-grid .calendar-span-event.continues-before {border-inline-start:2px solid currentColor;border-start-start-radius:0;border-end-start-radius:0;}
+.orbita#orbita-workspace #calendar-grid .calendar-span-event.continues-after {border-inline-end:2px solid currentColor;border-start-end-radius:0;border-end-end-radius:0;}
+.orbita#orbita-workspace #calendar-grid .calendar-resize-handle,
+.orbita#orbita-workspace #calendar-grid .calendar-quick-time {
+  position:absolute;
+  box-sizing:border-box;
+  width:min(3.75rem,62%);
+  height:4px;
+  min-height:0;
+  min-width:0;
+  padding:0;
+  border:0;
+  border-radius:999px;
+  background:currentColor;
+  color:inherit;
+  opacity:0;
+  z-index:3;
+}
+.orbita#orbita-workspace #calendar-grid .calendar-resize-handle.days {
+  top:50%;
+  bottom:auto;
+  width:4px;
+  height:min(60%,1.5rem);
+  transform:translateY(-50%);
+}
+.orbita#orbita-workspace #calendar-grid .calendar-quick-time {
+  inset:auto auto 2px 50%;
+  transform:translateX(-50%);
+  width:1.75rem;
+  cursor:pointer;
+}
+.orbita#orbita-workspace #calendar-grid .calendar-quick-time::before {
+  content:"";
+  position:absolute;
+  inset:-.375rem;
+}
+.orbita#orbita-workspace #calendar-grid [data-calendar-event]:is(:hover,:focus-within,.date-dragging,.calendar-event-selected) > :is(.calendar-resize-handle,.calendar-quick-time) {opacity:.65;}
+.orbita#orbita-workspace #calendar-grid [data-calendar-event] > :is(.calendar-resize-handle,.calendar-quick-time):focus-visible {opacity:1;}
+.orbita#orbita-workspace #calendar-grid [data-calendar-event].date-dragging {z-index:5;cursor:grabbing;}
+.orbita#orbita-workspace #calendar-grid .calendar-drag-target,
+.orbita#orbita-workspace #calendar-grid .calendar-range-start {box-shadow:inset 0 0 0 2px var(--primary);background-color:color-mix(in srgb,var(--primary) 8%,var(--card));}
+.orbita#orbita-workspace .calendar-month-date,
+.orbita#orbita-workspace .calendar-more-events {
+  border:0;
+  border-radius:.375rem;
+  background:transparent;
+  color:inherit;
+  cursor:pointer;
+}
+.orbita#orbita-workspace .calendar-month-date {min-width:2rem;min-height:1.875rem;padding:0 .375rem;}
+.orbita#orbita-workspace .calendar-more-events {min-height:1.875rem;text-align:left;padding:.1875rem .25rem;font-size:.75rem;}
+.orbita#orbita-workspace .calendar-more-events:hover,
+.orbita#orbita-workspace .calendar-month-date:hover {background:var(--surface);}
+.orbita#orbita-workspace .calendar-range-tools:not(:has(button:not([hidden]))) {display:none;}
+.orbita#orbita-workspace .calendar-range-tools,
+.orbita#orbita-workspace #calendar-overflow {padding:0 1.5rem .75rem;}
+.orbita#orbita-workspace #calendar-range-instructions {margin:.5rem 0 0;color:var(--muted);}
+.orbita#orbita-workspace #calendar-drag-preview {
+  position:fixed;
+  z-index:99;
+  pointer-events:none;
+  padding:.5rem .75rem;
+  max-width:calc(100vw - 1.5rem);
+  border-radius:.5rem;
+  background:var(--text);
+  color:var(--card);
+  font-size:.75rem;
+  box-shadow:0 4px 14px #0002;
+}
+.orbita#orbita-workspace .calendar-overflow-heading {display:flex;align-items:center;justify-content:space-between;gap:.75rem;}
+.orbita#orbita-workspace .calendar-day-event-list {list-style:none;margin:0;padding:0 1rem 1rem;}
+.orbita#orbita-workspace .calendar-day-event-list button {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:.25rem 1rem;
+  width:100%;
+  padding:.75rem;
+  min-height:2.75rem;
+  border:0;
+  border-bottom:1px solid var(--line);
+  background:var(--card);
+  color:var(--text);
+  text-align:left;
+  cursor:pointer;
+}
+.orbita#orbita-workspace .calendar-day-event-list button:hover {background:var(--surface);}
+.orbita#orbita-workspace .calendar-day-event-list span {color:var(--muted);}
+.orbita#orbita-workspace .ui-toast-action {
+  width:max-content;
+  min-height:2rem;
+  padding:.25rem .5rem;
+  border:1px solid currentColor;
+  border-radius:.5rem;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  cursor:pointer;
+}
+.orbita#orbita-workspace #editor-dialog #event-form label {display:grid;gap:.5rem;margin:0;}
+.orbita#orbita-workspace #editor-dialog #event-form .inline-check {display:flex;flex-direction:row;justify-content:flex-start;align-items:center;}
+.orbita#orbita-workspace #editor-dialog #event-form input[type=checkbox] {width:1rem;min-height:0;height:1rem;margin:0;}
+.orbita#orbita-workspace #editor-dialog #event-form :is(input:not([type=checkbox]),textarea) {border:1px solid var(--line);background:var(--card);}
+.orbita#orbita-workspace #editor-dialog #event-form .event-date-fields {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.75rem;
+  min-width:0;
+  border:0;
+  border-top:1px solid var(--line);
+  padding:.625rem 0 0;
+  margin:0;
+}
+.orbita#orbita-workspace #editor-dialog #event-form .event-date-fields legend {padding-inline-end:.5rem;font-weight:600;color:var(--text);}
+.orbita#orbita-workspace #editor-dialog #event-form .event-date-fields label[hidden] {display:none;}
+.orbita#orbita-workspace #editor-dialog #event-form .event-date-fields:has(label[hidden]) {grid-template-columns:1fr;}
+.orbita#orbita-workspace #editor-dialog #event-form :is(.event-time-zone,.event-optional) {color:var(--muted);font-size:.75rem;}
+.orbita#orbita-workspace #editor-dialog #event-form .event-optional {margin-inline-start:.375rem;}
+.orbita#orbita-workspace #editor-dialog .event-actions {position:relative;}
+.orbita#orbita-workspace #editor-dialog .event-actions .selection-menu-panel {inset-inline:auto 0;min-width:11rem;}
+.orbita#orbita-workspace #editor-dialog #event-date-error {margin:0;color:light-dark(#a12735,#ffabb5);}
+.orbita#orbita-workspace #editor-dialog #event-form [aria-invalid=true] {outline:1px solid light-dark(#a12735,#ffabb5);}
+.orbita#orbita-workspace #editor-dialog :is(#event-form,.event-discard,.event-actions)[hidden] {display:none!important;}
+@media(pointer:coarse) {
+  .orbita#orbita-workspace #calendar-grid .calendar-event-open {touch-action:pan-y;}
+  .orbita#orbita-workspace #calendar-grid .calendar-quick-time {opacity:.65;}
+  .orbita#orbita-workspace #calendar-grid .calendar-month-date {min-width:2.75rem;min-height:2.75rem;}
+}
+@media(max-width:560px) {
+  .orbita#orbita-workspace .calendar-panel .calendar-range-tools,
+  .orbita#orbita-workspace .calendar-panel #calendar-overflow {padding-inline:1rem;}
+  .orbita#orbita-workspace .calendar-view-switch {flex-wrap:wrap;}
+}
+.orbita#orbita-workspace #calendar-grid .calendar-event-open {justify-items:start;justify-content:stretch;}
+.orbita#orbita-workspace .calendar-panel[data-calendar-mode=month] .calendar-content {
+  max-height:38rem;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.orbita#orbita-workspace .calendar-panel[data-calendar-mode=month] .calendar-weekdays {
+  position:sticky;
+  top:0;
+  z-index:7;
+  background:var(--card);
+}
+@media(max-width:650px) {
+  .orbita#orbita-workspace .calendar-panel[data-calendar-mode=month] .calendar-content > :is(.calendar-weekdays,#calendar-grid) {min-width:35rem;}
+}
+
+/* Dark surfaces and readable controls. */
+.orbita#orbita-workspace #profile-menu a {
+  display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:12px;
+  padding:10px 12px;border-radius:10px;color:var(--text);text-decoration:none;
+}
+.orbita#orbita-workspace #profile-menu a svg {width:18px;height:18px;}
+.orbita#orbita-workspace #profile-menu a.active {background:var(--primary);color:var(--primary-ink);}
+.orbita .directory-content:not(.directory-list) .directory-item:has(.space-cover-image[hidden]) > .directory-favorite {opacity:1;}
+html.theme-dark .orbita#orbita-workspace .topbar-context {background:#24242e!important;color:#e8e7f0;}
+html.theme-dark .orbita#orbita-workspace .topbar-context a {color:#dcdbe7;}
+html.theme-dark .orbita#orbita-workspace .topbar-context a.active {background:var(--primary);color:#191422;}
+html.theme-dark .orbita#orbita-workspace #workspace-main .month-goals-card .planning-switch button[aria-pressed=true],
+html.theme-dark .orbita#orbita-workspace #my-day-count {color:#191422!important;}
+html.theme-dark .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {background:linear-gradient(180deg,#2a2637,#302943 60%,#353151)!important;}
+html.theme-dark .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom > .profile {border-top-color:#514969!important;}
+html.theme-dark .orbita#orbita-workspace #meet-connection-note,
+html.theme-dark .orbita#orbita-workspace :is(#orders-note,#documents-note,.integration-notice) {background:#252530!important;color:#d9d8e6!important;}
+html.theme-dark .orbita#orbita-workspace #order-detail .business-table thead th {background:#2a2a36!important;color:#e7e5ef!important;}
+html.theme-dark .orbita#orbita-workspace .directory-content:not(.directory-list) .space-directory-card {
+  background:radial-gradient(ellipse at 80% 110%,#44305f,transparent 65%),linear-gradient(180deg,#252733,#30273e)!important;
+}
+html.theme-dark .orbita#orbita-workspace .space-directory-card:has(>.space-cover-image:not([hidden]))::after {background:linear-gradient(180deg,transparent 45%,#30263e55 70%,#392b5099 100%)!important;}
+html.theme-dark .orbita#orbita-workspace #workspace-main .space-card-summary h2 {color:#eee4ff!important;}
+html.theme-dark .orbita#orbita-workspace #canvas-nodes .canvas-node.note {--note-ink:#fff0bf!important;}
+html.theme-dark .orbita#orbita-workspace #canvas-nodes .canvas-node.note > .canvas-node-face {background:color-mix(in srgb,var(--note-color,#ffda19) 32%,#25212b)!important;}
+html.theme-dark .orbita#orbita-workspace #canvas-nodes .canvas-calculation > .canvas-node-face {background:linear-gradient(180deg,#4b1194,#7439a5)!important;}
+html.theme-dark .orbita#orbita-workspace .task-mode-switch button:not(.active):not([aria-pressed=true]) {background:#2c2c38!important;color:#deddea!important;}
+html.theme-dark .orbita#orbita-workspace #board-progress-pane .work-metrics article {background:#252530!important;color:#ebeaf1!important;}
+html.theme-dark .orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main #reservations-content .scheduling-today {
+  background:#3e2468!important;color:#f2eaff!important;--primary-ink:#f2eaff;--scroll-bg:#3e2468;
+}
+html.theme-dark .orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-upcoming .booking-status[data-booking-status] {color:#231733!important;}
+html.theme-dark .orbita#orbita-workspace:not(.canvas-fullscreen) #reservation-settings .reservation-preferences {
+  background:#252530!important;--card:#252530;--text:#eceaf4;--surface:#1d1d27;--muted:#b8b3c7;--line:#44404f;color:#eceaf4;
+}
+html.theme-dark .orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main #reservation-settings .reservation-preferences :is(h2,p,small,label) {color:#eceaf4!important;}
+
+html.theme-dark .orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main .task-mode-switch button:not(.active):not([aria-pressed=true]) {
+  background:#2c2c38!important;color:#deddea!important;
+}
+html.theme-dark .orbita#orbita-workspace #board-progress-pane :is(.work-metrics article,.work-section,.work-review) {
+  color-scheme:dark;background:#252530;color:#ebeaf1;
+}
+
+html.theme-dark .orbita#orbita-workspace #workspace-main .space-directory-card .space-cover-open {box-shadow:0 4px 10px 0 #ffffff61;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context a {box-sizing:border-box;min-height:0;padding:.75rem 1rem;font-size:.8125rem;line-height:1.2;}
+.orbita#orbita-workspace #canvas-nodes .canvas-node.note > .canvas-node-face {max-height:max(320px,var(--sticky-height,0px));overflow:auto;}
+.orbita#orbita-workspace #canvas-nodes .canvas-node.note .canvas-card-content {min-height:0;overflow:auto;flex:1 1 auto;}
+.orbita .workspace-chat {position:fixed;right:24px;bottom:24px;z-index:95;color:var(--text);font:14px/1.5 inherit;}
+.orbita .chat-launcher {border:0;border-radius:999px;background:var(--primary);color:var(--primary-ink);padding:12px 20px;box-shadow:0 6px 24px #0002;display:flex;gap:8px;align-items:center;}
+.orbita .chat-panel {position:absolute;right:0;bottom:60px;width:min(380px,calc(100vw - 32px));height:min(560px,calc(100dvh - 120px));display:flex;flex-direction:column;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:0 16px 60px #0003;overflow:hidden;}
+.orbita .chat-panel[hidden] {display:none;}
+.orbita .chat-panel header {display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);}
+.orbita .chat-panel header small {display:block;color:var(--muted);font-size:12px;}
+.orbita .chat-close {border:0;background:transparent;color:var(--text);font-size:24px;}
+.orbita .chat-messages {flex:1;min-height:0;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px;}
+.orbita .chat-message {margin:0;padding:12px 14px;border-radius:14px;background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;}
+.orbita .chat-message.user {background:color-mix(in srgb,var(--primary) 13%,var(--card));margin-left:24px;}
+.orbita .chat-message.error {border:1px solid var(--line);color:var(--text);}
+.orbita .chat-panel form {padding:14px;border-top:1px solid var(--line);}
+.orbita .chat-panel label {display:block;font-size:12px;color:var(--muted);margin-bottom:6px;}
+.orbita .chat-panel textarea {box-sizing:border-box;width:100%;max-height:140px;resize:vertical;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;}
+.orbita .chat-panel footer {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;}
+.orbita .chat-panel footer button,.orbita .chat-proposal {padding:9px 14px;border:0;border-radius:12px;background:var(--primary);color:var(--primary-ink);}
+.orbita .chat-status {font-size:12px;color:var(--muted);}
+.orbita .chat-proposal {text-align:left;white-space:normal;}
+.orbita .chat-panel button:disabled {opacity:.55;cursor:wait;}
+.orbita .sticky-character-count {display:block;font-size:11px;color:inherit;opacity:.8;}
+.orbita.canvas-fullscreen .workspace-chat {right:24px;bottom:100px;}
+@media(max-width:600px){.orbita .workspace-chat{right:16px;bottom:16px;}}
+.orbita .chat-panel .chat-context {display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:11px;line-height:1.5;}
+.orbita .chat-context input {width:auto;flex:none;margin-top:3px;}
+.orbita .chat-privacy {display:block;font-size:11px;color:var(--muted);}
+
+html.theme-dark .orbita#orbita-workspace:not(.canvas-fullscreen) #profile-menu .profile-logout,
+html.theme-dark .orbita#orbita-workspace:not(.canvas-fullscreen) #profile-menu .profile-logout svg {color:#191422!important;}
+.orbita .chat-settings {margin-top:8px;font-size:11px;color:var(--muted);}
+.orbita .chat-settings summary {cursor:pointer;padding:5px 0;}
+.orbita .chat-panel form {flex:none;}
+.orbita .chat-panel textarea {min-height:64px;}
+.orbita .chat-panel {width:min(420px,calc(100vw - 32px));height:min(640px,calc(100dvh - 120px));}
+.orbita .chat-quick {display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;flex:none;}
+.orbita .chat-quick-button {border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 10px;font-size:12px;}
+.orbita .chat-picker {padding:14px;border-top:1px solid var(--line);overflow:auto;min-height:160px;max-height:260px;flex:1 0 180px;background:var(--card);}
+.orbita .chat-picker[hidden],.orbita .chat-selected[hidden],.orbita .chat-completions[hidden] {display:none;}
+.orbita .chat-picker-heading {display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.orbita .chat-picker-heading button,.orbita .chat-remove-selection {border:0;background:transparent;color:var(--muted);font-size:12px;}
+.orbita .chat-picker input {box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;}
+.orbita .chat-item {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px;border:0;border-radius:9px;background:transparent;color:var(--text);text-align:left;}
+.orbita .chat-item span {min-width:0;overflow-wrap:anywhere;}
+.orbita .chat-item small {color:var(--muted);flex:none;}
+.orbita .chat-item:is(:hover,:focus-visible),.orbita .chat-completion:is(:hover,[aria-selected=true]) {background:var(--surface);}
+.orbita .chat-picker-create {border:0;background:transparent;color:var(--primary);padding:10px;text-align:left;width:100%;font-weight:600;}
+.orbita .chat-selected {position:relative;padding:12px 14px;border-top:1px solid var(--line);background:var(--surface);flex:none;}
+.orbita .chat-selected strong {display:block;max-width:75%;font-size:13px;overflow-wrap:anywhere;}
+.orbita .chat-selected small {color:var(--muted);font-size:11px;}
+.orbita .chat-remove-selection {position:absolute;right:8px;top:10px;max-width:24%;}
+.orbita .chat-selection-actions {display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.orbita .chat-selection-actions button {font-size:11px;padding:6px 10px;border-radius:9px;}
+.orbita .chat-trash-action {border:1px solid var(--line);background:var(--card);color:var(--text);}
+.orbita .chat-completions {max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:6px;padding:4px;background:var(--card);}
+.orbita .chat-completion {display:block;width:100%;border:0;background:transparent;color:var(--text);text-align:left;padding:9px 10px;border-radius:8px;font-size:12px;}
+.orbita .chat-cancel {background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px;}
+.orbita .chat-panel textarea {max-height:100px;}
+.orbita .chat-panel .chat-messages {min-height:80px;}
+.orbita .chat-panel:has(.chat-picker:not([hidden])) .chat-messages {display:none;}
+.orbita .chat-picker {flex:1 1 auto;min-height:80px;max-height:none;}
+.orbita .chat-item:disabled {opacity:.6;cursor:default;}
+@media(max-height:700px) {
+  .orbita .chat-panel header {padding:10px 14px;}
+  .orbita .chat-panel form {padding:10px;}
+  .orbita .chat-panel textarea {min-height:48px;}
+  .orbita .chat-panel .chat-messages {min-height:0;}
+}
+
+/* Compact assistant and anchored creation menu. */
+.orbita#orbita-workspace .chat-panel {
+  box-sizing:border-box;width:min(350px,calc(100vw - 24px));max-width:350px;
+  height:min(590px,calc(100dvh - 110px));border-radius:20px;
+  box-shadow:0 12px 40px #15112426;
+}
+.orbita .chat-panel header {padding:14px 16px;gap:12px;}
+.orbita .chat-panel header strong {font-size:15px;}
+.orbita .chat-panel header small {font-size:11px;margin-top:2px;}
+.orbita .chat-quick {padding:10px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+.orbita .chat-quick-button {font-size:11px;padding:7px 3px;border-radius:10px;text-align:center;}
+.orbita .chat-quick-button:is(:hover,:focus-visible) {border-color:var(--primary);background:color-mix(in srgb,var(--primary) 9%,var(--card));}
+.orbita .chat-panel .chat-messages {padding:12px;gap:10px;}
+.orbita .chat-message {font-size:12px;padding:10px 12px;border-radius:13px;line-height:1.6;}
+.orbita .chat-picker {padding:12px;display:flex;flex-direction:column;overflow:hidden;min-height:100px;}
+.orbita .chat-picker-heading {flex:none;font-size:13px;}
+.orbita .chat-picker input {flex:none;font-size:12px;}
+.orbita .chat-picker-results {flex:1;min-height:0;overflow:auto;margin-top:6px;}
+.orbita .chat-picker-create {flex:none;text-align:left;font-size:12px;border-top:1px solid var(--line);padding:10px 8px;}
+.orbita .chat-item {gap:8px;min-height:44px;padding:9px 8px;font-size:12px;}
+.orbita .chat-item small {font-size:10px;}
+.orbita .chat-panel form {padding:12px;}
+.orbita .chat-panel textarea {font-size:12px;min-height:56px;max-height:100px;padding:10px 12px;resize:none;}
+.orbita .chat-panel label {font-size:11px;}
+.orbita .chat-panel footer button {font-size:12px;padding:8px 14px;}
+.orbita#orbita-workspace #project-create-menu[popover] {box-sizing:border-box;width:min(190px,calc(100vw - 24px));padding:5px;border-radius:13px;overflow:visible;}
+.orbita#orbita-workspace #project-create-menu .project-create-label {font-size:10px;padding:8px 10px;}
+.orbita#orbita-workspace #project-create-menu .note-context-row {min-height:38px;padding:5px 8px;gap:9px;font-size:12px;}
+.orbita#orbita-workspace #project-create-menu .project-create-icon {width:26px;height:26px;border-radius:7px;}
+.orbita #project-create-menu::before {
+  content:"";position:absolute;width:10px;height:10px;background:var(--card);transform:rotate(45deg);border:1px solid var(--line);pointer-events:none;
+}
+.orbita #project-create-menu[data-side=right]::before {left:-6px;top:calc(var(--pointer-offset) - 5px);border-top:0;border-right:0;}
+.orbita #project-create-menu[data-side=below]::before {top:-6px;left:calc(var(--pointer-offset) - 5px);border-bottom:0;border-right:0;}
+.orbita #project-create-menu[data-side=above]::before {bottom:-6px;left:calc(var(--pointer-offset) - 5px);border-top:0;border-left:0;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom,
+html.theme-dark .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {
+  background:linear-gradient(135deg,light-dark(#dbd4ff,#35304e),light-dark(#ffe0ee,#462c41) 55%,light-dark(#fff1b8,#514628))!important;
+}
+html.theme-light .orbita#orbita-workspace #workspace-main .space-directory-card .space-cover-open {box-shadow:0 1px 3px #fff;}
+html.theme-light .orbita#orbita-workspace #workspace-main .space-directory-card:is(:hover,:focus-within) .space-cover-open {box-shadow:0 4px 25px 0 #fff;}
+@media(max-width:600px) {.orbita .workspace-chat {right:12px;bottom:12px;}}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {
+  background:linear-gradient(135deg,#becdff,#e3e8ff 55%,#fff)!important;
+}
+html.theme-dark .orbita#orbita-workspace:not(.canvas-fullscreen) .sidebar-bottom {
+  background:linear-gradient(135deg,#2a2637,#302943 60%,#353151)!important;
+}
+.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar-context a {padding-block:.5rem;}
+.orbita .chat-panel form .chat-quick {padding:3px 0 10px;border:0;}
+.orbita .chat-panel form label[for=pixi-message] {margin-bottom:6px;}
+.orbita#orbita-workspace .scheduling-daily-comparison .scheduled-bar {fill:url(#scheduling-scheduled-gradient);}
+.orbita#orbita-workspace .scheduling-daily-comparison .canceled-bar {fill:url(#scheduling-canceled-gradient);}
+.orbita .scheduling-canceled-stop {stop-color:light-dark(#b24e30,#f29072);}
+.orbita .scheduling-comparison-bar {transform-box:fill-box;transform-origin:bottom;animation:orbita-poll-rise .55s cubic-bezier(.18,.75,.24,1) both;animation-delay:calc(var(--index) * 35ms);}
+.orbita .scheduling-daily-comparison .scheduling-gridline {stroke-dasharray:none;}
+@media(prefers-reduced-motion:reduce){.orbita .scheduling-comparison-bar {animation:none;}}
+
+/* Assistant controls share the workspace secondary palette. */
+.orbita .chat-panel .chat-picker-create {background:var(--secondary);color:var(--secondary-ink);border:0;border-radius:999px;text-align:center;margin-top:8px;}
+.orbita .chat-panel .chat-item {border:0;box-shadow:none;}
+.orbita .chat-panel form footer button {border-radius:999px;}
+.orbita#orbita-workspace .sidebar-bottom .profile > span:not(.avatar) {display:flex;flex-direction:column;gap:2px;line-height:1.25;}
+.orbita#orbita-workspace .sidebar-bottom .profile :is(strong,small) {margin:0;line-height:1.25;}
+.orbita .chat-panel .chat-quick {flex-wrap:wrap;}
+.orbita .chat-reminders {flex:1;min-height:0;overflow:auto;padding:12px;}
+.orbita .chat-reminders[hidden] {display:none;}
+.orbita .chat-reminder-form {display:grid;gap:8px;}
+.orbita .chat-reminder-form input {width:100%;box-sizing:border-box;min-width:0;}
+.orbita .chat-reminder-row {padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;}
+.orbita .chat-reminder-row small {display:block;color:var(--muted);}
+.orbita .chat-reminder-actions {display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.orbita .chat-reminder-actions button {border:0;border-radius:999px;background:var(--secondary);color:var(--secondary-ink);padding:6px 10px;font-size:12px;}
+
+.orbita .chat-panel form .chat-quick {display:flex;flex-wrap:wrap;gap:5px;}
+.orbita .chat-panel .chat-quick-button {flex:1 0 auto;padding:6px 9px;border-radius:999px;}
+.orbita .chat-reminders form {padding:10px 0;border:0;}
+.orbita .chat-panel .chat-messages[hidden] {display:none;}
+.orbita .chat-reminders input {border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:9px;}
+
+.orbita .chat-reminder-create summary {cursor:pointer;border-radius:999px;background:var(--secondary);color:var(--secondary-ink);padding:8px 12px;margin-top:10px;font-size:12px;}
+.orbita .chat-reminders .chat-picker-create {margin:8px 0;font-size:11px;}
+.orbita .chat-reminders [role=status] {font-size:12px;color:var(--muted);}
+/* Órbita: conversation, context composer and internal drawers. */
+.orbita#orbita-workspace .chat-panel {isolation:isolate;height:min(590px,calc(100dvh - 110px));}
+.orbita .chat-panel > header {min-height:54px;box-sizing:border-box;padding:12px 16px;background:var(--card);z-index:3;flex:none;}
+.orbita .chat-panel > header > div {display:flex;align-items:center;gap:8px;}
+.orbita .chat-brand-symbol {color:var(--primary);font-size:22px;line-height:1;}
+.orbita .chat-panel > form {flex:none;padding:12px;border-top:1px solid var(--line);position:relative;background:var(--card);}
+.orbita .chat-panel > form > label {margin-bottom:8px;}
+.orbita .chat-panel .chat-quick-carousel {display:flex;align-items:center;gap:4px;margin:0 0 10px;min-width:0;}
+.orbita .chat-panel form .chat-quick {display:flex;flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x proximity;gap:6px;padding:1px 0 3px;border:0;}
+.orbita .chat-quick::-webkit-scrollbar {display:none;}
+.orbita .chat-panel .chat-quick-button {flex:0 0 auto;white-space:nowrap;scroll-snap-align:start;padding:7px 11px;font-size:11px;border:1px solid var(--line);background:var(--surface);border-radius:999px;color:var(--text);}
+.orbita .chat-quick-next {flex:none;width:24px;height:30px;border:0;border-radius:999px;color:var(--muted);background:var(--card);font-size:22px;}
+.orbita .chat-composer {border:1px solid var(--line);border-radius:20px;background:var(--surface);padding:7px;transition:border-color .2s,box-shadow .2s;}
+.orbita .chat-composer:focus-within {border-color:color-mix(in srgb,var(--primary) 60%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 10%,transparent);}
+.orbita .chat-panel .chat-composer textarea {display:block;border:0;background:transparent;box-shadow:none;outline:0;min-height:64px;max-height:120px;padding:9px 7px;resize:none;border-radius:0;font-size:12px;line-height:1.6;}
+.orbita .chat-panel .chat-composer footer {margin:0;padding:2px 1px 0;gap:6px;}
+.orbita .chat-panel form .chat-composer footer button {display:grid;place-items:center;flex:none;min-width:34px;width:34px;height:34px;padding:0;border-radius:12px;}
+.orbita .chat-panel .chat-composer footer .chat-mention {border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:19px;}
+.orbita .chat-panel .chat-composer footer .chat-send {border:0;background:var(--primary);color:var(--primary-ink);border-radius:50%;}
+.orbita .chat-composer .chat-status {flex:1;min-width:0;font-size:10px;}
+.orbita .chat-panel .chat-composer footer .chat-cancel {width:auto;padding:0 8px;font-size:10px;}
+.orbita .chat-panel .chat-selected {display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 0 4px;padding:8px 9px;border:0;border-radius:13px;background:color-mix(in srgb,var(--primary) 10%,var(--card));}
+.orbita .chat-selected[hidden] {display:none!important;}
+.orbita .chat-selected-copy {min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;}
+.orbita .chat-selected-copy strong {font-size:11px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.orbita .chat-selected-copy small {font-size:9px;color:var(--muted);}
+.orbita .chat-panel .chat-remove-selection {width:22px;height:24px;padding:0;font-size:0;border:0;background:transparent;color:var(--muted);}
+.orbita .chat-remove-selection::after {content:'×';font-size:18px;}
+.orbita .chat-context-actions {width:100%;font-size:10px;}
+.orbita .chat-context-actions summary {cursor:pointer;color:var(--primary);list-style:none;}
+.orbita .chat-panel .chat-selection-actions {display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+.orbita .chat-panel .chat-selection-actions button {padding:5px 7px;font-size:10px;border:0;border-radius:8px;background:var(--card);color:var(--text);}
+.orbita .chat-panel > :is(.chat-picker,.chat-reminders) {position:absolute;z-index:2;inset:54px 0 0;width:100%;box-sizing:border-box;max-height:none;margin:0;border:0;border-radius:0;padding:0;background:var(--card);display:flex;flex-direction:column;overflow:hidden;animation:orbita-chat-slide .22s ease-out;touch-action:pan-y;}
+.orbita .chat-panel > :is(.chat-picker,.chat-reminders)[hidden] {display:none;}
+.orbita .chat-panel .chat-picker-heading {display:flex;align-items:center;justify-content:flex-start;gap:10px;flex:none;padding:12px;border-bottom:1px solid var(--line);font-size:13px;}
+.orbita .chat-panel .chat-back {display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--surface);color:var(--text);font-size:19px;}
+.orbita .chat-picker > input {box-sizing:border-box;width:calc(100% - 24px);margin:12px 12px 4px;padding:10px 12px;min-height:38px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);}
+.orbita .chat-picker-results {padding:4px 12px;}
+.orbita .chat-picker .chat-item {border-radius:10px;padding:12px 8px;min-height:44px;}
+.orbita .chat-panel .chat-picker > .chat-picker-create {box-sizing:border-box;width:calc(100% - 24px);margin:10px 12px 12px;padding:11px;}
+.orbita .chat-drawer-open > :is(.chat-messages,form) {visibility:hidden;}
+.orbita .chat-drawer-content {overflow-y:auto;min-height:0;flex:1;padding:14px;overscroll-behavior:contain;}
+.orbita .chat-panel .chat-reminder-form {padding:0;margin:0;gap:12px;border:0;display:grid;}
+.orbita .chat-reminder-form label {margin:0;font-size:11px;}
+.orbita .chat-reminder-form input {margin-top:5px;font-size:12px;min-height:40px;}
+.orbita .chat-time-shortcuts {display:flex;gap:6px;}
+.orbita .chat-time-shortcuts button {flex:1;white-space:nowrap;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-size:11px;padding:8px 4px;}
+.orbita .chat-time-shortcuts button[aria-pressed=true] {background:var(--secondary);color:var(--secondary-ink);border-color:var(--primary);}
+.orbita .chat-reminder-zone {font-size:10px;color:var(--muted);}
+.orbita .chat-reminder-form [role=status] {margin:0;font-size:11px;}
+.orbita .chat-reminder-form [role=status]:empty {display:none;}
+.orbita .chat-reminder-save {border:0;border-radius:999px;padding:11px;background:var(--primary);color:var(--primary-ink);font-size:12px;}
+.orbita .chat-drawer-content > h4 {margin:22px 0 10px;font-size:12px;}
+.orbita .chat-reminder-list {display:grid;gap:8px;}
+.orbita .chat-reminder-list .chat-reminder-row {padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);}
+.orbita .chat-reminder-row strong {font-size:12px;}
+.orbita .chat-reminder-row small {font-size:10px;margin-top:4px;}
+.orbita .chat-reminder-row.is-done {opacity:.65;}
+.orbita .chat-reminder-info {margin-top:18px;color:var(--muted);font-size:10px;line-height:1.6;}
+.orbita .chat-reminder-info summary {cursor:pointer;}
+.orbita .chat-notification-permission {font-size:10px;border:0;padding:7px 10px;border-radius:999px;background:var(--secondary);color:var(--secondary-ink);}
+.orbita .chat-briefing {background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;}
+.orbita .chat-panel .chat-briefing > header {padding:0;border:0;display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.orbita .chat-briefing header strong {font-size:12px;}
+.orbita .chat-briefing header small {font-size:10px;color:var(--muted);}
+.orbita .chat-briefing-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0;}
+.orbita .chat-briefing-stats > div {display:flex;flex-direction:column;gap:2px;background:var(--surface);padding:9px 6px;border-radius:11px;text-align:center;}
+.orbita .chat-briefing-stats strong {font-size:20px;line-height:1.2;font-weight:600;}
+.orbita .chat-briefing-stats span {font-size:9px;color:var(--muted);}
+.orbita .chat-briefing h4 {font-size:10px;color:var(--muted);font-weight:500;margin:12px 0 5px;}
+.orbita .chat-briefing-item {display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--text);font-size:11px;line-height:1.5;padding:9px 0;}
+.orbita .chat-briefing-item::before {content:'';width:5px;height:5px;border-radius:50%;background:var(--primary);flex:none;}
+.orbita .chat-briefing-item small {font-size:9px;color:var(--muted);}
+.orbita .chat-briefing-more {margin-top:12px;padding:7px 10px;width:100%;border:0;border-radius:999px;font-size:10px;background:var(--secondary);color:var(--secondary-ink);}
+@keyframes orbita-chat-slide {from {transform:translateX(100%);opacity:.6;}to {transform:translateX(0);opacity:1;}}
+@media(prefers-reduced-motion:reduce){.orbita .chat-panel > :is(.chat-picker,.chat-reminders){animation:none;}}
+@media(max-width:400px){.orbita .workspace-chat {right:12px;bottom:12px;}.orbita#orbita-workspace .chat-panel{height:min(590px,calc(100dvh - 96px));}}
+
+.orbita .chat-panel .chat-briefing-item {justify-content:flex-start;text-align:left;padding:8px 0;}
+.orbita .chat-briefing-stats {margin:10px 0;}.orbita .chat-briefing h4 {margin-top:10px;}
+/* Shared Orbital type and pill treatments, scoped to assistant controls. */
+.orbita .workspace-chat,.orbita .workspace-chat :is(button,input,textarea,select,summary,h4) {font-family:var(--primary-family,"Inter"),sans-serif;letter-spacing:inherit;}
+.orbita .chat-panel .chat-quick-button,.orbita .chat-panel .chat-kind-pill {background:linear-gradient(180deg,#fff 0%,#f0e3ff 100%);border:0;box-shadow:none;color:#4c00b0;line-height:15px;padding:6px 13px;font-size:10px;border-radius:999px;}
+html.theme-dark .orbita .chat-panel :is(.chat-quick-button,.chat-kind-pill) {background:linear-gradient(180deg,#665077,#4e395e);color:#ebdfff;}
+.orbita .chat-panel .chat-quick-button:is(:hover,:focus-visible) {filter:brightness(.97);outline:2px solid color-mix(in srgb,var(--primary) 30%,transparent);outline-offset:1px;}
+.orbita .chat-panel .chat-selected {flex-wrap:nowrap;position:relative;gap:6px;}
+.orbita .chat-panel .chat-selected-copy {flex-direction:row;align-items:center;gap:7px;min-width:0;flex:1;order:0;}
+.orbita .chat-selected-copy strong {flex:1;font-weight:500;font-size:12px;}
+.orbita .chat-panel .chat-kind-pill {flex:none;padding:3px 8px;font-size:9px;line-height:14px;}
+.orbita .chat-panel .chat-context-actions {width:auto;flex:none;order:1;position:relative;}
+.orbita .chat-context-actions summary {font-size:20px;line-height:22px;color:var(--muted);padding:0 3px;}
+.orbita .chat-panel .chat-context-actions .chat-selection-actions {position:absolute;right:0;bottom:28px;z-index:4;width:175px;padding:6px;background:var(--card);border:1px solid var(--line);box-shadow:0 5px 20px #0002;border-radius:12px;display:grid;gap:3px;}
+.orbita .chat-context-actions .chat-selection-actions button {text-align:left;justify-content:flex-start;}
+.orbita .chat-panel .chat-remove-selection {order:2;flex:none;}
+.orbita .chat-panel .chat-composer footer .chat-status {flex:1;}
+.orbita .chat-panel .chat-picker-results {display:flex;flex-direction:column;gap:8px;padding:10px 12px;}
+.orbita .chat-panel .chat-picker .chat-item {display:flex;align-items:center;justify-content:flex-start;gap:10px;border:0;border-radius:14px;background:var(--surface);padding:12px;min-height:64px;text-align:left;box-shadow:none;}
+.orbita .chat-item-icon {display:grid;place-items:center;flex:none;width:32px;height:34px;border-radius:10px;background:var(--secondary);color:var(--secondary-ink);font-size:17px;}
+.orbita .chat-panel .chat-item-copy {display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;}
+.orbita .chat-item-copy > span {font-size:12px;line-height:1.45;font-weight:500;white-space:normal;}
+.orbita .chat-panel .chat-item-copy small {font-size:10px;font-weight:400;color:var(--muted);}
+.orbita .chat-item-arrow {flex:none;color:var(--muted);font-size:20px;}
+.orbita .chat-panel .chat-picker .chat-item:is(:hover,:focus-visible) {background:color-mix(in srgb,var(--primary) 7%,var(--surface));}
+.orbita .chat-panel .chat-briefing h4 {font-family:var(--primary-family,"Inter"),sans-serif;font-size:11px;font-weight:500;letter-spacing:0;}
+.orbita .chat-panel .chat-briefing-item {font-size:12px;font-weight:400;line-height:1.55;}
+.orbita#orbita-workspace .sidebar-bottom .profile > span:not(.avatar) {gap:0;}
+.orbita#orbita-workspace .sidebar-bottom #profile-avatar {border:0;box-shadow:0 1px 3px #fff;transition:transform .25s ease,box-shadow .25s ease;}
+.orbita#orbita-workspace .sidebar-bottom .profile:is(:hover,:focus-within) #profile-avatar {box-shadow:0 4px 25px 0 #fff;transform:scale(1.1);}
+html.theme-dark .orbita#orbita-workspace .sidebar-bottom #profile-avatar {box-shadow:0 4px 10px 0 #ffffff61;}
+.orbita .chat-panel .chat-reminder-people {margin:0;padding:10px;border:1px solid var(--line);border-radius:12px;min-width:0;}
+.orbita .chat-reminder-people legend {font-size:11px;padding:0 4px;color:var(--text);}
+.orbita .chat-reminder-people > small {font-size:10px;display:block;margin-bottom:7px;color:var(--muted);}
+.orbita .chat-reminder-people label {display:flex;gap:8px;align-items:center;font-size:11px;padding:4px 0;color:var(--text);}
+.orbita .chat-reminder-people input[type=checkbox] {min-height:0;width:14px;height:14px;flex:none;margin:0;accent-color:var(--primary);}
+.orbita .chat-reminder-people select {font-size:11px;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);padding:7px;}
+@media(prefers-reduced-motion:reduce){.orbita#orbita-workspace .sidebar-bottom #profile-avatar{transition:none;}}
+.orbita .chat-panel > form .chat-completions {position:absolute;left:12px;right:12px;bottom:calc(100% - 44px);z-index:5;margin:0;max-height:min(220px,32dvh);box-shadow:0 8px 28px #0002;}
+/* Softer conversation surface and clearer horizontal overflow. */
+.orbita .chat-panel > header {border-bottom:0;padding-inline:20px;}
+.orbita .chat-panel > .chat-messages {padding:14px 20px;background:light-dark(#f7f5ff,#222231);}
+.orbita .chat-panel .chat-message.assistant {background:light-dark(#ece8fa,#303044);color:light-dark(#34304a,#ede9fb);}
+.orbita .chat-panel > form {padding:14px 20px 20px;border-top:0;}
+.orbita .chat-panel .chat-composer {border:0;background:linear-gradient(135deg,#becdff,#e3e8ff 15%,#fff)!important;box-shadow:none;}
+.orbita .chat-panel .chat-composer:focus-within {border:0;box-shadow:none;}
+.orbita .chat-panel .chat-composer textarea {color:#292d40;}
+.orbita .chat-panel .chat-composer textarea::placeholder {color:#535e76;opacity:1;}
+html.theme-dark .orbita .chat-panel .chat-composer {background:linear-gradient(135deg,#353b59,#2e334a 15%,#23242e)!important;}
+html.theme-dark .orbita .chat-panel .chat-composer textarea {color:#eeeefa;}
+html.theme-dark .orbita .chat-panel .chat-composer textarea::placeholder {color:#c2c7dc;}
+.orbita .chat-quick-carousel {position:relative;isolation:isolate;}
+.orbita .chat-quick-carousel::before,.orbita .chat-quick-carousel::after {content:'';position:absolute;top:0;bottom:0;width:30px;z-index:1;pointer-events:none;opacity:0;transition:opacity .15s;}
+.orbita .chat-quick-carousel::before {left:0;background:linear-gradient(90deg,var(--card),transparent);}
+.orbita .chat-quick-carousel::after {right:24px;background:linear-gradient(90deg,transparent,var(--card));}
+.orbita .chat-quick-carousel.has-more-left::before,.orbita .chat-quick-carousel.has-more-right::after {opacity:1;}
+.orbita .chat-quick-next {z-index:2;}
+.orbita .chat-panel > form .chat-completions {left:20px;right:20px;}
+@media(max-width:360px){.orbita .chat-panel > header,.orbita .chat-panel > form {padding-inline:20px;}.orbita .chat-panel > .chat-messages {padding-inline:20px;}}
+
+/* Keep quick accesses and send on one vertically centered composer row. */
+.orbita .chat-panel .chat-composer > footer {display:flex;align-items:center;justify-content:flex-start;gap:8px;padding-top:4px;min-width:0;}
+.orbita .chat-panel .chat-composer footer .chat-quick-carousel {flex:1;min-width:0;margin:0;align-items:center;gap:2px;}
+.orbita .chat-panel .chat-composer footer .chat-quick {padding:2px 0;align-items:center;}
+.orbita .chat-panel .chat-composer footer .chat-quick-button {display:block;flex:0 0 auto;width:auto;min-width:0;height:auto;padding:6px 12px;border:0;border-radius:999px;background:linear-gradient(180deg,#fff 0%,#f0e3ff 100%);color:#4c00b0;font-size:10px;line-height:15px;white-space:nowrap;}
+html.theme-dark .orbita .chat-panel .chat-composer footer .chat-quick-button {background:linear-gradient(180deg,#665077,#4e395e);color:#ebdfff;}
+.orbita .chat-panel .chat-composer footer .chat-quick-next {flex:none;min-width:20px;width:20px;height:28px;background:transparent;color:#535e76;border:0;padding:0;}
+html.theme-dark .orbita .chat-panel .chat-composer footer .chat-quick-next {color:#c2c7dc;}
+.orbita .chat-composer .chat-quick-carousel::before {background:linear-gradient(90deg,#fff,rgba(255,255,255,0));}
+.orbita .chat-composer .chat-quick-carousel::after {right:20px;background:linear-gradient(90deg,transparent,light-dark(#f8f9ff,#24252f));}
+.orbita .chat-panel .chat-composer > .chat-status {display:block;font-size:10px;line-height:1.4;margin:5px 3px 0;}
+.orbita .chat-panel .chat-composer > .chat-status:empty {display:none;}
+.orbita .chat-panel > form .chat-completions {bottom:calc(100% - 8px);}
+.orbita .chat-entity-completion {font-weight:500;}
+
+/* Attach selected context to the composer and give each control its own target. */
+.orbita .chat-panel .chat-selected {align-items:center;gap:8px;border-top:0;margin:-7px -7px 4px;padding:10px 8px 10px 12px;border-radius:20px 20px 0 0;}
+.orbita .chat-panel .chat-selected-copy {gap:6px;}
+.orbita .chat-panel .chat-selected-copy .chat-kind-pill {background:#fff;color:#4c00b0;font-size:8px;line-height:12px;padding:3px 7px;}
+.orbita .chat-panel .chat-context-actions > summary,.orbita .chat-panel .chat-remove-selection {display:grid;place-items:center;box-sizing:border-box;width:28px;height:28px;min-width:28px;margin:0;padding:0;border:0;border-radius:8px;line-height:1;background:transparent;}
+.orbita .chat-panel .chat-context-actions > summary:hover,.orbita .chat-panel .chat-remove-selection:hover {background:color-mix(in srgb,var(--primary) 10%,transparent);}
+
+.orbita .chat-panel .chat-remove-selection {position:static;max-width:none;display:flex;align-items:center;justify-content:center;}
+
+/* Unified assistant surface and compact selected context. */
+.orbita .chat-panel > header,.orbita .chat-panel > form {background:light-dark(#f7f5ff,#222231);}
+.orbita .chat-panel .chat-composer,html.theme-dark .orbita .chat-panel .chat-composer {background:#fff!important;}
+html.theme-dark .orbita .chat-panel .chat-composer textarea {color:#292d40;}
+html.theme-dark .orbita .chat-panel .chat-composer textarea::placeholder {color:#535e76;}
+.orbita .chat-panel .chat-selected {padding-block:4px;}
+.orbita .chat-panel .chat-remove-selection {background:#fff;color:#535e76;border-radius:999px;display:flex;align-items:center;justify-content:center;}
+.orbita .chat-panel .chat-remove-selection::after {content:none;}
+.orbita .chat-panel .chat-remove-selection svg {display:block;flex:none;}
+.orbita .chat-panel .chat-remove-selection:hover {background:#fff;box-shadow:0 1px 5px #0002;}
+.orbita .chat-composer .chat-quick-carousel::after {background:linear-gradient(90deg,rgba(255,255,255,0),#fff);}
+.orbita .chat-panel .chat-entity-result {display:flex;align-items:center;gap:9px;text-align:left;padding:9px 10px;}
+.orbita .chat-panel .chat-entity-result .chat-item-copy {display:flex;flex-direction:column;gap:2px;min-width:0;}
+.orbita .chat-panel .chat-entity-result .chat-item-copy > span {font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.orbita .chat-panel .chat-entity-result .chat-item-copy small {font-size:9px;}
+.orbita .chat-panel .chat-entity-result .chat-item-icon {width:26px;height:28px;border-radius:8px;}
+
+/* Structured answers share the application's cards, type and action hierarchy. */
+.orbita .chat-panel .chat-briefing h4 {font-weight:700;text-transform:none;}
+.orbita .chat-result-card {background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:12px;font-size:11px;}
+.orbita .chat-result-card > header {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.orbita .chat-result-card > header strong {font-size:12px;font-weight:650;}
+.orbita .chat-result-card > header small,.orbita .chat-result-source {color:var(--muted);font-size:10px;}
+.orbita .chat-result-list {list-style:none;margin:0;padding:0;}
+.orbita .chat-result-list li + li {border-top:1px solid var(--line);}
+.orbita .chat-panel .chat-result-list button {display:flex;align-items:center;gap:8px;width:100%;background:transparent;border:0;border-radius:8px;padding:10px 0;text-align:left;color:var(--text);font-family:inherit;}
+.orbita .chat-result-copy {display:flex;flex:1;min-width:0;flex-direction:column;gap:4px;font-size:11px;line-height:1.45;}
+.orbita .chat-result-copy small {font-size:9px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.orbita .chat-result-arrow {color:var(--muted);font-size:18px;}
+.orbita .chat-panel .chat-result-more {display:block;width:100%;border:0;background:var(--secondary);color:var(--secondary-ink);border-radius:999px;margin-top:10px;padding:8px;font-size:10px;}
+.orbita .chat-result-empty {color:var(--muted);line-height:1.6;}
+.orbita .chat-metric-stats {display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin:12px 0;}
+.orbita .chat-metric-stats > div {background:var(--surface);padding:10px;border-radius:12px;min-width:0;}
+.orbita .chat-metric-stats dt {font-size:10px;color:var(--muted);}
+.orbita .chat-metric-stats dd {font-size:19px;font-weight:650;letter-spacing:-.5px;margin:6px 0 0;overflow-wrap:anywhere;}
+.orbita .chat-metric-chart {display:block;width:100%;height:85px;color:var(--primary);}
+.orbita .chat-result-card details {font-size:10px;color:var(--muted);}
+.orbita .chat-result-card table {width:100%;font-size:10px;text-align:left;}
+.orbita .chat-result-card td {text-align:right;}
+.orbita .chat-person-avatar {position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;border-radius:50%;background:#e8e3f8;color:#4c397c;font-size:9px;font-weight:600;overflow:hidden;}
+.orbita .chat-person-avatar img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.orbita .chat-panel .chat-person-result {display:flex;align-items:center;gap:9px;}
+.orbita .chat-people-selected {display:flex;flex-wrap:wrap;gap:6px;padding:4px 2px;}
+.orbita .chat-person-chip {display:flex;align-items:center;gap:6px;max-width:100%;background:#f0e6ff;color:#3b3153;border-radius:999px;padding:3px 4px;font-size:10px;}
+.orbita .chat-person-chip > span:not(.chat-person-avatar) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.orbita .chat-panel .chat-person-remove {display:grid;place-items:center;flex:none;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:#fff;color:#535e76;}
+.orbita .chat-panel .chat-selected-copy > .chat-item-icon {width:20px;height:22px;border-radius:6px;background:transparent;color:#6b48a5;}
+.orbita .chat-panel .chat-result-list button:is(:hover,:focus-visible) {background:var(--surface);}
+
+.orbita .chat-panel .chat-result-card > header {padding:0;min-height:0;border:0;}
+.orbita .chat-result-card {padding:10px;}
+.orbita .chat-panel .chat-result-list button {padding-block:6px;min-height:44px;}
+.orbita .chat-metric-stats > div {position:relative;display:grid;grid-template-columns:1fr auto;gap:5px;align-content:start;}
+.orbita .chat-metric-stats dt {grid-column:1/-1;}
+.orbita .chat-metric-stats dd {font-size:18px;line-height:1.3;margin:0;align-self:center;}
+.orbita .chat-metric-spark {width:65px;height:32px;align-self:center;color:var(--primary);}
+.orbita .chat-metric-stats > div > small {grid-column:1/-1;font-size:8px;line-height:1.4;color:var(--muted);}
+.orbita .chat-result-card > .chat-result-source {display:block;margin-top:4px;}
+.orbita .chat-metric-stats {grid-template-columns:1fr;}
+
+/* Review refinements: counters, brand controls, and responsive integration cards. */
+.orbita#orbita-workspace .sidebar .nav-count,
+.orbita#orbita-workspace .notification-trigger :is(.notification-count,.vote-notification) {background:var(--secondary)!important;color:var(--primary)!important;}
+.orbita#orbita-workspace .notification-trigger {position:relative;overflow:visible;}
+.orbita#orbita-workspace .notification-trigger :is(.notification-count,.vote-notification) {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;top:-3px;right:-4px;min-width:19px;height:19px;padding:0 5px;border:0;border-radius:999px;font:600 10px/1 var(--primary-family),sans-serif;white-space:nowrap;}
+.orbita#orbita-workspace .notification-trigger :is(.notification-count,.vote-notification)[hidden] {display:none!important;}
+.orbita#orbita-workspace #logo-preview {position:relative;padding:0;cursor:pointer;transition:background .2s,box-shadow .2s;}
+.orbita#orbita-workspace #logo-preview:is(:hover,:focus-visible) {box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 18%,transparent);outline:0;}
+.orbita .logo-upload-affordance {position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--secondary);color:var(--primary);}
+.orbita#orbita-workspace :is(#palette-mode,#profile-form select,#settings-form [data-settings-panel="preferences"] select) {border-radius:9px!important;}
+.orbita#orbita-workspace #integrations-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px;}
+.orbita#orbita-workspace #integrations-grid .integration-card {min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:24px;}
+.orbita#orbita-workspace #integrations-grid .integration-card-head {gap:10px;flex-wrap:wrap;}
+.orbita#orbita-workspace #integrations-grid .integration-card h2 {overflow-wrap:anywhere;margin:18px 0 10px;}
+.orbita#orbita-workspace #integrations-grid .integration-card > p:not(.integration-detail) {flex:1;min-height:0;margin:0;}
+.orbita#orbita-workspace #integrations-grid .integration-actions {margin-block:18px;}
+.orbita#orbita-workspace #integrations-grid .integration-actions .button {min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.4;}
+.orbita#orbita-workspace #integrations-grid .integration-detail {margin:0;min-height:0;}
+
+.orbita#orbita-workspace #workspace-main .space-directory-card .space-card-count {background:light-dark(#fff,#ffffff1f)!important;color:light-dark(#000,#fff)!important;}
+.orbita#orbita-workspace .directory-content:not(.directory-list) .space-directory-card:is(:hover,:focus-within) .space-cover-image {transform:scale(1.15) rotate(-1.5deg);}
+html.theme-light .orbita#orbita-workspace #workspace-main .space-directory-card .space-cover-open {box-shadow:0 0px 0px #fff;}
+html.theme-light .orbita#orbita-workspace #workspace-main .space-directory-card:is(:hover,:focus-within) .space-cover-open {box-shadow:0 4px 25px #fff;}
+
+@media(prefers-reduced-motion:reduce){.orbita#orbita-workspace .directory-content:not(.directory-list) .space-directory-card:is(:hover,:focus-within) .space-cover-image{transform:none;}}
+
+/* Voting: the neutral result view is also used after the current person votes. */
+.orbita#orbita-workspace #workspace-main #polls-list :is(.poll-finished,.poll-voted) {background:light-dark(#fff,#292735)!important;border:0!important;color:var(--text);box-shadow:none;}
+.orbita#orbita-workspace #workspace-main #polls-list .poll-summary footer {display:flex;width:100%;}
+.orbita#orbita-workspace #workspace-main #polls-list .poll-summary .poll-enter {width:100%;min-width:0;justify-content:center;background:var(--secondary)!important;color:var(--primary)!important;border:0!important;}
+.orbita#orbita-workspace #workspace-main #polls-list .poll-voted .poll-stage {background:var(--secondary);color:var(--primary);}
+.orbita#orbita-workspace #workspace-main #polls-list .poll-finished .poll-stage {background:light-dark(#f0edf9,#342d46);color:light-dark(#614783,#e3d6ff);}
+
+/* A quieter, task-first daily overview. */
+.orbita .chat-panel .chat-briefing {padding:16px;border:0;border-radius:18px;background:light-dark(#fff,#292735);box-shadow:none;}
+.orbita .chat-panel .chat-briefing > header {display:flex;align-items:center;gap:9px;padding:0;min-height:0;border:0;margin-bottom:14px;}
+.orbita .chat-day-symbol {display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--secondary);color:var(--primary);flex:none;}
+.orbita .chat-panel .chat-briefing > header > strong {flex:1;font-size:16px;letter-spacing:-.3px;}
+.orbita .chat-panel .chat-briefing > header small {font-size:11px;color:var(--muted);}
+.orbita .chat-panel .chat-briefing-stats {display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;}
+.orbita .chat-panel .chat-briefing-stats .chat-day-stat {display:flex;flex:0 0 auto;align-items:center;gap:5px;min-height:28px;padding:5px 8px;border:0;border-radius:8px;background:var(--surface);color:var(--text);}
+.orbita .chat-panel .chat-day-stat strong {font-size:12px;line-height:1;}
+.orbita .chat-panel .chat-day-stat span {font-size:10px;line-height:1.3;color:var(--muted);}
+.orbita .chat-panel .chat-briefing h4 {font-size:11px;font-weight:700;margin:0 0 6px;}
+.orbita .chat-panel .chat-briefing-item {gap:8px;padding:10px 0;align-items:center;}
+.orbita .chat-panel .chat-briefing-item::before {display:none;content:none;}
+.orbita .chat-panel .chat-briefing-item .chat-item-icon {width:26px;height:30px;border-radius:8px;background:var(--surface);color:var(--muted);}
+.orbita .chat-panel .chat-briefing-item > span:not(.chat-item-icon) {flex:1;font-size:11px;line-height:1.5;}
+.orbita .chat-panel .chat-briefing-more {background:transparent;color:var(--primary);border:0;border-radius:8px;text-align:left;padding:9px 0 0;margin-top:8px;font-size:11px;}
+.orbita#orbita-workspace #logo-upload[hidden] {display:none!important;}
+
+.orbita .chat-panel .chat-day-overview {margin:0 0 5px;font-size:14px;font-weight:600;line-height:1.5;}
+.orbita .chat-panel .chat-day-agenda {margin:0 0 20px;font-size:12px;color:var(--muted);line-height:1.6;}
+.orbita .chat-panel .chat-briefing-item .chat-day-due {display:block;margin-top:3px;font-size:10px;color:var(--muted);}
+
+/* Focused browser annotations: compact spaces, controls and chart motion. */
+.orbita#orbita-workspace #workspace-cards .space-card-summary h2 {font-size:1.125rem!important;line-height:1.35;}
+.orbita#orbita-workspace #workspace-cards .space-directory-card {min-height:0;aspect-ratio:1.86;border-radius:20px;}
+.orbita#orbita-workspace #workspace-cards .space-cover-open {width:34px;height:34px;min-width:34px;min-height:34px;}
+.orbita#orbita-workspace #workspace-cards .space-cover-open svg {width:20px;height:20px;}
+.orbita#orbita-workspace #workspace-main #workspace-cards .space-card-count {font-size:10px;background:light-dark(#fff,#ffffff1f)!important;color:light-dark(#6e00fe,#e3d6ff)!important;padding:4px 10px!important;margin:3px;}
+.orbita#orbita-workspace #sales-period {padding-left:18px!important;}
+.orbita#orbita-workspace #meet-connection-note {background:transparent!important;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #workspace-main #reservations-content .scheduling-upcoming > .scheduling-panel-heading > .subtle-button {background:transparent!important;border:1px solid var(--outline-color)!important;border-radius:999px;color:var(--text)!important;padding:10px 20px;min-height:40px;}
+.orbita#orbita-workspace:not(.canvas-fullscreen) #reservations-content .scheduling-ranking .scheduling-track {height:4px;}
+
+
+/* Priority controls and the assistant follow the active color scheme. */
+.orbita#orbita-workspace #editor-dialog :is(#priority-create select,#focus-group) {border-radius:9px!important;}
+.orbita#orbita-workspace #editor-dialog #focus-options {position:relative;}
+.orbita#orbita-workspace #editor-dialog #focus-options.has-more-below::after {content:'';display:block;position:sticky;bottom:0;height:38px;margin-top:-38px;background:linear-gradient(180deg,transparent,light-dark(#fff,#222231));pointer-events:none;}
+html.theme-dark .orbita#orbita-workspace .chat-panel .chat-composer {background:#292735!important;color:#f0edf8;}
+html.theme-dark .orbita#orbita-workspace .chat-panel .chat-composer textarea {color:#f0edf8;}
+html.theme-dark .orbita#orbita-workspace .chat-panel .chat-composer textarea::placeholder {color:#c2bdce;}
+html.theme-dark .orbita#orbita-workspace .chat-composer .chat-quick-carousel::before {background:linear-gradient(90deg,#292735,transparent);}
+html.theme-dark .orbita#orbita-workspace .chat-composer .chat-quick-carousel::after {background:linear-gradient(90deg,transparent,#292735);}
+.orbita .priority-date-field {position:relative;}
+.orbita#orbita-workspace #editor-dialog .priority-date-trigger {display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);text-align:left;font:inherit;}
+.orbita .priority-calendar[hidden] {display:none!important;}
+.orbita#orbita-workspace #editor-dialog .priority-calendar {position:absolute;z-index:5;top:calc(100% + 8px);right:0;width:min(310px,100%);box-sizing:border-box;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 12px 36px #0002;color:var(--text);}
+.orbita .priority-calendar header {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;}
+.orbita .priority-calendar header strong {text-transform:capitalize;font-size:14px;}
+.orbita#orbita-workspace #editor-dialog .priority-calendar button {display:grid;place-items:center;min-width:0;min-height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:12px;}
+.orbita .priority-calendar-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}
+.orbita .priority-weekday {display:grid;place-items:center;height:26px;font-size:11px;color:var(--muted);}
+.orbita#orbita-workspace #editor-dialog .priority-calendar button:is(:hover,:focus-visible) {background:var(--secondary);color:var(--primary);outline:2px solid var(--primary);outline-offset:1px;}
+.orbita#orbita-workspace #editor-dialog .priority-calendar button[aria-pressed=true] {background:var(--primary);color:var(--primary-ink);}
+.orbita#orbita-workspace #editor-dialog .priority-calendar-today {width:100%;margin-top:12px;background:var(--secondary);color:var(--primary);}
