@@ -10,8 +10,11 @@
     "dev": "astro dev",
     "build": "astro build",
     "start": "node dist/server/entry.mjs",
-    "test": "node --experimental-strip-types --test tests/saas-model.test.mjs tests/saas-shopify.test.mjs tests/saas-home.test.mjs tests/saas-canvas-image.test.mjs tests/saas-planning.test.mjs tests/saas-work.test.mjs tests/scheduling-navigation.test.mjs tests/scheduling-chart.test.mjs tests/task-presentation.test.mjs tests/date-ranges.test.mjs tests/calculations.test.mjs checks/assistant-reminders.test.mjs checks/account-mail.test.mjs",
-    "check:modules": "tsc --project tsconfig.modules.json --noEmit"
+    "test": "node --experimental-strip-types --test tests/saas-model.test.mjs tests/saas-shopify.test.mjs tests/saas-home.test.mjs tests/saas-canvas-image.test.mjs tests/saas-planning.test.mjs tests/saas-work.test.mjs tests/scheduling-navigation.test.mjs tests/scheduling-chart.test.mjs tests/task-presentation.test.mjs tests/date-ranges.test.mjs tests/calculations.test.mjs checks/assistant-reminders.test.mjs checks/account-mail.test.mjs tests/native-workspace.test.mjs tests/agenda-model.test.mjs",
+    "check:modules": "tsc --project tsconfig.modules.json --noEmit",
+    "check:workspace": "astro check",
+    "test:workspace-provider": "node --import ./services/payload/node_modules/tsx/dist/loader.mjs --test tests/native-provider.test.mjs",
+    "test:e2e": "node --test tests/native-workspace.e2e.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",
@@ -30,6 +33,7 @@
     "typescript": "^6.0.3"
   },
   "devDependencies": {
+    "playwright-core": "^1.62.1",
     "prettier": "^3.9.6",
     "prettier-plugin-astro": "^0.14.1"
   },

@@ -1,0 +1,455 @@
+---
+import Icon from "@/components/saas/Icon.astro";
+import Agenda from "./Agenda.astro";
+import { availableNavigation } from "@/features/workspace/navigation";
+import { widgetDefinitions } from "@/features/workspace/contracts";
+import { payload } from "@/lib/saas/server";
+import { validLogo } from "@/lib/saas/formats";
+import { canView, canWrite } from "@/lib/saas/permissions";
+import "@/styles/fonts.css";
+import "@/styles/native-tokens.css";
+import "@/styles/native-workspace.css";
+import "@/styles/workspace-surfaces.css";
+const user = Astro.locals.workspaceUser;
+const agendaView = Astro.props.view === "agenda";
+const preview = !user && Astro.url.searchParams.get("demo") === "1";
+const workspaceHref = (path: string) => (preview ? path + "?demo=1" : path);
+const [branding, access] = user
+  ? await Promise.all([
+      payload(Astro, "branding").catch(() => null),
+      payload(Astro, "orbita-module-access").catch(() => null),
+    ])
+  : [null, null];
+const modules = access?.modules || [];
+const available = user
+  ? widgetDefinitions
+      .filter(
+        (w) =>
+          canView(user, w.permission) &&
+          (!w.module || modules.includes(w.module)),
+      )
+      .map((w) => w.id)
+  : widgetDefinitions.map((w) => w.id);
+const logo =
+  branding?.logoData && validLogo(branding.logoData) ? branding.logoData : null;
+const business =
+  branding?.name ||
+  (typeof user?.workspace === "object"
+    ? (user.workspace as { name?: string })?.name
+    : "") ||
+  "Tu espacio de trabajo";
+const initialTab =
+  Astro.url.pathname === "/app/asistente" ? "assistant" : "today";
+const menu = availableNavigation(user, modules, preview);
+---
+
+<!doctype html>
+<html lang="es-CL">
+  <head
+    ><meta charset="utf-8" /><meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    /><meta name="robots" content="noindex,nofollow" /><meta
+      name="theme-color"
+      content="#ffffff"
+    /><title>
+      {agendaView ? "Agenda" : initialTab === "assistant" ? "Asistente" : "Hoy"} ·
+      Orbital
+    </title><meta
+      name="description"
+      content="Reservas, facturación y gestión de tu empresa."
+    /></head
+  >
+  <body
+    data-native-workspace
+    data-agenda-enabled={!!user &&
+      canView(user, "calendar") &&
+      modules.includes("reservations")}
+    data-area={agendaView ? "agenda" : "workspace"}
+    data-available={JSON.stringify(available)}
+    data-tab={initialTab}
+    data-authenticated={!!user}
+    data-role={user?.role || ""}
+    data-company={business}
+    data-session-key={user
+      ? String(user.id) +
+        ":" +
+        String(
+          typeof user.workspace === "object"
+            ? (user.workspace as { id?: number })?.id
+            : user.workspace,
+        )
+      : "anonymous"}
+  >
+    <a class="skip-link" href="#native-main">Ir al contenido</a>
+    <header class="workspace-header">
+      <a
+        class="workspace-brand"
+        href={workspaceHref("/app")}
+        aria-label="Volver a Hoy"
+        >{
+          logo ? (
+            <img src={logo} alt={business} />
+          ) : (
+            <>
+              <>
+                <svg
+                  viewBox="0 0 32 32"
+                  width="32"
+                  height="32"
+                  aria-hidden="true"
+                >
+                  <g fill="none" stroke="currentColor" stroke-width="1.7">
+                    <>
+                      <ellipse
+                        cx="16"
+                        cy="16"
+                        rx="14"
+                        ry="6"
+                        transform="rotate(-35 16 16)"
+                      />
+                      <ellipse
+                        cx="16"
+                        cy="16"
+                        rx="14"
+                        ry="6"
+                        transform="rotate(35 16 16)"
+                      />
+                      <circle cx="16" cy="16" r="3" fill="currentColor" />
+                    </>
+                  </g>
+                </svg>
+                <span>
+                  orbital<span class="brand-period">.</span>
+                </span>
+              </>
+            </>
+          )
+        }</a
+      ><button
+        class="button menu-trigger"
+        id="main-menu-trigger"
+        aria-haspopup="dialog"
+        aria-controls="main-menu"
+        ><span>Menú</span><Icon name="menu" size={19} /></button
+      >
+    </header>
+    <nav class="workspace-tabs" role="tablist" aria-label="Espacio de trabajo">
+      <span class="tab-indicator" aria-hidden="true"></span><button
+        id="tab-today"
+        role="tab"
+        aria-controls="pane-today"
+        aria-selected={initialTab === "today"}
+        tabindex={initialTab === "today" ? 0 : -1}
+        data-tab-target="today">Hoy</button
+      ><button
+        id="tab-assistant"
+        role="tab"
+        aria-controls="pane-assistant"
+        aria-selected={initialTab === "assistant"}
+        tabindex={initialTab === "assistant" ? 0 : -1}
+        data-tab-target="assistant">Asistente</button
+      >
+    </nav>
+    <main id="native-main" tabindex="-1">
+      <section
+        id="pane-today"
+        role="tabpanel"
+        aria-labelledby="tab-today"
+        hidden={agendaView || initialTab !== "today"}
+      >
+        <div class="today-heading">
+          <div>
+            <p class="eyebrow" id="business-date"></p><h1>
+              Resumen de hoy
+            </h1><p class="subtitle" id="today-summary">
+              Reservas, facturación y asuntos pendientes.
+            </p>
+          </div><div class="home-heading-actions">
+            <a
+              class="button home-agenda-link"
+              href={workspaceHref("/app/agendamiento")}
+              ><Icon name="calendar" size={17} />Abrir agenda</a
+            ><button class="text-button customize-trigger" id="customize"
+              ><Icon name="settings" size={16} />Personalizar inicio</button>
+          </div>
+        </div>
+        {
+          !user && (
+            <div class="connection-notice">
+              <>
+                <span class="notice-mark" aria-hidden="true">
+                  i
+                </span>
+                <div>
+                  <>
+                    <strong>Vista previa sin sesión</strong>
+                    <p>
+                      Inicia sesión para consultar los datos de tu empresa.
+                    </p>
+                  </>
+                </div>
+                <a class="button" href="/acceso">
+                  Iniciar sesión
+                </a>
+              </>
+            </div>
+          )
+        }
+        <div id="sync-status" class="sync-status" role="status"></div>
+        <div id="editor-toolbar" class="editor-toolbar" hidden>
+          <div>
+            <strong>Hazlo tuyo</strong><p>
+              Arrastra las tarjetas o utiliza los controles de posición.
+            </p>
+          </div><div class="inline-actions">
+            <label class="sr-only" for="layout-breakpoint">Distribución</label
+            ><select id="layout-breakpoint"
+              ><option value="desktop">Escritorio</option><option value="tablet"
+                >Tablet</option
+              ><option value="mobile">Mobile</option></select
+            ><button class="button" id="restore-layout">Restaurar</button
+            ><button class="button" id="cancel-layout">Cancelar</button><button
+              class="button primary"
+              id="save-layout">Guardar cambios</button
+            >
+          </div>
+        </div>
+        <div
+          class="bento-grid"
+          id="bento-grid"
+          aria-label="Resumen del negocio"
+          aria-busy="true"
+        >
+        </div>
+        <div id="widget-catalog" class="widget-catalog" hidden></div>
+        <footer class="workspace-footnote">
+          <span id="data-freshness"
+            >Solo información de fuentes autorizadas.</span
+          ><button class="text-button" id="refresh-data"
+            ><Icon name="refresh" size={14} />Actualizar</button
+          >
+        </footer>
+      </section>
+      <section
+        id="pane-assistant"
+        role="tabpanel"
+        aria-labelledby="tab-assistant"
+        hidden={initialTab !== "assistant"}
+      >
+        <div class="assistant-toolbar">
+          <button class="text-button" id="open-history"
+            ><Icon name="clock" size={17} />Conversaciones</button
+          ><button class="text-button" id="new-conversation"
+            ><Icon name="plus" size={17} />Nueva conversación</button
+          >
+        </div>
+        <div class="assistant-empty" id="assistant-empty">
+          <span class="assistant-symbol" aria-hidden="true">✳</span><p
+            class="eyebrow"
+          >
+            ASISTENTE
+          </p><h1>¿Qué necesitas consultar?</h1><p>
+            Consulta reservas, busca horarios y revisa tu facturación.
+          </p><div class="suggestions" id="suggestions"></div>
+        </div>
+        <div
+          id="messages"
+          class="messages"
+          aria-label="Mensajes de la conversación"
+        >
+        </div>
+        <div class="composer-dock">
+          <div id="context-chip" class="context-chip" hidden></div><div
+            id="ai-configuration"
+            class="configuration-notice"
+            hidden
+          >
+            <strong>Asistente no disponible</strong><p>
+              El servicio de IA aún no está configurado.
+            </p>
+          </div><form id="composer-form" class="composer">
+            <label class="sr-only" for="composer-input"
+              >Mensaje para el asistente</label
+            ><textarea
+              id="composer-input"
+              disabled={!!user}
+              rows="1"
+              maxlength="8000"
+              placeholder="Escribe una consulta o solicita una acción…"></textarea><div
+              class="composer-bottom"
+            >
+              <span id="composer-state">Reservas y facturación</span
+              ><button
+                class="send-button"
+                id="send-message"
+                disabled={!!user}
+                aria-label="Enviar mensaje"
+                type="submit"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                  ><path d="M12 20V4m-6 6 6-6 6 6"></path></svg
+                ></button
+              ><button
+                class="send-button"
+                id="stop-message"
+                aria-label="Detener respuesta"
+                type="button"
+                hidden><span class="stop-square"></span></button
+              >
+            </div>
+          </form><p class="assistant-note">
+            Las modificaciones requieren tu confirmación.
+          </p><p id="assistant-error" class="error-message" role="alert"></p>
+        </div>
+      </section>
+      <Agenda
+        active={agendaView}
+        canManage={!!user &&
+          canWrite(user, "calendar") &&
+          modules.includes("reservations")}
+        preview={preview}
+      />
+    </main>
+    <template id="fichas-preview">
+      <article class="widget fichas-preview" aria-labelledby="fichas-preview-title">
+        <div class="widget-top">
+          <h2 class="widget-title" id="fichas-preview-title">Fichas</h2>
+          <span class="fichas-preview-status">Próximamente</span>
+        </div>
+        <div class="fichas-preview-content">
+          <div>
+            <h3>Fichas de clientes</h3>
+            <p>Este módulo aún no está habilitado.</p>
+          </div>
+          <button class="button" type="button" disabled aria-label="Fichas: aún no disponible">
+            <Icon name="page" size={18} />No disponible
+          </button>
+        </div>
+      </article>
+    </template>
+    <dialog id="main-menu" class="main-menu" aria-labelledby="menu-title">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">ESPACIO DE TRABAJO</p><h2 id="menu-title">
+            {business}
+          </h2>
+        </div><button
+          class="icon-button"
+          data-close-dialog
+          aria-label="Cerrar menú">×</button
+        >
+      </div><nav class="menu-categories" aria-label="Funciones disponibles">
+        {
+          menu.map((group) => (
+            <section>
+              <h3>{group.category}</h3>
+              {group.items.map((item) => (
+                "href" in item ? (
+                  <a href={workspaceHref(item.href)}>
+                    <Icon name={item.icon} size={18} />
+                    {item.name}
+                  </a>
+                ) : (
+                  <button class="menu-unavailable" type="button" disabled>
+                    <Icon name={item.icon} size={18} />
+                    <span>{item.name}</span>
+                    <small>Próximamente</small>
+                  </button>
+                )
+              ))}
+            </section>
+          ))
+        }
+      </nav><div class="menu-footer">
+        {
+          user ? (
+            <>
+              <>
+                <span>{user.name}</span>
+                <form method="post" action="/api/saas/auth">
+                  <>
+                    <input type="hidden" name="action" value="logout" />
+                    <button class="text-button" type="submit">
+                      Cerrar sesión
+                    </button>
+                  </>
+                </form>
+              </>
+            </>
+          ) : (
+            <a class="button primary" href="/acceso">
+              Iniciar sesión
+            </a>
+          )
+        }
+      </div>
+    </dialog>
+    <dialog
+      id="history-dialog"
+      class="side-dialog"
+      aria-labelledby="history-title"
+    >
+      <div class="dialog-heading">
+        <h2 id="history-title">Conversaciones</h2><button
+          class="icon-button"
+          data-close-dialog
+          aria-label="Cerrar historial">×</button
+        >
+      </div><label class="sr-only" for="history-search"
+        >Buscar conversaciones</label
+      ><input
+        id="history-search"
+        type="search"
+        placeholder="Buscar una conversación"
+      /><p class="muted">
+        Se conservan durante 90 días. Solo tú puedes verlas.
+      </p><div id="history-list"></div>
+    </dialog>
+    <dialog
+      id="detail-dialog"
+      class="detail-dialog"
+      aria-labelledby="detail-title"
+    >
+      <div class="dialog-heading">
+        <h2 id="detail-title">Detalle</h2><button
+          class="icon-button"
+          data-close-dialog
+          aria-label="Cerrar detalle">×</button
+        >
+      </div><div id="detail-content"></div>
+    </dialog>
+    <dialog
+      id="confirm-delete"
+      class="detail-dialog"
+      aria-labelledby="delete-title"
+    >
+      <h2 id="delete-title">¿Eliminar conversación?</h2><p>
+        Se eliminarán sus mensajes y resultados guardados. Esta acción no se
+        puede deshacer.
+      </p><div class="inline-actions">
+        <button class="button" data-close-dialog>Cancelar</button><button
+          class="button danger"
+          id="delete-conversation">Eliminar conversación</button
+        >
+      </div>
+    </dialog>
+    <div
+      id="announcement"
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+    </div>
+    <script>
+      import "@/scripts/native-workspace";
+    </script>
+  </body>
+</html>

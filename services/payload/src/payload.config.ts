@@ -1,3 +1,4 @@
+import {nativeWorkspaceEndpoints} from "./workspace/api.ts";
 import {welcomeMail,logAccountMail} from "./account-mail.ts";
 import {validReminders,validReminderPeople} from "./personal-reminders.ts";
 import { reservationEndpoints } from "./reservations/api.ts";
@@ -666,7 +667,7 @@ export default buildConfig({
     pool: { connectionString: process.env.DATABASE_URL },
     push: process.env.NODE_ENV !== "production",
     // The fiscal ledger is managed by explicit, non-destructive SQL migrations.
-    tablesFilter: ["!billing_*", "!reservation_*", "!module_grant_events"],
+    tablesFilter: ["!billing_*", "!reservation_*", "!module_grant_events", "!native_*"],
   }),
   collections: [
     ModuleInstallations,
@@ -686,6 +687,7 @@ export default buildConfig({
   ],
   typescript: { outputFile: "src/payload-types.ts" },
   endpoints: [
+    ...nativeWorkspaceEndpoints,
     ...modulesEndpoints,
     ...reservationEndpoints,
     ...platformAdminEndpoints,

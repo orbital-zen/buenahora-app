@@ -1,0 +1,446 @@
+/* Existing operational views retain their handlers. Only their permanent shell changes. */
+body.orbita#orbita-workspace {
+  --accent: #000;
+  --bg: #fff;
+  --surface: #fff;
+  --text: #171717;
+  --border: #e8e8e8;
+  background: #fff !important;
+  color: #171717 !important;
+}
+.orbita#orbita-workspace .sidebar,
+.orbita#orbita-workspace .sidebar-veil {
+  display: none !important;
+}
+.orbita#orbita-workspace .app-shell {
+  margin-left: 0 !important;
+  width: 100% !important;
+  background: #fff !important;
+}
+.orbita#orbita-workspace .topbar {
+  position: relative !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  min-height: 184px !important;
+  padding: 32px 48px !important;
+  background: #fff !important;
+  border: 0 !important;
+  margin: 0 !important;
+}
+.orbita#orbita-workspace .topbar > .topbar-context,
+.orbita#orbita-workspace .topbar > .breadcrumbs,
+.orbita#orbita-workspace .topbar > .topbar-right,
+.orbita#orbita-workspace .app-footer {
+  display: none !important;
+}
+.orbita#orbita-workspace .header-identity {
+  display: flex !important;
+  color: #171717 !important;
+}
+.legacy-menu-trigger {
+  position: absolute;
+  right: 48px;
+  top: 32px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  background: #fff;
+  border: 0;
+  color: #171717;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font: 500 15px var(--ws-font);
+  cursor: pointer;
+}
+.legacy-workspace-tabs {
+  position: absolute;
+  left: 50%;
+  top: 108px;
+  transform: translateX(-50%);
+  display: flex;
+  background: #f5f5f5;
+  border-radius: 14px;
+  padding: 5px;
+  gap: 4px;
+}
+.legacy-workspace-tabs a {
+  padding: 10px 24px;
+  color: #737373;
+  font-size: 15px;
+  text-decoration: none;
+}
+.native-legacy-menu {
+  inset: 80px 32px auto auto;
+  width: 560px;
+  max-width: calc(100vw - 32px);
+  border: 1px solid #e8e8e8;
+  border-radius: 24px;
+  background: #fff;
+  padding: 28px;
+  box-shadow: 0 12px 48px #00000015;
+  color: #171717;
+}
+.native-legacy-menu h2 {
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+.native-legacy-menu nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.native-legacy-menu a {
+  padding: 12px;
+  color: #171717;
+  border-radius: 10px;
+  text-decoration: none;
+  font-size: 16px;
+}
+.native-legacy-menu a:hover {
+  background: #f5f5f5;
+}
+.native-legacy-menu form {
+  border-top: 1px solid #e8e8e8;
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.native-legacy-menu form button {
+  border: 0;
+  background: #fff;
+  font: inherit;
+  min-height: 44px;
+  cursor: pointer;
+}
+.orbita#orbita-workspace .button.primary {
+  background: #000 !important;
+  border-color: #000 !important;
+  color: #fff !important;
+}
+.orbita#orbita-workspace .button.secondary {
+  background: #15803d !important;
+  border-color: #15803d !important;
+  color: #fff !important;
+}
+@media (max-width: 640px) {
+  .orbita#orbita-workspace .topbar {
+    padding: 24px !important;
+    min-height: 176px !important;
+  }
+  .legacy-menu-trigger {
+    right: 20px;
+    top: 20px;
+  }
+  .legacy-workspace-tabs {
+    top: 100px;
+  }
+  .native-legacy-menu {
+    inset: auto 0 0;
+    max-width: 100%;
+    width: 100%;
+    border-radius: 24px 24px 0 0;
+  }
+}
+/* The new Asistente tab replaces the old permanent chat launcher. Its code/data remain preserved. */
+.orbita#orbita-workspace .workspace-chat {
+  display: none !important;
+}
+/* Shared product skin for every existing management view. No separate admin theme. */
+html body.orbita#orbita-workspace {
+  color-scheme: light !important;
+  background: #fff !important;
+  --background: #fff !important;
+  --background-color: #fff !important;
+  --primary: #252527 !important;
+  --primary-ink: #fff !important;
+  --secondary: #dcd3ff !important;
+  --secondary-ink: #1b1b1d !important;
+  --card: #f8f7fb !important;
+  --surface: #f8f7fb !important;
+  --text: #1b1b1d !important;
+  --muted: #707077 !important;
+  --line: #eeedf2 !important;
+  --accent: #252527 !important;
+  --heading-family: "Geist Variable", sans-serif !important;
+  --primary-family: "Geist Variable", sans-serif !important;
+  font: 16px/1.5 var(--ws-font) !important;
+  letter-spacing: -0.02em !important;
+}
+html body.orbita#orbita-workspace #workspace-main {
+  max-width: 1440px !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  padding: 20px 48px 64px !important;
+  background: #fff !important;
+}
+html body.orbita#orbita-workspace .topbar {
+  max-width: 1536px !important;
+  margin: auto !important;
+  min-height: 210px !important;
+  height: 210px !important;
+}
+html body.orbita#orbita-workspace .header-identity {
+  background: #f8f7fb !important;
+  border-radius: 999px !important;
+  gap: 12px !important;
+  padding: 7px 20px 7px 7px !important;
+  font-size: 22px !important;
+  line-height: 1 !important;
+  width: auto !important;
+}
+html body.orbita#orbita-workspace .header-identity strong {
+  font-weight: 500 !important;
+  letter-spacing: -0.8px !important;
+}
+html body.orbita#orbita-workspace .header-orbit-symbol {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  background: #252527 !important;
+  color: #dcd3ff !important;
+  padding: 10px !important;
+}
+html body.orbita#orbita-workspace .legacy-menu-trigger {
+  border-radius: 999px !important;
+  background: #f8f7fb !important;
+  font: 450 15px var(--ws-font) !important;
+}
+html body.orbita#orbita-workspace .legacy-workspace-tabs {
+  border-radius: 999px !important;
+  background: #f8f7fb !important;
+  top: 124px !important;
+  padding: 6px !important;
+  width: 244px !important;
+  justify-content: center !important;
+}
+html body.orbita#orbita-workspace .legacy-workspace-tabs a {
+  font: 450 15px var(--ws-font) !important;
+  padding: 10px 24px !important;
+  border-radius: 999px !important;
+}
+html body.orbita#orbita-workspace :is(.page-heading, .section-heading) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html body.orbita#orbita-workspace :is(h1, .page-heading h1) {
+  font: 450 clamp(32px, 3.3vw, 44px)/1.2 var(--ws-font) !important;
+  letter-spacing: -1.5px !important;
+  color: #1b1b1d !important;
+}
+html body.orbita#orbita-workspace :is(h2, .panel-heading h2) {
+  font: 450 24px/1.3 var(--ws-font) !important;
+  letter-spacing: -0.65px !important;
+  color: inherit !important;
+}
+html body.orbita#orbita-workspace :is(h3) {
+  font: 500 18px/1.4 var(--ws-font) !important;
+  letter-spacing: -0.35px !important;
+}
+html body.orbita#orbita-workspace .page-heading p {
+  font-size: 16px !important;
+  color: #707077 !important;
+  margin-top: 12px !important;
+}
+html
+  body.orbita#orbita-workspace
+  :is(
+    .panel,
+    .settings-panel,
+    .profile-panel,
+    .billing-card,
+    .reservation-card,
+    .team-card,
+    .metric-card,
+    .scheduling-section-card,
+    .scheduling-chart-card,
+    .scheduling-agenda-card,
+    .scheduling-dashboard-card,
+    .scheduling-metric-card
+  ) {
+  border: 0 !important;
+  border-radius: 32px !important;
+  background: #f8f7fb !important;
+  box-shadow: none !important;
+  color: #1b1b1d !important;
+}
+html
+  body.orbita#orbita-workspace
+  :is(.metric-card, .scheduling-metric-card):nth-child(3n + 1) {
+  background: #dcd3ff !important;
+}
+html
+  body.orbita#orbita-workspace
+  :is(.metric-card, .scheduling-metric-card):nth-child(3n + 2) {
+  background: #fff0b8 !important;
+}
+html
+  body.orbita#orbita-workspace
+  :is(
+    .button,
+    .subtle-button,
+    .icon-btn,
+    .tab-button,
+    .pill-switch,
+    .filter-chip
+  ) {
+  border-radius: 999px !important;
+  font-family: var(--ws-font) !important;
+  min-height: 44px !important;
+}
+html body.orbita#orbita-workspace .button.primary {
+  background: #252527 !important;
+  border: 1px solid #252527 !important;
+  color: #fff !important;
+  padding-inline: 20px !important;
+}
+html body.orbita#orbita-workspace .button.secondary {
+  background: #dcd3ff !important;
+  border-color: transparent !important;
+  color: #1b1b1d !important;
+}
+html
+  body.orbita#orbita-workspace
+  :is(.button.outline, .button:not(.primary):not(.secondary):not(.danger)) {
+  background: #fff !important;
+  border-color: #eeedf2 !important;
+  color: #252527 !important;
+}
+html body.orbita#orbita-workspace :is(input, select, textarea) {
+  border-color: #eeedf2 !important;
+  background: #fff !important;
+  color: #1b1b1d !important;
+  font-size: 15px !important;
+  font-family: var(--ws-font) !important;
+  min-height: 44px !important;
+  box-shadow: none !important;
+}
+html body.orbita#orbita-workspace :is(input, select) {
+  border-radius: 999px !important;
+}
+html body.orbita#orbita-workspace textarea {
+  border-radius: 24px !important;
+}
+html
+  body.orbita#orbita-workspace
+  :is(table, .table-wrap, .table-panel, .directory-list) {
+  border-radius: 28px !important;
+  overflow: hidden;
+  background: #f8f7fb !important;
+  border-color: #eeedf2 !important;
+}
+html body.orbita#orbita-workspace :is(th, td) {
+  border-color: #eae7f0 !important;
+  padding: 16px !important;
+  font-size: 14px !important;
+}
+html body.orbita#orbita-workspace th {
+  background: #f0edf9 !important;
+  color: #655e76 !important;
+  font-weight: 500 !important;
+}
+html body.orbita#orbita-workspace td {
+  background: transparent !important;
+}
+html body.orbita#orbita-workspace :is(dialog, .editor-dialog, .drawer) {
+  border-radius: 32px !important;
+  background: #fff !important;
+  border-color: #eeedf2 !important;
+  color: #1b1b1d !important;
+}
+html
+  body.orbita#orbita-workspace
+  :is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid #7661b3 !important;
+  outline-offset: 4px !important;
+}
+.native-legacy-menu {
+  border: 0 !important;
+  border-radius: 32px !important;
+  max-height: 80dvh;
+  overflow: auto;
+  font-family: var(--ws-font);
+}
+.native-legacy-menu nav {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.native-legacy-menu section {
+  min-width: 0;
+}
+.native-legacy-menu h3 {
+  font-size: 13px !important;
+  font-weight: 450 !important;
+  color: #707077 !important;
+  margin-bottom: 12px !important;
+}
+.native-legacy-menu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px !important;
+  border-radius: 999px !important;
+  padding: 12px 8px !important;
+}
+.native-legacy-menu a:hover {
+  background: #f8f7fb !important;
+}
+@media (max-width: 800px) {
+  html body.orbita#orbita-workspace #workspace-main {
+    padding-inline: 24px !important;
+  }
+  .native-legacy-menu nav {
+    grid-template-columns: 1fr 1fr;
+  }
+  .native-legacy-menu section:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 640px) {
+  html body.orbita#orbita-workspace .topbar {
+    padding: 20px !important;
+    min-height: 176px !important;
+    height: 176px !important;
+  }
+  html body.orbita#orbita-workspace #workspace-main {
+    padding: 16px 20px 40px !important;
+  }
+  html body.orbita#orbita-workspace .legacy-workspace-tabs {
+    top: 100px !important;
+    width: 224px !important;
+  }
+  html body.orbita#orbita-workspace .header-identity {
+    font-size: 19px !important;
+    padding: 5px 14px 5px 5px !important;
+  }
+  html body.orbita#orbita-workspace .header-orbit-symbol {
+    width: 36px !important;
+    height: 36px !important;
+    padding: 8px !important;
+  }
+  html
+    body.orbita#orbita-workspace
+    :is(
+      .panel,
+      .settings-panel,
+      .profile-panel,
+      .billing-card,
+      .reservation-card,
+      .team-card,
+      .metric-card,
+      .scheduling-section-card,
+      .scheduling-chart-card,
+      .scheduling-agenda-card
+    ) {
+    border-radius: 30px !important;
+  }
+  html body.orbita#orbita-workspace :is(th, td) {
+    padding: 12px !important;
+  }
+}
+/* Supersede the previous theme-specific canvas background without changing stored preferences. */
+html:is(.theme-light, .theme-dark) body.orbita#orbita-workspace:not(.canvas-fullscreen),
+html:is(.theme-light, .theme-dark) body.orbita#orbita-workspace:not(.canvas-fullscreen) .topbar {
+  background-color: #fff !important;
+}

@@ -1,4 +1,4 @@
-# Orbital
+# Buenahora
 
 SaaS con Astro, Payload CMS, PostgreSQL y un servicio WebSocket para colaboración.
 

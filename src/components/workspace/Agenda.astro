@@ -1,0 +1,157 @@
+---
+import Icon from "@/components/saas/Icon.astro";
+import { isAdmin } from "@/lib/saas/permissions";
+const user = Astro.locals.workspaceUser;
+const { canManage = false, preview = false, active = false } = Astro.props;
+---
+
+<section id="pane-agenda" aria-labelledby="agenda-title" hidden={!active}>
+  <div class="agenda-heading">
+    <div>
+      <a class="text-button agenda-back" href={preview ? "/app?demo=1" : "/app"}
+        ><Icon name="arrow" size={16} />Volver a Hoy</a
+      ><p class="eyebrow">AGENDA</p><h1 id="agenda-title">
+        Agenda de atenciones
+      </h1><p class="subtitle">
+        Consulta y gestiona las reservas de cada día.
+      </p>
+    </div><button
+      class="button primary"
+      data-action="booking-form"
+      disabled={!canManage}><Icon name="plus" size={18} />Nueva reserva</button>
+  </div>
+  {
+    !user && (
+      <div class="connection-notice">
+        <>
+          <span class="notice-mark" aria-hidden="true">
+            i
+          </span>
+          <div>
+            <>
+              <strong>Vista previa sin sesión</strong>
+              <p>
+                Inicia sesión para consultar reservas y horarios disponibles.
+              </p>
+            </>
+          </div>
+          <a class="button" href="/acceso">
+            Iniciar sesión
+          </a>
+        </>
+      </div>
+    )
+  }
+  <div class="agenda-calendar-bar">
+    <div class="agenda-date-control">
+      <button
+        class="icon-button"
+        id="agenda-previous-day"
+        aria-label="Día anterior">‹</button
+      ><h2 id="agenda-date-title"></h2><button
+        class="icon-button"
+        id="agenda-next-day"
+        aria-label="Día siguiente">›</button>
+    </div><div class="inline-actions">
+      <label class="sr-only" for="agenda-date-picker">Elegir fecha</label><input
+        id="agenda-date-picker"
+        type="date"
+      /><button class="button" id="agenda-today">Hoy</button>
+    </div>
+  </div>
+  <div class="agenda-view-controls">
+    <div class="agenda-filters" role="group" aria-label="Vista de la agenda">
+      <button type="button" data-agenda-view="day" aria-pressed="true">Día</button>
+      <button type="button" data-agenda-view="week" aria-pressed="false">Semana</button>
+    </div>
+    <label class="agenda-professional-filter">Profesional
+      <select id="agenda-professional" disabled><option value="">Todos los profesionales</option></select>
+    </label>
+  </div>
+  <div
+    id="agenda-week"
+    class="agenda-week"
+    role="group"
+    aria-label="Días de la semana"
+  >
+  </div>
+  <p class="sync-status" id="agenda-status" role="status"></p>
+  <div class="agenda-layout">
+    <div class="agenda-primary">
+      <article
+        class="agenda-next"
+        id="agenda-next"
+        aria-labelledby="agenda-next-title"
+      >
+      </article>
+      <section class="agenda-day-card" aria-labelledby="agenda-list-title">
+        <div class="agenda-list-heading">
+          <div>
+            <h2 id="agenda-list-title">Reservas del día</h2><p
+              class="muted"
+              id="agenda-list-summary"
+            >
+              Reservas de la fecha seleccionada.
+            </p>
+          </div><button
+            class="icon-button"
+            id="agenda-refresh"
+            aria-label="Actualizar agenda"
+            ><Icon name="refresh" size={18} /></button>
+        </div><div class="agenda-list-controls">
+          <div
+            class="agenda-filters"
+            role="group"
+            aria-label="Filtrar reservas por estado"
+          >
+            <button data-agenda-filter="all" aria-pressed="true">Todas</button
+            ><button data-agenda-filter="pending" aria-pressed="false"
+              >Pendientes</button
+            ><button data-agenda-filter="confirmed" aria-pressed="false"
+              >Confirmadas</button
+            ><button data-agenda-filter="completed" aria-pressed="false"
+              >Completadas</button><button data-agenda-filter="canceled" aria-pressed="false">Canceladas</button><button data-agenda-filter="no_show" aria-pressed="false">No asistió</button>
+          </div><label class="agenda-search"
+            ><Icon name="search" size={17} /><input
+              id="agenda-search"
+              type="search"
+              aria-label="Buscar en las reservas del día"
+              placeholder="Buscar persona o servicio"
+            /></label>
+        </div><div id="agenda-list" class="agenda-list" aria-busy="false"></div>
+        <p class="widget-source" id="agenda-result-limit" hidden></p>
+      </section>
+    </div>
+    <aside class="agenda-context" aria-label="Resumen de la agenda">
+      <article class="agenda-overview">
+        <span class="round-glyph"><Icon name="calendar" size={21} /></span><h2 id="agenda-overview-title">
+          Resumen del día
+        </h2><div id="agenda-metrics"></div>
+      </article>
+      <article class="agenda-attention" id="agenda-attention"></article>
+      <article class="agenda-availability">
+        <span class="round-glyph"><Icon name="clock" size={21} /></span><h2>
+          Horarios disponibles
+        </h2><p>Consulta horarios libres por servicio y profesional.</p><button
+          class="button"
+          data-action="availability-form"
+          disabled={!canManage}>Consultar disponibilidad</button>
+      </article>
+      {
+        user && canManage && (
+          <a
+            class="text-button agenda-advanced"
+            href="/app/agendamiento/gestion"
+          >
+            Gestión avanzada de reservas
+          </a>
+        )
+      }
+      {user && canManage && isAdmin(user) && <nav class="agenda-settings-links" aria-label="Configurar agenda">
+        <a href="/app/agendamiento/configuracion">Horarios, pausas y días libres</a>
+        <a href="/app/agendamiento/profesionales">Horarios por profesional</a>
+        <a href="/app/agendamiento/servicios">Servicios y duración</a>
+      </nav>}
+    </aside>
+  </div>
+</section>

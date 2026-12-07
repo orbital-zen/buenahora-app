@@ -6,6 +6,8 @@ import { validLogo } from "../../../services/payload/src/formats.ts";
 import "@/styles/fonts.css";
 import "@/styles/global.css";
 import "@/styles/workspace.css";
+import "@/styles/native-tokens.css";
+import "@/styles/workspace-surfaces.css";
 const { register = false, invitation = false } = Astro.props;
 Astro.response.headers.set("Cache-Control", "private, no-store");
 const workspace = Astro.url.searchParams.get("negocio") || "";

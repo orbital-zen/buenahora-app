@@ -6,7 +6,7 @@
 const API_URL = "https://api.anthropic.com/v1/messages";
 
 export function getEnv(name: string): string {
-  const fromVite = (import.meta.env as Record<string, string | undefined>)[name];
+  const fromVite = (import.meta.env as Record<string, string | undefined> | undefined)?.[name];
   if (fromVite) return fromVite;
   return typeof process !== "undefined" ? process.env?.[name] || "" : "";
 }

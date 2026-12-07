@@ -9,6 +9,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   server: { host: "127.0.0.1", port: 4345 },
   vite: {
+    cacheDir: ".astro/vite",
     build: { cssTarget: "safari15.4" },
     define: { "import.meta.env.PUBLIC_ORBITA_BUILD": JSON.stringify(randomUUID()) },
     optimizeDeps: {

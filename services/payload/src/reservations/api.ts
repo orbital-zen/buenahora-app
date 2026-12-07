@@ -121,15 +121,17 @@ export async function reservationsGET(req: PayloadRequest) {
         [workspace, day],
       )).rows;
       const slots = [];
+      let candidateSlots = 0;
       for (let minute = 0; minute < 1440; minute += settings.intervalMinutes) {
         const time = String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
         try {
           const start = localInstant(day, time, settings.timezone);
+          if (slotAvailable({ start, service, professionalId, locationId, quantity, catalog: entries, bookings: [], settings, excludeId: rescheduling?.id })) candidateSlots++;
           if (slotAvailable({ start, service, professionalId, locationId, quantity, catalog: entries, bookings, settings, excludeId: rescheduling?.id }))
             slots.push({ start: start.toISOString(), time });
         } catch (error) { if (!(error instanceof ModuleError)) throw error; }
       }
-      return json({ slots, durationMinutes: service.value.durationMinutes, timezone: settings.timezone, amountMinor: changedExtras ? changedExtras.amountMinor : rescheduling ? Number(rescheduling.amount_minor) : quote(service, quantity), currency: settings.currency });
+      return json({ slots, occupancy: { candidates: candidateSlots, free: slots.length, blocked: Math.max(0,candidateSlots-slots.length), percent: candidateSlots ? Math.round((1-slots.length/candidateSlots)*100) : null, basis: "Horarios ofrecibles para el servicio, profesional y fecha seleccionados; no representa la ocupación total del negocio." }, durationMinutes: service.value.durationMinutes, timezone: settings.timezone, amountMinor: changedExtras ? changedExtras.amountMinor : rescheduling ? Number(rescheduling.amount_minor) : quote(service, quantity), currency: settings.currency });
     }
     if (url.searchParams.get("action") === "booking-details") {
       const found = await reservationPool.query("SELECT * FROM reservation_bookings WHERE workspace_id=$1 AND id=$2", [workspace, numericID(url.searchParams.get("id"))]);
@@ -160,7 +162,17 @@ export async function reservationsGET(req: PayloadRequest) {
     if (day) {
       if (!validDay(day)) throw new ModuleError("Fecha no válida.");
       values.push(settings.timezone, day);
-      scope += ` AND (start_at AT TIME ZONE $${values.length - 1})::date=$${values.length}::date`;
+      const period = url.searchParams.get("period") || "today";
+      if (!["today", "week"].includes(period)) throw new ModuleError("Período no válido.");
+      const localDate = `(start_at AT TIME ZONE $${values.length - 1})::date`;
+      scope += period === "week"
+        ? ` AND ${localDate} >= date_trunc('week', $${values.length}::date)::date AND ${localDate} < date_trunc('week', $${values.length}::date)::date + 7`
+        : ` AND ${localDate}=$${values.length}::date`;
+    }
+    const professional = url.searchParams.get("professional");
+    if (professional) {
+      values.push(numericID(professional));
+      scope += ` AND professional_id=$${values.length}`;
     }
     const total = await reservationPool.query("SELECT count(*)::integer AS count FROM reservation_bookings WHERE " + scope, values);
     const rows = await reservationPool.query(

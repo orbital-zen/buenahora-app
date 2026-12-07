@@ -15,6 +15,7 @@ export type SchedulingSection = typeof schedulingSections[number]["id"];
 export function schedulingSection(path: string): SchedulingSection | undefined {
   const segments = path.replace(/^\/app\/?/, "").replace(/\/$/, "").split("/");
   if (!["agendamiento", "reservas"].includes(segments[0]) || segments.length > 2) return undefined;
+  if(segments[1]==="gestion")return "agenda";
   return schedulingSections.find((section) => section.path === (segments[1] || ""))?.id;
 }
 export function schedulingPath(id: SchedulingSection) {

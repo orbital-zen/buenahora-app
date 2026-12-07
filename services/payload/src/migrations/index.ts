@@ -1,3 +1,4 @@
+import * as workspaceNative from "./20261203_120000_workspace_native";
 import * as openaiIntegration from "./20261130_120000_openai_integration";
 import * as reservationCatalog from "./20261118_030000_reservations_catalog";
 import * as moduleAudit from "./20261117_200000_module_audit";
@@ -33,4 +34,6 @@ export const migrations = [
  { up: reservationImages.up, down: reservationImages.down, name: "20261118_050000_reservations_images" },
  { up: reservationPackages.up, down: reservationPackages.down, name: "20261118_060000_reservations_packages" },
  { up: reservationPaymentHolds.up, down: reservationPaymentHolds.down, name: "20261118_070000_reservations_payment_holds" },
+ {up:openaiIntegration.up,down:openaiIntegration.down,name:"20261130_120000_openai_integration"},
+ {up:workspaceNative.up,down:workspaceNative.down,name:"20261203_120000_workspace_native"},
 ];

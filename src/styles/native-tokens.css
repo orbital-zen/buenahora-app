@@ -1,0 +1,26 @@
+@font-face {
+  font-family: "Geist Variable";
+  src: url("../assets/fonts/geist-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --ws-background: #fff;
+  --ws-ink: #171717;
+  --ws-muted: #737373;
+  --ws-surface: #f5f5f5;
+  --ws-line: #e8e8e8;
+  --ws-primary: #000;
+  --ws-secondary: #15803d;
+  --ws-danger: #dc2626;
+  --ws-amber: #92400e;
+  --ws-radius: 24px;
+  --ws-control-radius: 12px;
+  --ws-gap: 20px;
+  --ws-font: "Geist Variable", "Geist", "Inter", system-ui, sans-serif;
+  --ws-fast: 160ms;
+  --ws-transition: 220ms;
+  --ws-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

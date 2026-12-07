@@ -1,3 +1,4 @@
+import {workspaceBillingSummary} from "./workspace-summary.ts";
 import { moduleGranted } from "../modules/grants.ts";
 import type { PayloadRequest } from "payload";
 import { isAdmin } from "../permissions.ts";
@@ -102,12 +103,14 @@ export async function billingEndpoint(req: PayloadRequest, body: any) {
       throw new ModuleError("La activación de módulos se gestiona en Administración SaaS.", 403);
     if (!["history", "file"].includes(body.action) && !(await moduleGranted(req, "billing-cl")))
       throw new ModuleError("El dueño del SaaS debe activar Facturación para este negocio.", 403);
+    if(row && body.action === "workspace-summary")return json(await workspaceBillingSummary(tenant,body));
+    if(body.action==='history' && body.documentId!==undefined && (!Number.isSafeInteger(body.documentId)||body.documentId<1))throw new ModuleError('Documento no válido.');
     if (row && body.action === "history")
       return json(
         (
           await pool.query(
-            "SELECT * FROM billing_documents WHERE workspace_id=$1 ORDER BY id DESC LIMIT 100",
-            [tenant],
+            "SELECT * FROM billing_documents WHERE workspace_id=$1" + (body.documentId ? " AND id=$2" : "") + " ORDER BY id DESC LIMIT 100",
+            body.documentId ? [tenant,body.documentId] : [tenant],
           )
         ).rows.map(publicDocument),
       );
@@ -275,8 +278,8 @@ export async function billingEndpoint(req: PayloadRequest, body: any) {
       return json(
         (
           await pool.query(
-            "SELECT * FROM billing_documents WHERE workspace_id=$1 ORDER BY id DESC LIMIT 100",
-            [tenant],
+            "SELECT * FROM billing_documents WHERE workspace_id=$1" + (body.documentId ? " AND id=$2" : "") + " ORDER BY id DESC LIMIT 100",
+            body.documentId ? [tenant,body.documentId] : [tenant],
           )
         ).rows.map(publicDocument),
       );
