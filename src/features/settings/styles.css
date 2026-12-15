@@ -63,7 +63,7 @@
 .profile-password summary {cursor:pointer;font-size:15px;padding:4px 0}
 .profile-password form {margin-top:20px}
 .profile-settings-link .button {margin-top:20px;background:white}
-@media(max-width:900px){.profile-layout{grid-template-columns:minmax(0,1fr)}.profile-access{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.profile-layout{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.profile-fields,.profile-access{grid-template-columns:minmax(0,1fr)}[data-management] .profile-layout .widget{padding:24px}.profile-photo{align-items:start;gap:12px}.profile-photo-preview{width:52px;height:52px;font-size:20px}}
 
 .management-back {margin-bottom:24px;color:var(--ws-muted)}

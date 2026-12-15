@@ -1,15 +1,22 @@
-import {renderTodayWidget} from '@/features/today/widgets';
+import {changeAgendaDay,stepAgendaDate,ensureAgendaDay,dayAgendaRows,installDayAgendaGestures,installAgendaScroll} from '@/features/today/day-agenda';
+import {appointmentRows} from "@/features/appointments/components/rows";
+import {installReorder} from "@/features/today/reorder";
+import {composeSchedulePanel,switchScheduleTab,groupedReservationLayout,arrangeScheduleCards,type ScheduleTab} from '@/features/today/schedule-panel';
+import {changeAvailabilityDay,updateAvailabilitySlots} from '@/features/today/availability';
+import { WIDGET_PAGE_SIZE, renderTodayWidget, todayWidgetSubtitle } from '@/features/today/widgets';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 import {renderComponent as renderGenerativeComponent} from '@/features/assistant/renderers/components';
 import {prepareReminderCommand} from "@/features/assistant/reminders/client";
 import { createAgendaController } from "@/features/appointments/agenda";
 import {
+  validPreferences,
   widgetDefinitions,
   defaultLayout,
   packedColumns,
   businessDay,
-  currency,
+  shiftDay,
   time,
-  statusLabels,
   validComponent,
   type Preferences,
   type LayoutItem,
@@ -19,7 +26,22 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) =>
   document.querySelector<T>(s)!;
 const $$ = (s: string) => Array.from(document.querySelectorAll<HTMLElement>(s));
 import {escape} from "@/components/ui/html";
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let smoothScroll: Lenis | undefined;
+function configureScroll() {
+  smoothScroll?.destroy();
+  smoothScroll = reducedMotion.matches ? undefined : new Lenis({
+    autoRaf: true,
+    allowNestedScroll: true,
+    stopInertiaOnNavigate: true,
+    prevent: (element) => editing || !!element.closest("dialog, [data-lenis-prevent]"),
+  });
+}
+reducedMotion.addEventListener("change", configureScroll);
 const authenticated = document.body.dataset.authenticated === "true";
+const visualExamples = import.meta.env.DEV && authenticated
+  && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
+  && new URLSearchParams(location.search).get("ejemplos") === "1";
 const conversationKey =
   "native-conversation:" + document.body.dataset.sessionKey;
 import {icon} from "@/components/ui/icon-markup";
@@ -40,6 +62,7 @@ let editing = false,
   draft: Preferences | null = null,
   breakpoint = screenBreakpoint(),
   loading = authenticated;
+let scheduleTab:ScheduleTab='today';
 let pendingConversation: Promise<void> | null = null,
   preferenceWrite: Promise<void> = Promise.resolve();
 let conversation: any = null,
@@ -61,8 +84,7 @@ const agenda = createAgendaController({
 let activeTab = prefs.tab,
   scrollPositions = { today: 0, assistant: 0 },
   context: any = null,
-  draftTimer: ReturnType<typeof setTimeout>,
-  dragID = "";
+  draftTimer: ReturnType<typeof setTimeout>;
 const live = (text: string) => {
   $("#announcement").textContent = text;
 };
@@ -87,20 +109,39 @@ async function api(action: string, body?: any) {
     throw new Error(data.error || "No pudimos completar la solicitud.");
   return data;
 }
+function withCurrentDefaultOrder(value: Preferences): Preferences {
+  if (value.orderUpdated) return value;
+  const layouts = structuredClone(value.layouts);
+  for (const items of Object.values(layouts)) {
+    if (items[0]?.id === "upcoming" && items[1]?.id === "appointments") {
+      [items[0], items[1]] = [items[1], items[0]];
+    }
+  }
+  return { ...value, layouts, orderUpdated: true };
+}
 function defaults() {
   return defaultLayout(summary.available, document.body.dataset.role);
 }
 function layout() {
   const all = editing ? draft! : prefs;
-  return all.layouts[breakpoint as keyof typeof all.layouts].filter((w) =>
-    summary.available.includes(w.id),
-  );
+  const items = all.layouts[breakpoint as keyof typeof all.layouts].filter((w) => summary.available.includes(w.id));
+  if (visualExamples && !items.some(w => w.id === "billing")) {
+    const index = items.findIndex(w => w.id === "fichas" || w.id === "insight");
+    items.splice(index < 0 ? items.length : index, 0, { id: "billing", size: "medium" });
+  }
+  return groupedReservationLayout(items);
+}
+function orderableLayout() {
+  const items=layout();
+  return items.some(item=>item.id==='appointments')&&items.some(item=>item.id==='upcoming')
+    ? items.filter(item=>item.id!=='upcoming') : items;
 }
 async function savePreferences() {
-  if (!authenticated)
-    throw new Error(
-      "Inicia sesión para guardar tu distribución en todos tus dispositivos.",
-    );
+  if (!authenticated) {
+    localStorage.setItem("bh-demo-layout",JSON.stringify(prefs));
+    revision++;
+    return;
+  }
   const value = structuredClone(prefs);
   const pending = preferenceWrite
     .catch(() => {})
@@ -111,6 +152,15 @@ async function savePreferences() {
   preferenceWrite = pending;
   await pending;
 }
+function selectTab(tab: "today" | "assistant") {
+  activeTab = tab;
+  document.body.dataset.tab = tab;
+  for (const t of ["today", "assistant"]) {
+    const button = $("#tab-" + t);
+    button.setAttribute("aria-selected", String(t === tab));
+    button.tabIndex = t === tab ? 0 : -1;
+  }
+}
 function setTab(tab: "today" | "assistant", navigate = true) {
   const management=document.querySelector<HTMLElement>("#pane-management");if(management)management.hidden=true;
   if (navigate) userNavigated = true;
@@ -119,14 +169,10 @@ function setTab(tab: "today" | "assistant", navigate = true) {
   document.body.dataset.area = "workspace";
   $("#pane-agenda").hidden = true;
   $("#pane-public-settings").hidden = true;
-  activeTab = tab;
-  document.body.dataset.tab = tab;
-  for (const t of ["today", "assistant"]) {
-    const button = $("#tab-" + t);
-    button.setAttribute("aria-selected", String(t === tab));
-    button.tabIndex = t === tab ? 0 : -1;
-    $("#pane-" + t).hidden = t !== tab;
-  }
+  selectTab(tab);
+  $("#pane-today").hidden = tab !== "today";
+  $("#pane-assistant").hidden = tab !== "assistant";
+  if (tab === "assistant") syncComposer();
   document.title = (tab === "today" ? "Hoy" : "Asistente") + " · BuenaHora";
   if (navigate) {
     const url = new URL(location.href);
@@ -173,12 +219,8 @@ function openAgenda(navigate = true) {
   $("#pane-public-settings").hidden = true;
   $("#pane-assistant").hidden = true;
   $("#pane-agenda").hidden = false;
-  document.body.dataset.tab = "today";
+  selectTab("today");
   document.title = "Agenda · BuenaHora";
-  for (const t of ["today", "assistant"]) {
-    $("#tab-" + t).setAttribute("aria-selected", String(t === "today"));
-    $("#tab-" + t).tabIndex = t === "today" ? 0 : -1;
-  }
   if (navigate) {
     const url = new URL(location.href);
     url.pathname = "/app/agendamiento";
@@ -198,7 +240,16 @@ function openPublicSettings() {
   document.title = "Reservas públicas y avisos · BuenaHora";
 }
 const managementPath=activeArea==='management'?location.pathname:null;
-function restoreManagement(){activeArea='management';document.body.dataset.area=activeArea;for(const id of ['today','assistant','agenda','public-settings'])$('#pane-'+id).hidden=true;document.querySelector<HTMLElement>('#pane-management')!.hidden=false;}
+const managementTitle = document.title;
+function restoreManagement() {
+  activeArea = "management";
+  document.body.dataset.area = activeArea;
+  document.title = managementTitle;
+  selectTab("today");
+  for (const id of ["today", "assistant", "agenda", "public-settings"])
+    $("#pane-" + id).hidden = true;
+  $("#pane-management").hidden = false;
+}
 window.addEventListener("popstate", () =>
   managementPath===location.pathname?restoreManagement():location.pathname === "/app/agendamiento/reservas-publicas" ? openPublicSettings() : /^\/app\/agendamiento(?:\/agenda)?\/?$/.test(location.pathname)
     ? openAgenda(false)
@@ -218,7 +269,7 @@ document.addEventListener("click", (e) => {
     return;
   const url = new URL(a.href, location.href);
   if (
-    url.origin === location.origin &&
+    url.origin === location.origin && !url.searchParams.has("fecha") &&
     /^\/app\/agendamiento(?:\/agenda)?\/?$/.test(url.pathname)
   ) {
     e.preventDefault();
@@ -229,9 +280,13 @@ document.addEventListener("click", (e) => {
 const showDialog = (id: string) =>
   $(id) instanceof HTMLDialogElement &&
   ($(id) as HTMLDialogElement).showModal();
-$("#main-menu-trigger").addEventListener("click", () =>
-  showDialog("#main-menu"),
-);
+$("#main-menu-trigger").addEventListener("click", () => {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("#main-menu a[href]")) {
+    if (link.pathname === location.pathname) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  showDialog("#main-menu");
+});
 $("#open-history").addEventListener("click", () => {
   showDialog("#history-dialog");
   void loadHistory();
@@ -262,81 +317,284 @@ $$("dialog").forEach((dialog) => {
   );
 });
 const widgetLabels: Record<string, string> = {
+  documents: "Fichas",
   upcoming: "Próximas reservas",
   availability: "Horarios disponibles",
   insight: "Sugerencias",
 };
-const renderWidget=(id:string,size:string)=>renderTodayWidget(id,size,summary,loading,authenticated);
+const renderWidget = (id: string) => {
+  return renderTodayWidget(id, summary, loading, authenticated,
+    visualExamples && summary.sources.billing !== "ready");
+};
+const wideBento = window.matchMedia("(min-width: 880px)");
+wideBento.addEventListener("change", () => { if (editing) arrangeScheduleCards($("#bento-grid")); else renderGrid(); });
+
+function bookingNavigation(today: boolean) {
+  const total = Number(today ? summary.schedule?.todayTotal : summary.schedule?.upcomingTotal);
+  const size = 4;
+  const suffix = today ? " de hoy" : "";
+  if (!(total > size)) return icon(today ? "calendar" : "clock");
+  const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  return `<div class="upcoming-nav" data-size="${size}" data-total="${total}">${today ? "" : `<span>1–${size} de ${total}</span>`}
+    <button data-step="-1" aria-label="Reservas anteriores${suffix}" disabled>${arrow}</button>
+    <button data-step="1" aria-label="Reservas siguientes${suffix}">${arrow}</button></div>`;
+}
+function updateRange(list: HTMLElement) {
+  const nav = list.closest(".widget")?.querySelector<HTMLElement>(".upcoming-nav");
+  if (!nav || !list.clientHeight) return;
+  const total = Number(nav.dataset.total), size = Number(nav.dataset.size);
+  const start = Math.max(0,Math.min(total - size, Math.round(list.scrollTop * size / list.clientHeight)));
+  const range = nav.querySelector("span");
+  if (range) range.textContent = `${start + 1}–${start + size} de ${total}`;
+  nav.querySelector("button")!.disabled = start === 0;
+  nav.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = start + size >= total;
+}
+let lastListScroll = 0;
+async function loadMoreBookings(button: HTMLButtonElement) {
+  const schedule = summary.schedule;
+  const list = button.closest<HTMLElement>("[data-booking-list]");
+  const isToday = list?.dataset.bookingList === "today";
+  const key = isToday ? "today" : "upcoming";
+  const moreKey = isToday ? "hasMoreToday" : "hasMore";
+  const bookings = schedule?.[key];
+  const last = bookings?.at(-1);
+  if (!authenticated || !last || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Cargando reservas…";
+  try {
+    const query = new URLSearchParams({
+      action: isToday ? "today-bookings" : "upcoming",
+      after: String(last.id),
+      ...(isToday ? { day: summary.today } : {}),
+    });
+    const response = await fetch("/api/saas/reservations?" + query, {
+      cache: "no-store", signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error();
+    const page = await response.json();
+    if (!button.isConnected || schedule !== summary.schedule) return;
+    const ids = new Set(bookings.map((row:any) => Number(row.id)));
+    const rows = page[key].filter((row:any) => !ids.has(Number(row.id)));
+    button.insertAdjacentHTML("beforebegin", isToday ? dayAgendaRows(rows,summary.timezone) : appointmentRows(rows,summary.timezone,true,true));
+    if (editing) {
+      for (const row of list!.querySelectorAll<HTMLElement>("[data-booking]")) row.inert = true;
+    }
+    bookings.push(...rows);
+    schedule[moreKey] = page.hasMore && rows.length > 0;
+    if (!schedule[moreKey]) button.remove();
+    else button.textContent = "Ver más reservas";
+  } catch {
+    button.textContent = "No se pudieron cargar más reservas. Reintentar";
+  } finally {
+    button.disabled = false;
+  }
+}
+$("#bento-grid").addEventListener("scroll", (event) => {
+  const list = event.target as HTMLElement;
+  if (!list.matches("[data-booking-list]")) return;
+  lastListScroll = Date.now();
+  updateRange(list);
+  if (list.scrollHeight - list.clientHeight - list.scrollTop > 120) return;
+  const more = list.querySelector<HTMLButtonElement>("[data-more-bookings]");
+  if (more) void loadMoreBookings(more);
+}, true);
+function showWidgetPage(navigation: HTMLElement, page: number) {
+  const total = Number(navigation.dataset.total);
+  const start = page * WIDGET_PAGE_SIZE;
+  if (start < 0 || start >= total) return;
+  const end = Math.min(start + WIDGET_PAGE_SIZE, total);
+  for (const entry of navigation.closest<HTMLElement>("[data-paged-widget]")!.querySelectorAll<HTMLElement>("[data-page-index]")) {
+    entry.hidden = Number(entry.dataset.pageIndex) !== page;
+  }
+  navigation.dataset.page = String(page);
+  const range = navigation.querySelector("span");
+  if (range) range.textContent = `${start + 1}–${end} de ${total}`;
+  navigation.querySelector('[data-pager-step="-1"]')!.setAttribute("aria-disabled", String(start === 0));
+  navigation.querySelector('[data-pager-step="1"]')!.setAttribute("aria-disabled", String(end === total));
+}
+installAgendaScroll($("#bento-grid"));
+installDayAgendaGestures($("#bento-grid"), () => ({summary,authenticated,render:renderGrid}));
+$("#bento-grid").addEventListener("click", async (event) => {
+  const tab=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-schedule-tab]');
+  if(tab){scheduleTab=tab.dataset.scheduleTab as ScheduleTab;await switchScheduleTab($("#bento-grid"),scheduleTab);$(`button[data-schedule-tab="${scheduleTab}"]`)?.focus({preventScroll:true});return;}
+  const availabilityDay=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-availability-day]');
+  if(availabilityDay){
+    await changeAvailabilityDay(availabilityDay.dataset.availabilityDay!,summary,async input=>authenticated
+      ?queryTool('getAvailability',input)
+      :{data:(await import('@/features/today/demo')).demoAvailability(input.day)},phase=>updateAvailabilitySlots(phase==='ready'?renderWidget('availability'):undefined));
+    const focus=availabilityDay.isConnected && !availabilityDay.disabled
+      ? availabilityDay : $('#bento-grid .availability-day-nav button:not(:disabled)');
+    focus?.focus({preventScroll:true});
+    return;
+  }
+  const dayButton = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-agenda-day]");
+  if(dayButton) { await changeAgendaDay(dayButton.dataset.agendaDay!,summary,authenticated,renderGrid); return; }
+  const weekButton = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-agenda-step]");
+  if(weekButton) { await stepAgendaDate(Number(weekButton.dataset.agendaStep),summary,authenticated,renderGrid); return; }
+
+  const pageStep = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-pager-step]");
+  if (pageStep) {
+    if (pageStep.getAttribute("aria-disabled") === "true") return;
+    const navigation = pageStep.parentElement!;
+    showWidgetPage(navigation, Number(navigation.dataset.page) + Number(pageStep.dataset.pagerStep));
+    return;
+  }
+  const step = (event.target as HTMLElement).closest<HTMLButtonElement>(".upcoming-nav button");
+  if (step) {
+    const list = step.closest(".widget")?.querySelector<HTMLElement>("[data-booking-list]");
+    if (!list) return;
+    const more = list.querySelector<HTMLButtonElement>("[data-more-bookings]");
+    if (more && step.dataset.step === "1" && list.scrollHeight - list.scrollTop <= 3 * list.clientHeight)
+      await loadMoreBookings(more);
+    list.scrollBy({top: Number(step.dataset.step) * list.clientHeight,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+    return;
+  }
+  const more = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-more-bookings]");
+  if (more) void loadMoreBookings(more);
+});
+
+function decorateWidgetForOrdering(markup: string) {
+  if (!editing) return markup;
+  const grip = '<span class="widget-drag-grip" aria-hidden="true">⠿</span>';
+  return markup
+    .replace("<article ", '<article tabindex="0" aria-describedby="order-instructions" ')
+    .replace(/(<h2 class="widget-title"[^>]*>)/, "$1" + grip);
+}
+
 function renderGrid() {
+  $("#bento-grid").classList.remove('schedule-layout');
   $("#bento-grid").setAttribute("aria-busy", String(loading));
+  $<HTMLButtonElement>("#refresh-data").disabled = loading;
   $("#bento-grid").classList.toggle("editing", editing);
-  const columns = packedColumns(layout(), breakpoint);
-  $("#bento-grid").innerHTML = layout()
+  const items = layout();
+  const [first, second, third] = items;
+  const todayFirst = first?.id === "appointments";
+  const today = todayFirst ? first : second;
+  const upcoming = todayFirst ? second : first;
+  const paired = wideBento.matches && today?.id === "appointments" && today.size === "compact"
+    && upcoming?.id === "upcoming" && upcoming.size === "expanded";
+  const stack = paired && third?.id === "attention" && Number(summary.schedule?.todayTotal) === 0;
+  const summaryColumns = todayFirst ? [5, 7] : [7, 5];
+  const columns = paired
+    ? [...summaryColumns, ...(stack ? [5] : []), ...packedColumns(items.slice(stack ? 3 : 2), breakpoint)]
+    : packedColumns(items, breakpoint);
+  $("#bento-grid").classList.toggle("stack-summary", stack);
+  const scrollPositions = new Map($$("[data-booking-list]").map(list => [
+    list.dataset.bookingList, list.scrollTop,
+  ]));
+  const pages = new Map($$("[data-paged-widget]").map(widget => [
+    widget.dataset.pagedWidget,
+    { key: widget.dataset.pageKey, page: Number(widget.querySelector<HTMLElement>(".widget-pager")?.dataset.page ?? 0) },
+  ]));
+  $("#bento-grid").innerHTML = items
     .map((w, i) => {
-      if (w.id === "documents" || w.id === "fichas")
-        return $("#fichas-preview").innerHTML.replace(
+      if (w.id === "documents" || w.id === "fichas") {
+        const fichas = $("#fichas-preview").innerHTML.replace(
           'class="widget fichas-preview"',
-          `class="widget fichas-preview" style="grid-column:span ${columns[i]}"`,
+          `class="widget fichas-preview" data-widget="${w.id}" aria-label="Fichas" style="grid-column:span ${columns[i]}"`,
         );
+        return decorateWidgetForOrdering(fichas);
+      }
       const definition = widgetDefinitions.find((d) => d.id === w.id)!;
       const d = { ...definition, name: widgetLabels[w.id] || definition.name };
-      return `<article class="widget ${w.id === "appointments" ? "hero-widget" : ""}" data-widget="${w.id}" data-size="${w.size}" style="grid-column:span ${columns[i]}" ${editing ? 'draggable="true"' : ""} aria-label="${d.name}">${editing ? `<div class="widget-edit-controls"><button data-move="up" data-id="${w.id}" aria-label="Mover ${d.name} antes" ${i === 0 ? "disabled" : ""}>↑</button><button data-move="down" data-id="${w.id}" aria-label="Mover ${d.name} después" ${i === layout().length - 1 ? "disabled" : ""}>↓</button><label class="sr-only" for="size-${w.id}">Tamaño de ${d.name}</label><select id="size-${w.id}" data-size-control="${w.id}">${d.sizes.map((s) => `<option value="${s}" ${s === w.size ? "selected" : ""}>${{ compact: "Compacto", medium: "Mediano", expanded: "Expandido" }[s]}</option>`).join("")}</select><button data-hide="${w.id}" aria-label="Ocultar ${d.name}">×</button></div>` : ""}${w.id === "insight" ? "" : `<div class="widget-top"><h2 class="widget-title">${d.name}</h2>${icon(w.id === "upcoming" ? "clock" : w.id === "appointments" ? "calendar" : w.id)}</div>`}${renderWidget(w.id, w.size)}</article>`;
+      const card = `<article class="widget ${w.id === "appointments" ? "hero-widget" : ""}" data-widget="${w.id}" data-size="${w.size}" style="grid-column:span ${columns[i]}" aria-label="${d.name}">`;
+      const subtitle = todayWidgetSubtitle(w.id, summary);
+      const resetDate = w.id === "upcoming" ? `<button type="button" class="agenda-reset" data-agenda-day="${shiftDay(summary.today,1)}" aria-label="Restablecer fecha" title="Volver a mañana">Restablecer</button>` : "";
+      const heading = w.id === "insight" ? "" : `<div class="widget-top"><div><h2 class="widget-title">${d.name}</h2>${subtitle ? `<p class="widget-subtitle">${escape(subtitle)}</p>` : ""}</div>${resetDate}${w.id === "appointments" ? bookingNavigation(true) : w.id === "upcoming" ? "" : icon(w.id)}</div>`;
+      return decorateWidgetForOrdering(card + heading + renderWidget(w.id) + "</article>");
     })
     .join("");
-  $("#widget-catalog").innerHTML =
-    "<h3>Añadir a tu inicio</h3>" +
-    widgetDefinitions
-      .filter(
-        (d) =>
-          d.id !== "documents" &&
-          !(d.id === "fichas" && layout().some(w => w.id === "documents")) &&
-          summary.available.includes(d.id) &&
-          !layout().some((w) => w.id === d.id),
-      )
-      .map(
-        (d) => `<button class="button" data-add="${d.id}">${widgetLabels[d.id] || d.name}</button>`,
-      )
-      .join("") +
-    (layout().length === summary.available.length
-      ? '<p class="muted">Todos los widgets disponibles están en tu inicio.</p>'
-      : "");
+  const todayCard = $('#bento-grid [data-widget="appointments"]');
+  const todayNavigation = todayCard?.querySelector<HTMLElement>(".upcoming-nav");
+  const todayActions = todayCard?.querySelector<HTMLElement>(".widget-actions");
+  if (todayNavigation && todayActions) todayActions.append(todayNavigation);
+  const todayHeading=todayCard?.querySelector<HTMLElement>(".widget-top");
+  const todayLink=todayActions?.querySelector<HTMLAnchorElement>("a");
+  if(todayHeading && todayLink) {
+    todayHeading.querySelector(":scope > svg")?.remove();
+    todayHeading.append(todayLink);
+  }
+  const upcomingCard=$('#bento-grid [data-widget="upcoming"]');
+  const weekNavigation=upcomingCard?.querySelector<HTMLElement>(".day-week-nav");
+  const upcomingActions=upcomingCard?.querySelector<HTMLElement>(".widget-actions");
+  if(weekNavigation && upcomingActions) upcomingActions.append(weekNavigation);
+  composeSchedulePanel($("#bento-grid"),summary,scheduleTab);
+  arrangeScheduleCards($("#bento-grid"));
+  if (editing) {
+    const panel=$('#bento-grid > .schedule-panel');
+    if(panel){
+      panel.querySelectorAll('.widget-drag-grip').forEach(grip=>grip.remove());
+      panel.querySelectorAll('[role="tabpanel"]').forEach(view=>{view.removeAttribute('tabindex');view.removeAttribute('aria-describedby');});
+      panel.tabIndex=0;panel.setAttribute('aria-describedby','order-instructions');
+      panel.querySelector('.schedule-panel-header')?.insertAdjacentHTML('afterbegin','<span class="widget-drag-grip" aria-hidden="true">⠿</span>');
+    }
+    for (const control of $$("#bento-grid :is(button, a, input, select, textarea):not([data-step], [data-pager-step], [data-more-bookings], [data-agenda-day], [data-agenda-step], [data-schedule-tab])")) {
+      control.inert = true;
+    }
+  }
+  for (const widget of $$("[data-paged-widget]")) {
+    const previous = pages.get(widget.dataset.pagedWidget);
+    const navigation = widget.querySelector<HTMLElement>(".widget-pager");
+    if (navigation && previous?.key === widget.dataset.pageKey && previous?.page) {
+      const lastPage = Math.ceil(Number(navigation.dataset.total) / WIDGET_PAGE_SIZE) - 1;
+      showWidgetPage(navigation, Math.min(previous.page, lastPage));
+    }
+  }
+  for (const list of $$("[data-booking-list]")) {
+    list.scrollTop = scrollPositions.get(list.dataset.bookingList) ?? 0;
+    updateRange(list);
+  }
+  if(summary.schedule && $('#bento-grid [data-widget="upcoming"]')) ensureAgendaDay(summary,authenticated,renderGrid);
+
 }
+$("#bento-grid").addEventListener('keydown',async event=>{
+  const tab=(event.target as HTMLElement).closest('button[data-schedule-tab]');
+  if(!tab || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  event.preventDefault();
+  scheduleTab=event.key==='Home'?'today':event.key==='End'?'upcoming':scheduleTab==='today'?'upcoming':'today';
+  await switchScheduleTab($("#bento-grid"),scheduleTab);$(`button[data-schedule-tab="${scheduleTab}"]`)?.focus({preventScroll:true});
+});
 function updateLayout(items: LayoutItem[]) {
-  draft!.layouts[breakpoint as keyof Preferences["layouts"]] = items;
+  const key = breakpoint as keyof Preferences["layouts"];
+  const visible = new Set(items.map(item => item.id));
+  const ordered = items.values();
+  const saved = draft!.layouts[key];
+  const all = [...saved, ...items.filter(item => !saved.some(entry => entry.id === item.id))];
+  draft!.layouts[key] = all.map(item => visible.has(item.id) ? ordered.next().value! : item);
   renderGrid();
 }
 $("#customize").addEventListener("click", () => {
   editing = true;
   draft = structuredClone(prefs);
   breakpoint = screenBreakpoint();
-  $<HTMLSelectElement>("#layout-breakpoint").value = breakpoint;
-  $("#editor-toolbar").hidden = false;
-  $("#widget-catalog").hidden = false;
+  $("#order-actions").hidden = false;
   $("#customize").hidden = true;
+  $("#sync-status").textContent = "";
   renderGrid();
+  $<HTMLElement>("#bento-grid > [data-order-id]")?.focus();
 });
 $("#cancel-layout").addEventListener("click", () => {
+  if ($<HTMLButtonElement>("#save-layout").disabled && editing) return;
+  finishOrdering();
+});
+function finishOrdering() {
   editing = false;
   draft = null;
   breakpoint = screenBreakpoint();
-  $("#editor-toolbar").hidden = true;
-  $("#widget-catalog").hidden = true;
+  $("#order-actions").hidden = true;
   $("#customize").hidden = false;
   renderGrid();
-});
-$("#restore-layout").addEventListener("click", () => updateLayout(defaults()));
-$("#layout-breakpoint").addEventListener("change", (e) => {
-  breakpoint = (e.target as HTMLSelectElement).value;
-  renderGrid();
-});
+  $("#customize").focus();
+}
 $("#save-layout").addEventListener("click", async () => {
   const button = $<HTMLButtonElement>("#save-layout");
   button.disabled = true;
   const previous = prefs;
-  prefs = structuredClone(draft!);
+  prefs = { ...structuredClone(draft!), orderUpdated: true };
   try {
     await savePreferences();
-    $("#cancel-layout").click();
+    finishOrdering();
     live("Distribución guardada.");
     $("#sync-status").textContent = "Distribución guardada.";
   } catch (error) {
@@ -346,72 +604,32 @@ $("#save-layout").addEventListener("click", async () => {
     button.disabled = false;
   }
 });
-$("#widget-catalog").addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-add]");
-  if (b)
-    updateLayout([
-      ...layout(),
-      {
-        id: b.dataset.add as any,
-        size: widgetDefinitions.find((w) => w.id === b.dataset.add)!
-          .defaultSize,
-      },
-    ]);
-});
-$("#bento-grid").addEventListener("change", (e) => {
-  const s = e.target as HTMLSelectElement;
-  if (s.dataset.sizeControl)
-    updateLayout(
-      layout().map((w) =>
-        w.id === s.dataset.sizeControl ? { ...w, size: s.value as any } : w,
-      ),
-    );
-});
-$("#bento-grid").addEventListener("dragstart", (e) => {
-  const event = e as DragEvent;
-  const card = (event.target as HTMLElement).closest<HTMLElement>(
-    "[data-widget]",
-  );
-  if (
-    !editing ||
-    !card ||
-    ["BUTTON", "SELECT"].includes((event.target as HTMLElement).tagName)
-  ) {
-    event.preventDefault();
-    return;
-  }
-  dragID = card.dataset.widget!;
-  event.dataTransfer!.effectAllowed = "move";
-  event.dataTransfer!.setData("text/plain", dragID);
-  card.classList.add("dragging");
-});
-$("#bento-grid").addEventListener("dragover", (e) => {
-  if (!editing) return;
-  e.preventDefault();
-  $$(".drop-target").forEach((c) => c.classList.remove("drop-target"));
-  const c = (e.target as HTMLElement).closest("[data-widget]");
-  if (c?.getAttribute("data-widget") !== dragID)
-    c?.classList.add("drop-target");
-});
-$("#bento-grid").addEventListener("drop", (e) => {
-  e.preventDefault();
-  const c = (e.target as HTMLElement).closest<HTMLElement>("[data-widget]");
-  if (!editing || !c || !dragID) return;
-  const items = layout(),
-    from = items.findIndex((w) => w.id === dragID),
-    to = items.findIndex((w) => w.id === c.dataset.widget);
-  if (from >= 0 && to >= 0) {
-    items.splice(to, 0, items.splice(from, 1)[0]);
-    updateLayout(items);
-    live("Widget movido.");
-  }
-  dragID = "";
-});
-$("#bento-grid").addEventListener("dragend", () => {
-  $$(".dragging,.drop-target").forEach((c) =>
-    c.classList.remove("dragging", "drop-target"),
-  );
-  dragID = "";
+function moveWidget(source: string, target: string, after: boolean) {
+  if (!editing || $<HTMLButtonElement>("#save-layout").disabled) return;
+  const items = orderableLayout();
+  const from = items.findIndex(item => item.id === source);
+  const to = items.findIndex(item => item.id === target);
+  if (from < 0 || to < 0 || from === to) return;
+  const position = to - Number(from < to) + Number(after);
+  if (position === from) return;
+  const [item] = items.splice(from, 1);
+  items.splice(position, 0, item);
+  const upcoming=layout().find(entry=>entry.id==='upcoming');
+  updateLayout(items.flatMap(entry=>entry.id==='appointments'&&upcoming?[entry,upcoming]:[entry]));
+  $(`#bento-grid > [data-order-id="${item.id}"]`).focus({preventScroll:true});
+  live(`Tarjeta movida a la posición ${position + 1}.`);
+}
+installReorder($("#bento-grid"), moveWidget);
+$("#bento-grid").addEventListener("keydown", (event) => {
+  if (!editing || !event.altKey || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+  const source = (event.target as HTMLElement).dataset.orderId;
+  const items = orderableLayout();
+  const from = items.findIndex(item => item.id === source);
+  const after = event.key === "ArrowDown";
+  const target = items[from + (after ? 1 : -1)];
+  if (from < 0 || !target) return;
+  event.preventDefault();
+  moveWidget(source!, target.id, after);
 });
 window.addEventListener("resize", () => {
   if (editing) return;
@@ -426,6 +644,8 @@ async function refresh(sources: string[] = ["reservations", "billing"]) {
     if (!revision && !prefs.layouts[key].length)
       prefs.layouts[key] = defaults();
   if (!authenticated) {
+    const { demoSummary } = await import("@/features/today/demo");
+    Object.assign(summary,demoSummary(summary.today));
     loading = false;
     renderGrid();
     suggestions();
@@ -463,9 +683,6 @@ async function refresh(sources: string[] = ["reservations", "billing"]) {
     }),
   );
   loading = false;
-  $("#today-summary").textContent = summary.schedule
-    ? `${summary.schedule.todayTotal} reservas para hoy.`
-    : "Reservas, facturación y asuntos pendientes.";
   $("#data-freshness").textContent = summary.updatedAt
     ? "Última consulta a las " + time(summary.updatedAt, summary.timezone)
     : "No hay una consulta confirmada.";
@@ -542,6 +759,7 @@ async function availabilityForm(booking = false) {
             ? { professionalId: Number(data.get("professionalId")) }
             : {}),
         });
+        summary.availabilityView = undefined;
         summary.lastAvailability = result;
         renderGrid();
         $("#availability-result").innerHTML = renderComponent(result);
@@ -557,6 +775,7 @@ async function availabilityForm(booking = false) {
 }
 function renderMessages() {
   $("#assistant-empty").hidden = messages.length > 0;
+  syncComposer();
   $("#messages").innerHTML = messages
     .map(
       (m) =>
@@ -573,7 +792,7 @@ function suggestions() {
       "Preparar una nueva reserva",
       "Reagendar o cancelar una reserva",
     );
-  if (summary.available.includes("documents"))
+  if (authenticated && summary.available.includes("documents"))
     entries.push(
       "Revisar documentos rechazados por el SII",
       "¿Cuánto he facturado esta semana?",
@@ -628,28 +847,23 @@ document.addEventListener("click", async (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("button");
   if (!b) return;
   try {
-    if (b.dataset.move) {
-      const items = layout(),
-        i = items.findIndex((w) => w.id === b.dataset.id),
-        to = i + (b.dataset.move === "up" ? -1 : 1);
-      if (i >= 0 && to >= 0 && to < items.length) {
-        [items[i], items[to]] = [items[to], items[i]];
-        updateLayout(items);
-        $(
-          `[data-id="${b.dataset.id}"][data-move="${b.dataset.move}"]`,
-        )?.focus();
-        live("Posición actualizada.");
-      }
+    if(!authenticated && (b.dataset.booking || b.dataset.slot || b.dataset.serviceChoice || b.dataset.tool || b.dataset.action==="booking-form" || b.dataset.action==="availability-form")){
+      showDetail({type:"ErrorCard",source:"Demo",data:{message:"La demo es de solo lectura. Inicia sesión para gestionar reservas."}},"Datos de ejemplo");
+      return;
     }
-    if (b.dataset.hide)
-      updateLayout(layout().filter((w) => w.id !== b.dataset.hide));
+    if(b.dataset.serviceChoice){
+      const result=await queryTool("getAvailability",{serviceId:Number(b.dataset.serviceChoice),day:b.dataset.day});
+      showDetail(result,"Horarios disponibles");
+      return;
+    }
     if (b.dataset.context) contextToAssistant(b.dataset.context);
-    if (b.dataset.suggestion) {
+    if (b.dataset.suggestion && !busy) {
       $<HTMLTextAreaElement>("#composer-input").value = b.dataset.suggestion;
       $<HTMLTextAreaElement>("#composer-input").dispatchEvent(
         new Event("input"),
       );
       $("#composer-input").focus();
+      if (!configured) $<HTMLFormElement>("#composer-form").requestSubmit();
     }
     if (
       b.dataset.action === "booking-form" ||
@@ -754,7 +968,11 @@ document.addEventListener("click", async (e) => {
       const id = b
         .closest(".generative-card")
         ?.querySelector<HTMLElement>("[data-confirm]")?.dataset.confirm;
-      if (id) await api("dismiss", { id });
+      if (id) {
+        await api("dismiss", { id });
+        for(const message of messages)
+          for(const c of message.components||[]) if(c.type==="ConfirmationCard" && c.data.id===id)c.data.state="discarded";
+      }
       b.closest(".generative-card")!.innerHTML =
         '<p class="muted">Confirmación descartada. No se realizó ningún cambio.</p>';
     }
@@ -763,6 +981,8 @@ document.addEventListener("click", async (e) => {
       b.textContent = "Confirmando…";
       try {
         const result = await api("confirm", { id: b.dataset.confirm });
+        for(const message of messages)
+          message.components=message.components?.map((c:any)=>c.type==="ConfirmationCard" && c.data.id===b.dataset.confirm ? result : c);
         b.closest(".generative-card")!.outerHTML = renderComponent(result);
         await refresh(["reservations"]);
         await agenda.refresh();
@@ -884,9 +1104,13 @@ $("#new-conversation").addEventListener("click", async () => {
   $("#composer-input").focus();
 });
 const input = $<HTMLTextAreaElement>("#composer-input");
-input.addEventListener("input", () => {
+function syncComposer() {
+  $<HTMLButtonElement>("#send-message").disabled = !initialized || busy || !input.value.trim();
   input.style.height = "auto";
   input.style.height = Math.min(input.scrollHeight, 180) + "px";
+}
+input.addEventListener("input", () => {
+  syncComposer();
   clearTimeout(draftTimer);
   if (authenticated && initialized)
     draftTimer = setTimeout(async () => {
@@ -915,9 +1139,12 @@ $("#composer-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!initialized || busy || !input.value.trim()) return;
   if (authenticated && await prepareReminderCommand(input.value,summary.timezone)) return;
-  if (!configured) {
-    $("#assistant-error").textContent =
-      "El asistente requiere una sesión activa y un proveedor configurado.";
+  if (!authenticated) {
+    const {demoReply}=await import("@/features/today/demo");
+    const response=await demoReply(input.value,summary);
+    messages.push({id:crypto.randomUUID(),role:"user",content:input.value},{id:crypto.randomUUID(),role:"assistant",...response});
+    input.value="";
+    renderMessages();
     return;
   }
   const text = input.value;
@@ -992,15 +1219,16 @@ $("#composer-form").addEventListener("submit", async (e) => {
     context = null;
     $("#context-chip").hidden = true;
   } catch (error) {
-    input.value = text;
+    if (!input.value) input.value = text;
     input.dispatchEvent(new Event("input"));
     $("#assistant-error").textContent =
       (error as Error).name === "AbortError"
         ? "La respuesta se detuvo. El mensaje está disponible para reintentar."
         : (error as Error).message;
-    messages.at(-1) && (messages.at(-1).status = "error");
+    if (abort && messages.at(-1)?.role === "assistant") messages.at(-1).status = "error";
   } finally {
     busy = false;
+    syncComposer();
     abort = null;
     $("#send-message").hidden = false;
     $("#stop-message").hidden = true;
@@ -1014,6 +1242,7 @@ window.addEventListener("offline", () => {
 });
 window.addEventListener("online", () => void refresh());
 async function init() {
+  configureScroll();
   $("#business-date").textContent = new Intl.DateTimeFormat("es-CL", {
     timeZone: summary.timezone,
     hour12: false,
@@ -1021,12 +1250,18 @@ async function init() {
     day: "numeric",
     month: "long",
   }).format(new Date());
+  if (!authenticated) {
+    try {
+      const saved=JSON.parse(localStorage.getItem("bh-demo-layout")||"null");
+      if(validPreferences(saved)){prefs=withCurrentDefaultOrder(saved);revision=1;}
+    } catch {}
+  }
   if (authenticated) {
     try {
       const p = await api("preferences");
       if (p.value) {
         const requestedTab = activeTab;
-        prefs = p.value;
+        prefs = withCurrentDefaultOrder(p.value);
         if (userNavigated) prefs.tab = requestedTab;
         revision = p.revision;
         if (!userNavigated && location.pathname === "/app" && !history.state)
@@ -1055,7 +1290,7 @@ async function init() {
   renderMessages();
   initialized = true;
   input.disabled = false;
-  $<HTMLButtonElement>("#send-message").disabled = false;
+  syncComposer();
 }
 void init();
 let refreshTick = 0;
@@ -1066,6 +1301,7 @@ setInterval(() => {
     navigator.onLine &&
     document.visibilityState === "visible" &&
     !editing &&
+    (activeArea !== "workspace" || activeTab !== "today" || Date.now() - lastListScroll > 60000) &&
     !busy
   )
     if (activeArea === "agenda") void agenda.refresh();

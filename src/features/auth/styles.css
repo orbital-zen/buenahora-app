@@ -132,55 +132,10 @@
   border-radius: 6px;
   white-space: nowrap;
 }
-.orbit-art {
-  position: absolute;
-  width: 410px;
-  height: 275px;
-  right: 38px;
-  top: -9px;
-}
-.orbita-orbit {
-  position: absolute;
-  left: 35px;
-  top: 35px;
-  width: 340px;
-  height: 190px;
-  border: 1px solid light-dark(#e2e7eb, hsl(250 6% 24.0%));
-  border-radius: 50%;
-  transform: rotate(-29deg);
-}
-.orbit-center {
-  position: absolute;
-  width: 106px;
-  height: 106px;
-  left: 156px;
-  top: 85px;
-  background: light-dark(#e2e7eb, hsl(250 6% 19.0%));
-  border: 1px solid light-dark(#e2e7eb, hsl(250 6% 24.0%));
-  border-radius: 28px;
-  transform: rotate(-12deg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: light-dark(#526170, hsl(250 6% 76.0%));
-  font-size: 102px;
-  font-family: Arial;
-  box-shadow: 6px 9px 15px #71865d0c;
-}
-.floating-tile {
-  position: absolute;
-  width: 48px;
-  height: 48px;
-  border-radius: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: light-dark(#f4f6f7, hsl(250 6% 12.5%));
-  border: 1px solid light-dark(#e2e7eb, hsl(250 6% 24.0%));
-  font-size: 27px;
-  color: light-dark(#748392, hsl(250 6% 69.0%));
-  box-shadow: 0 6px 12px #69805508;
-}
+
+
+
+
 .tile-b {
   left: 289px;
   top: 184px;
@@ -265,16 +220,8 @@
   position: relative;
   margin-top: 20px;
 }
-.auth-art .orbit-art {
-  left: -20px;
-  right: auto;
-  top: 0;
-}
-.auth-story-footer {
-  font-size: 10px;
-  color: light-dark(#748392, hsl(250 6% 69.0%));
-  z-index: 2;
-}
+
+
 .auth-form-side {
   display: flex;
   align-items: center;
@@ -350,16 +297,8 @@
   color: light-dark(#526170, hsl(250 6% 69.0%));
   margin-top: 25px;
 }
-@media (min-width: 1500px) {
-  .orbit-art {
-    right: 100px;
-  }
-}
+
 @media (max-width: 1150px) {
-  .welcome-banner .orbit-art {
-    right: -10px;
-    transform: scale(0.9);
-  }
   .orbita h1 {
     font-size: 25px;
   }
@@ -369,11 +308,7 @@
     font-size: 28px;
     padding-left: 10px;
   }
-  .welcome-banner .orbit-art {
-    right: -65px;
-    opacity: 0.75;
-    transform: scale(0.8);
-  }
+
   .orbita h1 {
     font-size: 25px;
   }
@@ -409,12 +344,7 @@
   .page-heading > .button svg {
     width: 13px;
   }
-  .welcome-banner .orbit-art {
-    right: -157px;
-    top: 4px;
-    opacity: 0.55;
-    transform: scale(0.7);
-  }
+
   .compact .heading-actions .button {
     font-size: 10px;
   }
@@ -441,11 +371,7 @@
     font-size: 30px;
     letter-spacing: -1px;
   }
-  .auth-story-copy p,
-  .auth-art,
-  .auth-story-footer {
-    display: none;
-  }
+
   .auth-form-side {
     padding: 40px 25px;
   }

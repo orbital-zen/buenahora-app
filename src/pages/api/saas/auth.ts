@@ -64,7 +64,9 @@ export const POST: APIRoute = async (ctx) => {
     setCookie(ctx, result.token);
     const admins = setting(ctx, "SAAS_ADMIN_USER_IDS").split(",").map((id) => id.trim()).filter(Boolean);
     return ctx.redirect(admins.includes(String(result.user?.id)) ? "/administracion" : "/app", 303);
-  } catch {
+  } catch (error) {
+    if (!(error instanceof Error && /^Payload 4(00|01|03)$/.test(error.message)))
+      return ctx.redirect(failure("unavailable"), 303);
     return ctx.redirect(
       failure(register ? "registration" : "credentials"),
       303,

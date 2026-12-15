@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "start": "node dist/server/entry.mjs",
-    "test": "node --experimental-strip-types --test tests/scheduling-navigation.test.mjs tests/scheduling-chart.test.mjs tests/date-ranges.test.mjs checks/assistant-reminders.test.mjs checks/account-mail.test.mjs tests/native-workspace.test.mjs tests/agenda-model.test.mjs tests/core-boundaries.test.mjs",
+    "test": "node --experimental-strip-types --test tests/scheduling-navigation.test.mjs tests/scheduling-chart.test.mjs tests/date-ranges.test.mjs checks/assistant-reminders.test.mjs checks/account-mail.test.mjs tests/native-workspace.test.mjs tests/agenda-model.test.mjs tests/core-boundaries.test.mjs tests/guided.test.mjs",
     "check:modules": "tsc --project tsconfig.modules.json --noEmit",
     "check:workspace": "astro check",
     "test:workspace-provider": "node --import ./services/payload/node_modules/tsx/dist/loader.mjs --test tests/native-provider.test.mjs",
@@ -21,11 +21,13 @@
     "@astrojs/check": "^0.9.10",
     "@astrojs/node": "^11.1.6",
     "astro": "^7.3.7",
+    "lenis": "1.3.30",
     "pdfjs-dist": "^6.5.438",
     "sharp": "^0.35.5",
     "typescript": "^6.0.3"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "playwright-core": "^1.62.1",
     "prettier": "^3.9.6",
     "prettier-plugin-astro": "^0.14.1"

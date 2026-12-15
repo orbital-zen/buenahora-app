@@ -2,18 +2,51 @@ import {renderProfile} from './profile';
 import {installPracticeSettings} from './practice';
 const sectionLabels:Record<string,string>={overview:'Hoy',profile:'Perfil',documents:'Documentos',invoices:'Facturación',calendar:'Agenda',files:'Archivos',integrations:'Integraciones',team:'Usuarios',settings:'Configuración'};
 import {defaultPalette,paletteKeys} from '../../../services/payload/src/features/company/palette';
-import {sections} from '@/lib/permissions';
+import {installPresentation} from './presentation';
+import {isAdmin,sections} from '@/lib/permissions';
 import {roleOptions} from '../../../services/payload/src/roles';
 const escape=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const field=(name:string,label:string,value:unknown='',type='text')=>`<label>${label}<input name="${name}" type="${type}" value="${escape(value)}" ${type==='password'?'autocomplete="new-password"':''}/></label>`;
 const form=(id:string,body:string,button='Guardar')=>`<form id="${id}" class="account-section">${body}<button class="button primary">${button}</button><p role="status" data-form-status></p></form>`;
 export async function installAccount(area:string,api:(path:string,init?:RequestInit)=>Promise<any>,notify:(text:string)=>void){
  const root=document.querySelector<HTMLElement>('#account-content')!;
- const submit=(id:string,handler:(data:FormData,form:HTMLFormElement)=>Promise<void>)=>root.querySelector<HTMLFormElement>('#'+id)?.addEventListener('submit',async event=>{event.preventDefault();const f=event.currentTarget as HTMLFormElement;const b=f.querySelector<HTMLButtonElement>('button[type=submit],button:not([type])')!;b.disabled=true;try{await handler(new FormData(f),f);f.querySelector('[data-form-status]')!.textContent='Guardado.';}catch(e){f.querySelector('[data-form-status]')!.textContent=e instanceof Error?e.message:'No pudimos guardar los cambios.';}finally{b.disabled=false;}});
+ const submit = (id:string, handler:(data:FormData,form:HTMLFormElement)=>Promise<void | false>) => {
+   const f = root.querySelector<HTMLFormElement>('#'+id);
+   if (!f) return;
+   const button = f.querySelector<HTMLButtonElement>('button[type=submit],button:not([type])')!;
+   const status = f.querySelector<HTMLElement>('[data-form-status]')!;
+   let revision = 0;
+   f.addEventListener('input', () => {
+     revision++;
+     status.dataset.state = 'dirty';
+     status.textContent = 'Cambios sin guardar';
+   });
+   f.addEventListener('submit', async event => {
+     event.preventDefault();
+     if (button.disabled) return;
+     const submitted = revision;
+     button.disabled = true;
+     status.dataset.state = 'saving';
+     status.textContent = 'Guardando…';
+     try {
+       const saved = await handler(new FormData(f), f);
+       if (revision === submitted) {
+         status.dataset.state = saved === false ? 'dirty' : 'saved';
+         status.textContent = saved === false ? 'Cambios sin guardar' : 'Guardado.';
+       }
+     } catch (e) {
+       status.dataset.state = 'error';
+       status.textContent = e instanceof Error ? e.message : 'No pudimos guardar los cambios.';
+     } finally {
+       button.disabled = false;
+     }
+   });
+ };
  const send=(path:string,method:string,data:unknown)=>api(path,{method,body:JSON.stringify(data)});
  try{
  if(area==='profile'){
  const {user}=await api('profile');root.innerHTML=renderProfile(user);
+ if(isAdmin(user)&&document.body.dataset.agendaEnabled==='true')void installPresentation(root,api,user.name||user.firstName||'');
  submit('profile-form',async d=>{let avatarData=user.avatarData||'';const file=d.get('avatar') as File;if(file?.size){if(file.size>250000)throw Error('La imagen debe pesar menos de 250 KB.');avatarData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});}if(d.has('removeAvatar'))avatarData='';await send('profile','PATCH',{firstName:d.get('firstName'),lastName:d.get('lastName'),phone:d.get('phone'),jobTitle:user.jobTitle||'',avatarData});});
  submit('password-form',async(d,f)=>{await send('profile/password','POST',{currentPassword:d.get('currentPassword'),password:d.get('password')});f.reset();});
  }else if(area==='company'){
@@ -31,7 +64,7 @@ export async function installAccount(area:string,api:(path:string,init?:RequestI
  root.querySelectorAll<HTMLButtonElement>('[data-member]').forEach(b=>b.onclick=()=>{const u=result.docs.find((u:any)=>u.id===b.dataset.member);root.querySelector('#member-editor')!.innerHTML=form('member-form',`<h2>${escape(u.name)}</h2><label>Rol<select name="role">${roleOptions.map(r=>`<option value="${r.value}" ${r.value===u.role?'selected':''}>${r.label}</option>`).join('')}</select></label>${activeSections.map(s=>`<label class="inline-check"><input name="permission" type="checkbox" value="${s}" ${u.permissions.includes(s)?'checked':''}/>${escape(sectionLabels[s]||s)}</label>`).join('')}<label class="inline-check"><input name="disabled" type="checkbox" ${u.disabled?'checked':''}/>Acceso desactivado</label>`);submit('member-form',async d=>{await send('team','PATCH',{id:u.id,role:d.get('role'),permissions:d.getAll('permission'),disabled:d.has('disabled')});});});
  }else if(area==='reminders'){
  const {user}=await api('profile');const data=await api('documents');const previous=data.docs.find((d:any)=>d.key==='focus:'+user.id)?.value||{};const reminders=previous.reminders||[];const people=await api('team?directory=notifications');root.innerHTML=form('reminder-form',`${field('title','Qué necesitas recordar')}${field('at','Fecha y hora','','datetime-local')}<label>Destinatarios<select name="recipients" multiple>${people.docs.map((p:any)=>`<option value="${escape(p.id)}" ${String(p.id)===String(user.id)?'selected':''}>${escape(p.name)}</option>`).join('')}</select></label>`,'Revisar recordatorio')+`<div class="account-section"><h2>Recordatorios guardados</h2>${reminders.map((v:any)=>`<p>${escape(v.title)} · ${escape(new Date(v.at).toLocaleString('es-CL'))} · ${v.done?'Completado':'Pendiente'} <button data-reminder="${escape(v.id)}">${v.done?'Marcar pendiente':'Completar'}</button></p>`).join('')||'<p>No hay recordatorios.</p>'}</div>`;
- submit('reminder-form',async(d,f)=>{const title=String(d.get('title')||'').trim(),at=new Date(String(d.get('at')));if(!title||!Number.isFinite(+at)||+at<=Date.now())throw Error('Escribe un título y una fecha futura.');const recipients=d.getAll('recipients').map(String);if(!recipients.length)throw Error('Selecciona al menos un destinatario.');if(!confirm(`Crear recordatorio «${title}» para ${at.toLocaleString('es-CL')} y ${recipients.length} destinatario(s)?`))return;await send('documents','PUT',{key:'focus:'+user.id,value:{...previous,reminders:[...reminders,{id:crypto.randomUUID(),title,at:at.toISOString(),recipients}]}});await installAccount(area,api,notify);});
+ submit('reminder-form',async(d)=>{const title=String(d.get('title')||'').trim(),at=new Date(String(d.get('at')));if(!title||!Number.isFinite(+at)||+at<=Date.now())throw Error('Escribe un título y una fecha futura.');const recipients=d.getAll('recipients').map(String);if(!recipients.length)throw Error('Selecciona al menos un destinatario.');if(!confirm(`Crear recordatorio «${title}» para ${at.toLocaleString('es-CL')} y ${recipients.length} destinatario(s)?`))return false;await send('documents','PUT',{key:'focus:'+user.id,value:{...previous,reminders:[...reminders,{id:crypto.randomUUID(),title,at:at.toISOString(),recipients}]}});await installAccount(area,api,notify);});
  root.querySelectorAll<HTMLButtonElement>('[data-reminder]').forEach(b=>b.onclick=async()=>{try{await send('documents','PUT',{key:'focus:'+user.id,value:{...previous,reminders:reminders.map((v:any)=>v.id===b.dataset.reminder?{...v,done:!v.done}:v)}});await installAccount(area,api,notify);}catch(e){notify((e as Error).message);}});
  }else if(area==='documents'){
  const {docs}=await api('files');root.innerHTML=`<div class="account-section table-panel"><h2>Documentos guardados</h2><p>Documentos de empresa y comprobantes históricos.</p><ul>${docs.map((d:any)=>`<li><a href="/api/saas/files?id=${Number(d.id)}&download=1">${escape(d.title||d.filename)}</a></li>`).join('')||'<li>No hay documentos.</li>'}</ul><a href="/app/empresa/archivos">Subir y organizar archivos</a></div>`;

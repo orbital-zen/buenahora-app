@@ -62,7 +62,6 @@ let requestVersion = 0;
 let loadController: AbortController | undefined;
 let businessSearchTimer: ReturnType<typeof setTimeout>;
 let userSearchTimer: ReturnType<typeof setTimeout>;
-let noticeTimer: ReturnType<typeof setTimeout>;
 let busy = false;
 let loading = false;
 
@@ -438,7 +437,7 @@ $("#close-platform-dialog").onclick = () => { if (!busy) drawer.close(); };
 dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
 const chooser=$("#business-directory");
 $("#toggle-businesses").onclick=()=>chooser.togglePopover();
-chooser.addEventListener('toggle',(event:Event)=>{const open=chooser.matches(':popover-open');$("#toggle-businesses").setAttribute('aria-expanded',String(open));if(open)$("#business-query").focus();});
+chooser.addEventListener('toggle',()=>{const open=chooser.matches(':popover-open');$("#toggle-businesses").setAttribute('aria-expanded',String(open));if(open)$("#business-query").focus();});
 
 document.addEventListener("keydown", (event) => {
   const tab = (event.target as HTMLElement).closest<HTMLElement>("[data-business-tab]");

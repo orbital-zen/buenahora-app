@@ -19,14 +19,19 @@ const services=[];for(const [name,duration,price]of [['Consulta inicial · prueb
 const people=['Camila Rojas','Matías Soto','Francisca Díaz','Nicolás Pérez','Javiera Torres','Sebastián Ruiz','Antonia Vega','Tomás Castro'];
 const parts=new Intl.DateTimeFormat('en-CA',{timeZone:settings.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=t=>parts.find(p=>p.type===t).value;const today=`${v('year')}-${v('month')}-${v('day')}`;
 const days=[today];for(let delta=1;days.length<4;delta++){const day=new Date(Date.parse(today+'T12:00:00Z')+delta*86400000).toISOString().slice(0,10);if(settings.schedule.some(p=>p.weekday===new Date(day+'T12:00:00Z').getUTCDay()))days.push(day);}
+// Visual examples may appear on a day off. Keep the business schedule and real availability unchanged.
+const todaySettings = {
+  ...settings,
+  schedule: [{ weekday: new Date(today + 'T12:00:00Z').getUTCDay(), start: '00:00', end: '23:59' }],
+};
 const entries=(await client.query('SELECT * FROM reservation_catalog WHERE workspace_id=$1',[workspace])).rows;
 let created=0,existing=0;
-for(let d=0;d<days.length;d++){const times=d===0?['09:00','09:45','10:30','11:30','14:45','15:30','16:15','17:15']:['09:30','11:00','14:00','16:00'];
+for(let d=0;d<days.length;d++){const times=d===0?['09:00','09:45','10:30','11:30','14:45','15:30','16:15','17:15','18:45','19:45']:['09:30','11:00','14:00','16:00'];
 for(let i=0;i<times.length;i++){const key=`local-visual-v1:${days[d]}:${i}`;if((await client.query('SELECT id FROM reservation_bookings WHERE workspace_id=$1 AND request_key=$2',[workspace,key])).rowCount){existing++;continue;}
  const service=services[i%3],pro=pros[0],start=localInstant(days[d],times[i],settings.timezone),end=new Date(+start+service.value.durationMinutes*60000);
  const bookings=(await client.query('SELECT * FROM reservation_bookings WHERE workspace_id=$1',[workspace])).rows;
- if(!slotAvailable({start,service,professionalId:pro.id,locationId:null,quantity:1,catalog:entries,bookings,settings,now:new Date(+start-60000)}))continue;
- const status=d===0&&i===2?'canceled':+end<Date.now()?'completed':i%3===0?'pending':'confirmed';
+ if(!slotAvailable({start,service,professionalId:pro.id,locationId:null,quantity:1,catalog:entries,bookings,settings:d===0?todaySettings:settings,now:new Date(+start-60000)}))continue;
+ const status=d===0&&i===2?'canceled':d===0&&i===4?'no_show':d===0&&i===8?'pending':+end<Date.now()?'completed':i%3===0?'pending':'confirmed';
  const name=people[(i+d*2)%people.length]+' · prueba',email=`visual-${d}-${i}@example.test`;await catalog('customer',name,{email});
  const details={serviceName:service.name,professionalName:pro.name,timezone:settings.timezone,durationMinutes:service.value.durationMinutes,servicePriceMinor:service.value.priceMinor,bufferBefore:0,bufferAfter:0,resourceIds:[],extras:[],fixture:'local-visual-v1'};
  const fingerprint=createHash('sha256').update(key).digest('hex');
