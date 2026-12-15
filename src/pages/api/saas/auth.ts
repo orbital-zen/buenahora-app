@@ -7,7 +7,7 @@ import {
   setCookie,
   configured,
   setting,
-} from "@/lib/saas/server";
+} from "@/lib/api/server";
 export const POST: APIRoute = async (ctx) => {
   if (!sameOrigin(ctx)) return ctx.redirect("/acceso?error=origin", 303);
   const form = await ctx.request.formData();

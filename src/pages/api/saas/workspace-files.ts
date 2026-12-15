@@ -6,9 +6,9 @@ import {
   payload,
   sameOrigin,
   setting,
-} from "@/lib/saas/server";
-import { canView, canWrite } from "@/lib/saas/permissions";
-import { validWorkspaceFile } from "../../../../services/payload/src/workspace-file-policy";
+} from "@/lib/api/server";
+import { canView, canWrite } from "@/lib/permissions";
+import { validWorkspaceFile } from "../../../../services/payload/src/features/documents/policy";
 export const GET: APIRoute = async (ctx) => {
   const user = await currentUser(ctx);
   if (!user) return json({ error: "Inicia sesión." }, 401);

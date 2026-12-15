@@ -1,6 +1,6 @@
-import { isAdmin } from "@/lib/saas/permissions";
+import { isAdmin } from "@/lib/permissions";
 import type { APIRoute } from "astro";
-import { currentUser, publicOrigin, setting, json, sameOrigin } from "@/lib/saas/server";
+import { currentUser, publicOrigin, setting, json, sameOrigin } from "@/lib/api/server";
 export const POST: APIRoute = async (ctx) => {
   if (!sameOrigin(ctx)) return json({ error: "Origen inválido" }, 403);
   const user = await currentUser(ctx);
@@ -28,7 +28,7 @@ export const POST: APIRoute = async (ctx) => {
     redirect_uri: publicOrigin(ctx) + "/api/saas/google/callback",
     response_type: "code",
     scope:
-      "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/webmasters.readonly",
+      "https://www.googleapis.com/auth/calendar.events",
     access_type: "offline",
     prompt: "consent",
     state,

@@ -1,0 +1,15 @@
+---
+import '@/styles/native-tokens.css';
+import '@/styles/native-workspace.css';
+import '@/styles/workspace-surfaces.css';
+import '@/styles/public-reservations.css';
+Astro.response.headers.set('Cache-Control','private, no-store');
+Astro.response.headers.set('Referrer-Policy','no-referrer');
+---
+<!doctype html><html lang="es"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/><meta name="referrer" content="no-referrer"/><title>Configurar acceso · BuenaHora</title></head><body class="public-reservations"><header class="public-header"><a href="/acceso">BuenaHora</a><span>Acceso seguro</span></header><main class="public-main"><section class="public-card"><p class="eyebrow">ACTIVAR CUENTA</p><h1>Define tu contraseña</h1><p>Usa entre 12 y 128 caracteres. El enlace de activación se puede utilizar una sola vez.</p><form id="activation-form" class="booking-form" method="post" action="/api/saas/activar"><input type="hidden" name="token" id="activation-token"/><label>Nueva contraseña<input type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required/></label><label>Repite la contraseña<input type="password" name="confirmation" minlength="12" maxlength="128" autocomplete="new-password" required/></label><button class="button primary" type="submit">Guardar contraseña y entrar</button><p id="activation-error" class="error-message" role="alert"></p></form></section></main><script>
+const token=new URLSearchParams(location.hash.slice(1)).get('token')||'';
+(document.getElementById('activation-token')as HTMLInputElement).value=token;
+history.replaceState(null,'',location.pathname);
+if(!token){document.getElementById('activation-error')!.textContent='Abre el enlace de activación que recibiste. Si venció, solicita uno nuevo.';(document.querySelector('#activation-form button')as HTMLButtonElement).disabled=true;}
+document.getElementById('activation-form')!.addEventListener('submit',event=>{const form=event.target as HTMLFormElement;const data=new FormData(form);if(data.get('password')!==data.get('confirmation')){event.preventDefault();document.getElementById('activation-error')!.textContent='Las contraseñas no coinciden.';}});
+</script></body></html>

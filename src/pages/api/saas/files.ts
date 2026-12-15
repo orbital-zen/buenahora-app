@@ -6,8 +6,8 @@ import {
   payload,
   sameOrigin,
   setting,
-} from "@/lib/saas/server";
-import { isAdmin } from "@/lib/saas/permissions";
+} from "@/lib/api/server";
+import { isAdmin } from "@/lib/permissions";
 export const GET: APIRoute = async (ctx) => {
   const user = await currentUser(ctx);
   if (!user) return json({ error: "Inicia sesión." }, 401);

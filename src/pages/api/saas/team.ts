@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
-import { currentUser, json, payload, sameOrigin } from "@/lib/saas/server";
-import { isAdmin, sections, defaultPermissions } from "@/lib/saas/permissions";
+import { currentUser, json, payload, sameOrigin } from "@/lib/api/server";
+import { isAdmin, sections, defaultPermissions } from "@/lib/permissions";
 const publicMember = (m: any) => ({
   id: String(m.id),
   name: m.name,
@@ -14,18 +14,10 @@ export const GET: APIRoute = async (ctx) => {
   const user = await currentUser(ctx);
   if (!user) return json({ error: "Inicia sesión para continuar." }, 401);
   try {
-    if (ctx.url.searchParams.get("directory") === "presence")
-      return json(
-        await payload(
-          ctx,
-          "canvas-directory?ids=" +
-            encodeURIComponent(ctx.url.searchParams.get("ids") || ""),
-        ),
-      );
     if (ctx.url.searchParams.get("directory") === "notifications")
       return json(await payload(ctx, "notification-directory"));
     if (ctx.url.searchParams.has("directory"))
-      return json(await payload(ctx, "directory"));
+      return json(await payload(ctx, "notification-directory"));
     if (!isAdmin(user))
       return json(
         { error: "Solo un administrador puede gestionar el equipo." },

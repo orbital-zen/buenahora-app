@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
-import { COOKIE, setting, sameOrigin, json, currentUser } from '../../../lib/saas/server';
-import { isAdmin } from '../../../lib/saas/permissions';
+import { COOKIE, setting, sameOrigin, json, currentUser } from '../../../lib/api/server';
+import { isAdmin } from '../../../lib/permissions';
 export const prerender = false;
 const handler: APIRoute = async ctx => {
   if (ctx.request.method !== 'GET' && !sameOrigin(ctx)) return json({error: 'Origen inválido.'}, 403);

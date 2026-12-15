@@ -1,13 +1,13 @@
 import type { APIRoute } from "astro";
-import { currentUser, json, payload, sameOrigin, setting } from "@/lib/saas/server";
-import { canWrite } from "@/lib/saas/permissions";
-import { googleToken } from "@/lib/saas/integrations";
+import { currentUser, json, payload, sameOrigin, setting } from "@/lib/api/server";
+import { canWrite } from "@/lib/permissions";
+import { googleToken } from "@/lib/integrations/connections";
 import {
   validMeeting,
   meetingBody,
   createGoogleMeeting,
   safeMeetUrl,
-} from "@/lib/saas/meet";
+} from "@/features/appointments/meet/model";
 export const GET: APIRoute = async (ctx) => {
   const user = await currentUser(ctx);
   if (!user) return json({ error: "Inicia sesión." }, 401);

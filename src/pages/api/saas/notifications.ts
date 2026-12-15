@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
-import { currentUser, json, payload, sameOrigin } from "@/lib/saas/server";
-import { canView } from "@/lib/saas/permissions";
+import { currentUser, json, payload, sameOrigin } from "@/lib/api/server";
+import { canView } from "@/lib/permissions";
 export const GET: APIRoute = async (ctx) => {
   const user = await currentUser(ctx);
   if (!user) return json({ error: "Inicia sesión." }, 401);
@@ -8,9 +8,11 @@ export const GET: APIRoute = async (ctx) => {
   try {
     const result = await payload(
       ctx,
-      "notifications?depth=0&limit=1000&sort=-createdAt",
+      "notifications?depth=0&limit=50&sort=-createdAt",
     );
+    const unread=await payload(ctx,"notifications?depth=0&limit=1&where[readAt][exists]=false");
     return json({
+      unread:unread.totalDocs,
       docs: result.docs.filter((n:any)=>!(String(n.key).startsWith("reminder:") && n.readAt && Date.parse(n.readAt)===Date.parse("2000-01-01T00:00:00.000Z"))).map((n: any) => ({
         id: String(n.id),
         kind: n.kind,
@@ -33,7 +35,7 @@ export const PATCH: APIRoute = async (ctx) => {
   const user = await currentUser(ctx);
   if (!user) return json({ error: "Inicia sesión." }, 401);
   if (!canView(user, "profile"))
-    return json({ error: "No tienes acceso a tareas." }, 403);
+    return json({ error: "No tienes acceso a estas notificaciones." }, 403);
   try {
     const { id } = await ctx.request.json();
     if (!/^[a-zA-Z0-9_-]+$/.test(String(id)))

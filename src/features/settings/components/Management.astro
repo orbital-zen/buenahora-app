@@ -1,0 +1,34 @@
+---
+import Workspace from '@/components/shell/AppShell.astro';
+import Reservations from '@/features/appointments/components/ManagementPanel.astro';
+import Billing from '@/features/billing/components/BillingPanel.astro';
+import Files from '@/features/documents/components/FileLibrary.astro';
+import Account from './Account.astro';
+import {schedulingSection,schedulingSections} from '@/features/appointments/catalog/navigation';
+import {canView,isAdmin} from '@/lib/permissions';
+import {payload} from '@/lib/api/server';
+import '@/styles/global.css';
+import '@/styles/ui-feedback.css';
+import '@/features/settings/styles.css';
+import '@/features/appointments/styles.css';
+import '@/features/billing/styles.css';
+import '@/features/documents/styles.css';
+const {area}=Astro.props;const user=Astro.locals.workspaceUser;
+const modules=user?await payload(Astro,'orbita-module-access').catch(()=>({modules:[]})):{modules:[]};
+const allowed=!!user && (area==='billing'?isAdmin(user)&&modules.modules.includes('billing-cl'):area==='reservations'?canView(user,'calendar')&&modules.modules.includes('reservations'):area==='files'?canView(user,'files'):['company','integrations','members','documents'].includes(area)?isAdmin(user):true);
+const titles={reservations:'Agendamiento',billing:'Facturación',files:'Archivos',profile:'Mi perfil',company:'Mi empresa',integrations:'Integraciones',members:'Usuarios y permisos',reminders:'Recordatorios',notifications:'Notificaciones',documents:'Documentos',settings:'Configuración'};
+const title=titles[area as keyof typeof titles]||'Configuración';
+---
+<Workspace view="management" title={title}>
+<div data-management={area} data-user={JSON.stringify(user?{id:user.id,name:user.name,role:user.role,permissions:user.permissions,workspace:typeof user.workspace==='object'&&user.workspace?(user.workspace as {id:number}).id:user.workspace}:null)} data-allowed={allowed}>
+{!allowed?<div class="widget"><h1>{title}</h1><p>No tienes acceso a esta función. Revisa tu sesión y los permisos del negocio.</p></div>:<>
+{area==='reservations'&&<><nav class="management-sections" aria-label="Agendamiento">{schedulingSections.filter(x=>['agenda','service','package','extra'].includes(x.id)&&(!('admin' in x)||isAdmin(user))).map(x=><a href={'/app/agendamiento'+(x.path?'/'+x.path:'')}>{x.label}</a>)}</nav><Reservations/></>}
+{area==='billing'&&<><h1>Facturación electrónica</h1><Billing/></>}
+{area==='files'&&<Files/>}
+{!['reservations','billing','files'].includes(area)&&<Account area={area}/>}
+</>}
+<dialog id="editor-dialog" class="editor-dialog"><button type="button" class="modal-x" data-management-close aria-label="Cerrar ventana">×</button><div id="dialog-content"></div></dialog>
+<p id="management-notice" class="widget-source" role="status" aria-live="polite"></p>
+</div>
+<script>import '@/features/settings/client';</script>
+</Workspace>

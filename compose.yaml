@@ -21,9 +21,8 @@ services:
       SAAS_ADMIN_USER_IDS: ${SAAS_ADMIN_USER_IDS:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      WORKSPACE_INTERNAL_SECRET: ${WORKSPACE_INTERNAL_SECRET:-}
       PAYLOAD_URL: http://payload:3001
-      REALTIME_SECRET: ${REALTIME_SECRET:?}
-      PUBLIC_REALTIME_URL: ${PUBLIC_REALTIME_URL:?}
       INTEGRATIONS_SECRET: ${INTEGRATIONS_SECRET:?}
       INTEGRATION_ALLOWED_HOSTS: ${INTEGRATION_ALLOWED_HOSTS:-}
     restart: unless-stopped
@@ -40,16 +39,19 @@ services:
       PORT: 3001
       DATABASE_URL: postgresql://orbita:${POSTGRES_PASSWORD:?}@postgres:5432/orbita
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?}
+      WORKSPACE_INTERNAL_SECRET: ${WORKSPACE_INTERNAL_SECRET:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       INVITATION_FROM: ${INVITATION_FROM:-}
       BILLING_TEST_EMAIL: ${BILLING_TEST_EMAIL:-}
       BILLING_SII_CAF_KEYS: ${BILLING_SII_CAF_KEYS:-}
       BILLING_PRODUCTION_AUTHORIZATIONS: ${BILLING_PRODUCTION_AUTHORIZATIONS:-}
-      PRIVATE_CANVAS_SECRET: ${PRIVATE_CANVAS_SECRET:-}
       REGISTRATION_CODE: ${REGISTRATION_CODE:?}
       SAAS_ADMIN_USER_IDS: ${SAAS_ADMIN_USER_IDS:-}
       PAYLOAD_PUBLIC_URL: ${PAYLOAD_PUBLIC_URL:-http://payload:3001}
       SAAS_PUBLIC_URL: ${APP_URL:?}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN:-}
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v27.0}
       INTEGRATIONS_SECRET: ${INTEGRATIONS_SECRET:?}
       INTEGRATION_ALLOWED_HOSTS: ${INTEGRATION_ALLOWED_HOSTS:-}
     command: ["sh", "-c", "npm run migrate && exec node serve.mjs"]
@@ -67,11 +69,11 @@ services:
       context: .
       dockerfile: Dockerfile
       target: payload
-    command: ["node", "--experimental-strip-types", "personal-reminders-worker.mjs"]
+    command: ["node", "--experimental-strip-types", "workers/personal-reminders-worker.mjs"]
     environment:
       DATABASE_URL: postgresql://orbita:${POSTGRES_PASSWORD:?}@postgres:5432/orbita
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?}
-      PRIVATE_CANVAS_SECRET: ${PRIVATE_CANVAS_SECRET:-}
+      WORKSPACE_INTERNAL_SECRET: ${WORKSPACE_INTERNAL_SECRET:-}
       INTEGRATIONS_SECRET: ${INTEGRATIONS_SECRET:?}
     restart: unless-stopped
     depends_on: [payload]
@@ -81,12 +83,15 @@ services:
       context: .
       dockerfile: Dockerfile
       target: payload
-    command: ["node", "--experimental-strip-types", "billing-worker.mjs"]
+    command: ["node", "--experimental-strip-types", "workers/billing-worker.mjs"]
     environment:
       DATABASE_URL: postgresql://orbita:${POSTGRES_PASSWORD:?}@postgres:5432/orbita
       INTEGRATIONS_SECRET: ${INTEGRATIONS_SECRET:?}
       INTEGRATION_ALLOWED_HOSTS: ${INTEGRATION_ALLOWED_HOSTS:-}
       SAAS_PUBLIC_URL: ${APP_URL:?}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN:-}
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v27.0}
       BILLING_PRODUCTION_AUTHORIZATIONS: ${BILLING_PRODUCTION_AUTHORIZATIONS:-}
       BILLING_TEST_EMAIL: ${BILLING_TEST_EMAIL:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
@@ -94,19 +99,34 @@ services:
     restart: unless-stopped
     depends_on: [payload]
 
-  realtime:
+  reservation-holds:
     build:
       context: .
       dockerfile: Dockerfile
       target: payload
-    command: ["node", "realtime.mjs"]
+    command: ["node", "--experimental-strip-types", "workers/reservations-worker.mjs"]
     environment:
-      REALTIME_HOST: 0.0.0.0
-      REALTIME_PORT: 3002
-      REALTIME_ORIGIN: ${APP_URL:?}
-      REALTIME_SECRET: ${REALTIME_SECRET:?}
+      DATABASE_URL: postgresql://orbita:${POSTGRES_PASSWORD:?}@postgres:5432/orbita
     restart: unless-stopped
-    expose: ["3002"]
+    depends_on: [payload]
+
+  reservation-messages:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: payload
+    command: ["node", "--experimental-strip-types", "workers/public-reservations-worker.mjs"]
+    environment:
+      DATABASE_URL: postgresql://orbita:${POSTGRES_PASSWORD:?}@postgres:5432/orbita
+      INTEGRATIONS_SECRET: ${INTEGRATIONS_SECRET:?}
+      SAAS_PUBLIC_URL: ${APP_URL:?}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN:-}
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v27.0}
+    restart: unless-stopped
+    depends_on:
+      payload:
+        condition: service_started
 
   postgres:
     image: postgres:17-alpine

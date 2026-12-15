@@ -1,7 +1,7 @@
-import { isAdmin } from "@/lib/saas/permissions";
+import { isAdmin } from "@/lib/permissions";
 import type { APIRoute } from "astro";
-import { currentUser, publicOrigin, setting } from "@/lib/saas/server";
-import { saveConnection, connection } from "@/lib/saas/integrations";
+import { currentUser, publicOrigin, setting } from "@/lib/api/server";
+import { saveConnection, connection } from "@/lib/integrations/connections";
 export const GET: APIRoute = async (ctx) => {
   const user = await currentUser(ctx);
   const state = ctx.url.searchParams.get("state");

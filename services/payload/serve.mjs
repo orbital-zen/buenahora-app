@@ -22,7 +22,7 @@ function startRetention() {
   if (stopping) return;
   retention = spawn(
     process.execPath,
-    ["--experimental-strip-types", "retention.mjs"],
+    ["--experimental-strip-types", "workers/retention.mjs"],
     { stdio: "inherit", env: process.env },
   );
   retention.on("exit", () => {
