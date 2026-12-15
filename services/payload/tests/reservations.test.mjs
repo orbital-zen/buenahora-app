@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaultSettings, validateSettings, validateEntry, localInstant, slotAvailable, quote } from "../src/reservations/domain.ts";
+import { defaultSettings, validateSettings, validateEntry, localInstant, slotAvailable, quote } from "../src/features/appointments/domain.ts";
 import { ModuleGrants } from "../src/modules/grants.ts";
 
 const settings = validateSettings({ ...defaultSettings, timezone: "UTC", schedule: [{ weekday: 1, start: "09:00", end: "18:00" }] });
@@ -73,7 +73,7 @@ test("professional daily quotas exclude canceled appointments and the booking be
 });
 
 test("alternative durations reprice the service and change availability without changing source catalog", async () => {
-  const {selectServiceDuration}=await import('../src/reservations/domain.ts');
+  const {selectServiceDuration}=await import('../src/features/appointments/domain.ts');
   const varied={id:1,...validateEntry('service','Consulta',{durationMinutes:60,priceMinor:15000,durations:[{minutes:30,priceMinor:9000}]},true)};
   const short=selectServiceDuration(varied,30);
   assert.equal(short.value.durationMinutes,30);assert.equal(quote(short,2),18000);assert.equal(varied.value.durationMinutes,60);
@@ -85,7 +85,7 @@ test("alternative durations reprice the service and change availability without 
   assert.throws(()=>validateEntry('service','X',{durationMinutes:60,priceMinor:0,durations:[{minutes:30,priceMinor:1},{minutes:30,priceMinor:2}]},true));
 });
 test("category hierarchy rejects self-parenting, cycles and unrelated tenant references", async()=>{
-  const {validateCategoryLink}=await import('../src/reservations/domain.ts');
+  const {validateCategoryLink}=await import('../src/features/appointments/domain.ts');
   const entries=[{id:10,...validateEntry('category','Raíz',{sortOrder:1},true)},{id:11,...validateEntry('category','Hija',{parentId:10},true)}];
   assert.doesNotThrow(()=>validateCategoryLink(entries,'service',{categoryId:11}));
   assert.throws(()=>validateCategoryLink(entries,'category',{parentId:11},10));
@@ -94,7 +94,7 @@ test("category hierarchy rejects self-parenting, cycles and unrelated tenant ref
 });
 
 test('extras count distinct types, charge units once, extend capacity windows and reject invalid selections', async()=>{
-  const {selectServiceExtras,normalizeExtraSelection}=await import('../src/reservations/domain.ts');
+  const {selectServiceExtras,normalizeExtraSelection}=await import('../src/features/appointments/domain.ts');
   const extra={id:20,...validateEntry('extra','Masaje',{priceMinor:2000,durationMinutes:15,maxQuantity:3},true)};
   const other={id:21,...validateEntry('extra','Material',{priceMinor:1000,durationMinutes:0,maxQuantity:1},true)};
   const configurable={...service,value:{...service.value,capacity:2,extraIds:[20,21],minExtras:1,maxExtras:1}};
@@ -114,7 +114,7 @@ test('extras count distinct types, charge units once, extend capacity windows an
 });
 
 test('changing extras preserves original service charge and duration after catalog repricing', async()=>{
-  const {bookingExtrasChange}=await import('../src/reservations/domain.ts');
+  const {bookingExtrasChange}=await import('../src/features/appointments/domain.ts');
   const extra={id:20,...validateEntry('extra','Complemento',{priceMinor:3000,durationMinutes:10,maxQuantity:3},true)};
   const current={...service,value:{...service.value,durationMinutes:120,priceMinor:99000,extraIds:[20],minExtras:1,maxExtras:1}};
   const booking={start_at:'2027-01-04T10:00:00Z',end_at:'2027-01-04T11:30:00Z',amount_minor:34000,details:{extras:[{id:20,name:'Anterior',priceMinor:2000,durationMinutes:15,quantity:2}],bufferBefore:0,bufferAfter:0,resourceIds:[]}};
@@ -135,7 +135,7 @@ test('reference prices are optional display values and never affect service quot
 
 test('catalog images decode real raster data, bound dimensions and strip metadata',async()=>{
   const sharp=(await import('sharp')).default;
-  const {prepareCatalogImage,catalogImageMaxBytes}=await import('../src/reservations/images.ts');
+  const {prepareCatalogImage,catalogImageMaxBytes}=await import('../src/features/appointments/images.ts');
   const original=await sharp({create:{width:1600,height:900,channels:3,background:'#6431bc'}}).withMetadata({exif:{IFD0:{Artist:'private-metadata'}}}).png().toBuffer();
   const image=await prepareCatalogImage({mime:'image/png',data:original.toString('base64')});
   const meta=await sharp(image.bytes).metadata();
@@ -147,7 +147,7 @@ test('catalog images decode real raster data, bound dimensions and strip metadat
 });
 
 test('packages validate session quantities, service scope, durations and attendee capacity',async()=>{
-  const {validatePackageServices}=await import('../src/reservations/domain.ts');
+  const {validatePackageServices}=await import('../src/features/appointments/domain.ts');
   const varied={...service,value:{...service.value,capacity:2,durations:[{minutes:30,priceMinor:9000}]}};
   const input={priceMinor:25000,referencePriceMinor:45000,visibility:'internal',sortOrder:2,sessions:[{serviceId:1,quantity:3,durationMinutes:30,attendees:2}]};
   const validated=validateEntry('package','Plan',input,true);
@@ -173,7 +173,7 @@ test('only expired unpaid payment holds release capacity at the exact deadline',
 });
 
 test('business palettes and column names reject unsafe values and unreadable text',async()=>{
-  const {defaultPalette,validBusinessPalette,validColumnNames,onColor,contrast}=await import('../src/ui-settings.ts');
+  const {defaultPalette,validBusinessPalette,validColumnNames,onColor,contrast}=await import('../src/features/company/palette.ts');
   assert.ok(validBusinessPalette(defaultPalette));assert.ok(validBusinessPalette(undefined));
   assert.equal(onColor('#ffffff'),'#111111');assert.equal(onColor('#111111'),'#ffffff');assert.ok(contrast('#ffffff','#000000')>20);
   for(const value of [null,{}, {...defaultPalette,light:{...defaultPalette.light,text:'#ffffff'}},{...defaultPalette,light:{...defaultPalette.light,accent:'url(evil)'}},{...defaultPalette,light:{...defaultPalette.light,unexpected:'#ffffff'}}])assert.equal(validBusinessPalette(value),false);
@@ -182,7 +182,7 @@ test('business palettes and column names reject unsafe values and unreadable tex
 });
 
 test('button palette additions preserve saved five-color palettes and validate optional colors',async()=>{
- const {defaultPalette,validBusinessPalette,completePalette}=await import('../src/ui-settings.ts');
+ const {defaultPalette,validBusinessPalette,completePalette}=await import('../src/features/company/palette.ts');
  const legacy=structuredClone(defaultPalette);for(const mode of ['light','dark']){delete legacy[mode].secondary;delete legacy[mode].outline;}
  assert.ok(validBusinessPalette(legacy));const completed=completePalette(legacy);assert.equal(completed.light.accent,legacy.light.accent);assert.equal(completed.light.secondary,defaultPalette.light.secondary);
  for(const key of ['secondary','outline']){const invalid=structuredClone(defaultPalette);invalid.light[key]='javascript:bad';assert.equal(validBusinessPalette(invalid),false);}

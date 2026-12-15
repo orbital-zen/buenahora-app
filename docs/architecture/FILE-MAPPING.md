@@ -597,3 +597,5 @@ Corresponden a la matriz de retirada; no incluyen DROP de tablas ni migraciones.
 - `tests/saas-shopify.test.mjs`
 - `tests/saas-work.test.mjs`
 - `tests/task-presentation.test.mjs`
+
+También se retiró `src/assets/orbita-demo/diseno.png`, sin referencias activas, tras respaldarlo.

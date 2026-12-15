@@ -22,10 +22,10 @@ test(
       processDocument,
       file,
       decode,
-    } = await import("../src/billing/ledger.ts");
-    const { billingEndpoint } = await import("../src/billing/api.ts");
+    } = await import("../src/features/billing/ledger.ts");
+    const { billingEndpoint } = await import("../src/features/billing/api.ts");
     const { seal } = await import("../src/modules/security.ts");
-    const { storeConnection } = await import("../src/billing/stores.ts");
+    const { storeConnection } = await import("../src/features/billing/legacy/stores.ts");
     try {
       for (const filename of [
         "20261113_185307_initial.ts",
@@ -33,7 +33,7 @@ test(
         "20261116_150000_billing.ts",
       ]) {
         const source = readFileSync(
-          new URL("../src/migrations/" + filename, import.meta.url),
+          new URL("../src/migrations" + filename, import.meta.url),
           "utf8",
         );
         await pool.query(source.match(/sql`([\s\S]*?)`/)[1]);
@@ -243,7 +243,7 @@ test(
       await t.test(
         "signed queue reserves one folio and never resends ambiguous upload",
         async () => {
-          const { engine } = await import("../src/billing/bridge.ts");
+          const { engine } = await import("../src/features/billing/bridge.ts");
           const { ModuleError } = await import("../src/modules/security.ts");
           const order2 = { ...order, id: "456" };
           const d = await issue(1, stores[0], order2, 39, config);
@@ -384,7 +384,7 @@ test(
       await t.test(
         "worker follows active Shopify, avoids historical backfill, and deduplicates refund events",
         async () => {
-          const { tick } = await import("../src/billing/worker.ts");
+          const { tick } = await import("../src/features/billing/worker.ts");
           const money = (n) => ({
               shopMoney: { amount: String(n), currencyCode: "CLP" },
             }),

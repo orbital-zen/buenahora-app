@@ -23,3 +23,13 @@ Sin modificación de migraciones históricas ni schema push. Se conservan identi
 ## Revisión y límites
 
 Consultar el informe de validación, matriz de retirada y mapa de archivos. Compilar y probar localmente no acredita certificación SII, cumplimiento clínico/legal ni accesibilidad completa. IA, Meta, Google, correo y pagos externos requieren configuración y validación adicional. No hubo despliegue ni publicación remota.
+
+## Integración y commits
+
+Integrado en el repositorio original con verificación por hash antes de escribir y respaldo de cada archivo reemplazado o retirado. No hubo conflictos con cambios posteriores de otra persona. Los cambios previos relacionados con la implementación se conservaron.
+
+- `9a57a4c` — `docs(architecture): document BuenaHora scope and refactor decisions`.
+- `b988fc4` — `refactor(workspace): consolidate BuenaHora for independent practitioners`.
+- Validación, fixtures, ejemplos de entorno y evidencia: commit separado `test(workspace): verify isolated booking and responsive flows`.
+
+No se hizo push, merge ni publicación remota. Los archivos de entorno de ejemplo contienen credenciales vacías; la configuración privada permanece fuera del repositorio.

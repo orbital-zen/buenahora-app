@@ -4,8 +4,8 @@ Entornos locales separados: cuenta de dueño con datos sintéticos y bases Postg
 
 | Comprobación | Resultado |
 |---|---|
-| Unitarias frontend | 40 aprobadas |
-| Unitarias backend, incluidos motor fiscal PHP y permisos | 52 aprobadas |
+| Unitarias frontend | 40 aprobadas, repetidas desde el repositorio original |
+| Unitarias backend, incluidos motor fiscal PHP y permisos | 52 aprobadas, repetidas desde el repositorio original |
 | Tipos Astro | 0 errores, 0 warnings, 10 hints de código sin uso |
 | Tipos backend y módulos compartidos | Aprobados |
 | Build Astro y build Next/Payload | Aprobados; Astro final sin avisos de imports CSS |
