@@ -1,5 +1,5 @@
 import {escape} from '@/components/ui/html';
-import {validComponent,currency,statusLabels,time,type UIComponent} from '@/lib/api/contracts';
+import {validComponent,currency,statusLabels,type UIComponent} from '@/lib/api/contracts';
 import {appointmentRows} from '@/features/appointments/components/rows';
 import {documentTable} from '@/features/billing/components/table';
 export function renderComponent(c: UIComponent,summary:any): string {
@@ -8,7 +8,9 @@ export function renderComponent(c: UIComponent,summary:any): string {
   const d = c.data;
   let content = "";
   if (c.type === "AppointmentList")
-    content = `<h3>Reservas ${escape(c.period || "")}</h3>${d.rows?.length ? appointmentRows(d.rows, d.timezone) : "<p>No hay reservas en este día.</p>"}${d.total > d.rows?.length ? '<p class="muted">Mostrando las primeras 100 reservas. Abre la agenda para consultar todas.</p>' : ""}`;
+    content = `<h3>Reservas ${escape(c.period || "")}</h3>${d.rows?.length ? `<div class="timeline assistant-booking-list">${appointmentRows(d.rows, d.timezone, !!d.showDate, true)}</div>` : "<p>No hay reservas en este día.</p>"}${d.total > d.rows?.length ? '<p class="muted">Mostrando las primeras 100 reservas. Abre la agenda para consultar todas.</p>' : ""}`;
+  else if (c.type === "BookingForm" && Array.isArray(d.services))
+    content = `<h3>Servicio para el ${escape(c.period)}</h3><div class="widget-actions">${d.services.map((s:any)=>`<button class="button" data-service-choice="${Number(s.id)}" data-day="${escape(c.period)}">${escape(s.name)}</button>`).join("")}</div><button class="text-button" data-action="availability-form">Elegir otra fecha</button>`;
   else if (c.type === "AppointmentCard")
     content = `<h3>${escape(d.customerName)}</h3><dl class="detail-grid">${Object.entries(
       {

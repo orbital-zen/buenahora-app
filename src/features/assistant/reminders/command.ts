@@ -12,7 +12,7 @@ export function parseReminderCommand(text:string,now=new Date()):ReminderDraft|n
   const relative=/\ben\s+(\d+)\s*(minutos?|min|horas?|h)\b/i.exec(title);
   if(relative){date.setTime(now.getTime()+Number(relative[1])*(/^h/i.test(relative[2])?3600000:60000));found=true;title=title.replace(relative[0],'').trim();}
   else {
-    const tomorrow=/\bmanana\b/.test(lower),today=/\bhoy\b/.test(lower);
+    const tomorrow=/\bmanana\b/.test(lower);
     const time=/\ba las?\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.?\s*m\.?|p\.?\s*m\.?)?/i.exec(title);
     if(time){let hour=Number(time[1]);const minute=Number(time[2]||0),period=plain(time[3]||'').replace(/[^apm]/g,'');if(minute>59||hour>23||(period&&(hour<1||hour>12)))issue='Revisa la hora del recordatorio.';
       else{if(period)hour=hour%12+(period.startsWith('p')?12:0);if(tomorrow)date.setDate(date.getDate()+1);date.setHours(hour,minute,0,0);found=true;}

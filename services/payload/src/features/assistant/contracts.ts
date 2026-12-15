@@ -18,8 +18,8 @@ export const widgetDefinitions = [
   },
   {
     id: "billing",
-    name: "Montos facturados",
-    description: "Documentos emitidos; no son pagos recibidos.",
+    name: "Facturación",
+    description: "Consulta boletas y facturas, sus estados e historial en el módulo de facturación.",
     category: "Administración",
     component: "BillingSummary",
     sizes: ["compact", "medium", "expanded"],
@@ -50,7 +50,7 @@ export const widgetDefinitions = [
   },
   {
     id: "attention",
-    name: "Requiere tu atención",
+    name: "Pendientes de confirmación",
     description: "Reservas y documentos que necesitan revisión.",
     category: "Operación",
     component: "PendingActions",
@@ -133,8 +133,12 @@ export const widgetDefinitions = [
 export type WidgetID = (typeof widgetDefinitions)[number]["id"];
 export type WidgetSize = "compact" | "medium" | "expanded";
 export type LayoutItem = { id: WidgetID; size: WidgetSize };
+export const attentionIllustrations = ["woman", "man", "none"] as const;
+export type AttentionIllustration = (typeof attentionIllustrations)[number];
 export type Preferences = {
   version: 1;
+  attentionIllustration?: AttentionIllustration;
+  orderUpdated?: true;
   tab: "today" | "assistant";
   layouts: Record<"desktop" | "tablet" | "mobile", LayoutItem[]>;
 };
@@ -157,8 +161,8 @@ export function defaultLayout(
 ): LayoutItem[] {
   // Operational frequency, not inferred analytics. Saved personal layouts are untouched.
   const order = role === "member" || role === "viewer"
-    ? ["upcoming", "appointments", "availability", "attention", "billing", "fichas", "insight"]
-    : ["upcoming", "appointments", "attention", "availability", "billing", "fichas", "insight"];
+    ? ["appointments", "upcoming", "availability", "attention", "billing", "fichas", "insight"]
+    : ["appointments", "upcoming", "attention", "availability", "billing", "fichas", "insight"];
   return order
     .filter((id) => ids.includes(id))
     .map((id) => ({
@@ -170,6 +174,8 @@ export function validPreferences(value: any): value is Preferences {
   return (
     !!value &&
     value.version === 1 &&
+    (value.orderUpdated === undefined || value.orderUpdated === true) &&
+    (value.attentionIllustration === undefined || attentionIllustrations.includes(value.attentionIllustration)) &&
     ["today", "assistant"].includes(value.tab) &&
     !!value.layouts &&
     Object.keys(value.layouts).length === 3 &&
