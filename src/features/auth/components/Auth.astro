@@ -22,7 +22,7 @@ const messages: Record<string, string> = {
   credentials:
     "El correo o la contraseña no son correctos. Intenta nuevamente.",
   unavailable:
-    "El servicio de acceso no está disponible. Revisa la configuración de Payload.",
+    "El servicio de acceso no está disponible. Inténtalo de nuevo en unos minutos.",
   registration:
     "No pudimos crear la cuenta. Revisa el código de registro y tus datos.",
   validation:
@@ -47,36 +47,21 @@ const messages: Record<string, string> = {
           <span class="brand-symbol">✳</span>BuenaHora<span class="brand-period">®</span>
         </>}
       </a><div class="auth-story-copy">
-        <div class="eyebrow">AGENDA Y GESTIÓN DE SERVICIOS</div><h1>
-          Tu agenda.<br />Cada atención,<br />en su lugar.
-        </h1><p>
-          Gestiona reservas, profesionales y servicios desde un mismo lugar.
-        </p><div class="auth-art" aria-hidden="true">
-          <div class="orbit-art">
-            <div class="orbita-orbit o1"></div><div class="orbita-orbit o2"></div><div
-              class="orbita-orbit o3"
-            >
-            </div><div class="orbit-center">✳</div><div
-              class="floating-tile tile-b"
-            >
-              ↗
-            </div><span class="art-spark spark-a">✧</span>
-          </div>
-        </div>
-      </div><span class="auth-story-footer"
-        >Agendamiento para profesionales y centros de atención.</span>
+        <h1>Más tiempo para<br />quienes atiendes.</h1>
+        <p>Tu agenda, tus servicios y tus reservas en un solo lugar.</p>
+      </div>
     </aside><main class="auth-form-side">
       <div class="auth-form-wrap">
         {invitation ? <slot /> : <>
         <div class="eyebrow">
-          {register ? "EMPIEZA ALGO GRANDE" : "ACCESO A TU CUENTA"}
+          {register ? "Registro" : "Acceso profesional"}
         </div><h2>
-          {register ? "Un nuevo comienzo." : `Vuelve a ${business}.`}
+          {register ? "Un nuevo comienzo." : "Hola de nuevo."}
         </h2><p>
           {
             register
               ? "Crea un espacio para tu negocio."
-              : "Ingresa a tu cuenta para continuar."
+              : `Ingresa a tu espacio en ${business}.`
           }
         </p><form action="/api/saas/auth" method="post">
           <input type="hidden" name="workspace" value={businessQuery ? workspace : ""} />
@@ -119,8 +104,9 @@ const messages: Record<string, string> = {
               autocomplete="email"
               placeholder="hola@tunegocio.cl"
             /></label
-          ><label
-            >Contraseña<input
+          ><div class="password-field">
+            <label for="auth-password">Contraseña</label>
+            <div class="password-control"><input id="auth-password"
               type="password"
               name="password"
               required
@@ -130,8 +116,10 @@ const messages: Record<string, string> = {
               placeholder={register
                 ? "Al menos 12 caracteres"
                 : "Tu contraseña"}
-            /></label
-          >{
+            /><button type="button" id="password-toggle" aria-controls="auth-password" hidden>Mostrar</button>
+            </div>
+            <small id="caps-warning" role="status" hidden>Bloq Mayús está activado.</small>
+          </div>{
             register && (
               <label>
                 Código de registro
@@ -159,8 +147,8 @@ const messages: Record<string, string> = {
             <>
               <>
                 <div class="auth-separator">¿Quieres conocer el espacio?</div>
-                <a class="demo-link" href="/app?demo=1">
-                  Explorar la demo <span style="margin-left:8px">↗</span>
+                <a class="button demo-link" href="/app?demo=1">
+                  Explorar la demo <span aria-hidden="true">↗</span>
                 </a>
               </>
             </>
@@ -177,6 +165,24 @@ const messages: Record<string, string> = {
         </div>
       </div>
     </main><script>
+      const password = document.querySelector<HTMLInputElement>("#auth-password");
+      const toggle = document.querySelector<HTMLButtonElement>("#password-toggle");
+      if (password && toggle) {
+        const warning = document.getElementById("caps-warning")!;
+        const reveal = (visible: boolean) => {
+          password.type = visible ? "text" : "password";
+          toggle.textContent = visible ? "Ocultar" : "Mostrar";
+          toggle.setAttribute("aria-label", toggle.textContent + " contraseña");
+        };
+        reveal(false);
+        toggle.hidden = false;
+        toggle.onclick = () => reveal(password.type === "password");
+        password.onkeyup = password.onkeydown = e => {
+          warning.hidden = !e.getModifierState("CapsLock");
+        };
+        password.onblur = () => { warning.hidden = true; };
+        window.addEventListener("pagehide", () => reveal(false));
+      }
       document.querySelector('form[action="/api/saas/auth"]')?.addEventListener("submit", () => {
         const b = document.querySelector<HTMLButtonElement>(
           'button[type="submit"]',

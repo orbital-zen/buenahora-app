@@ -1,0 +1,326 @@
+[data-practice="lila"] {
+  --tint: #cec4ff;
+  --sun: #ffd6aa;
+  --flower: #ff6026;
+  --deep: #523a86;
+}
+[data-practice="menta"] {
+  --tint: #a8e3cd;
+  --sun: #efefba;
+  --flower: #5142c4;
+  --deep: #245846;
+}
+[data-practice="rosa"] {
+  --tint: #ffb4cf;
+  --sun: #ffe8af;
+  --flower: #ef4b19;
+  --deep: #78294c;
+}
+[data-practice="cielo"] {
+  --tint: #a3cdff;
+  --sun: #c8efe5;
+  --flower: #244947;
+  --deep: #244956;
+}
+.practice-card {
+  overflow: hidden;
+  background: white;
+  color: #201e20;
+  border-radius: 28px;
+  overflow-wrap: anywhere;
+}
+.practice-cover {
+  display: block;
+  width: 100%;
+  background: linear-gradient(128deg, var(--tint), var(--sun));
+  max-height: 186px;
+}
+.practice-copy {
+  padding: 0 clamp(16px, 3vw, 26px) 24px;
+}
+.practice-id {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: -36px;
+  position: relative;
+}
+.practice-id > span {
+  background: #f6f5f2;
+  font-size: 14px;
+  padding: 5px 10px;
+  border-radius: 18px;
+}
+.practice-avatar {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tint);
+  border: 5px solid white;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  overflow: hidden;
+}
+.practice-avatar svg,
+#practice [data-choice] svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+#practice .practice-card h2,
+#public-practice .practice-card h2 {
+  margin: 14px 0 4px;
+  letter-spacing: -0.05em;
+  line-height: 1.12;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 550;
+}
+#practice .practice-card p,
+#public-practice p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #504d51;
+  white-space: pre-line;
+}
+.practice-detail {
+  font-size: 15px;
+  margin-top: 16px;
+  border-top: 1px solid #ebe9e6;
+  padding-top: 14px;
+}
+.practice-detail strong {
+  display: block;
+  color: var(--deep);
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+#practice {
+  margin: 0 0 32px;
+  scroll-margin-top: 16px;
+}
+#practice header h2 {
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 550;
+  letter-spacing: -0.055em;
+  margin: 0;
+  line-height: 1.1;
+}
+#practice p {
+  margin: 6px 0 0;
+  color: #615e61;
+  line-height: 1.5;
+}
+#practice-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px 24px;
+  margin-top: 22px;
+}
+#practice .practice-fields,
+#practice aside {
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 2.5vw, 28px);
+  background: #f7f6f4;
+  border-radius: 28px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+#practice aside {
+  background: color-mix(in srgb, var(--tint) 24%, #faf9f7);
+  grid-area: 1/2/3/3;
+  position: sticky;
+  top: 12px;
+}
+#practice aside h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.025em;
+  font-weight: 550;
+}
+#practice .practice-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+}
+#practice label,
+#practice legend {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 550;
+  color: #28252b;
+}
+#practice :is(input:not([type="checkbox"]), textarea) {
+  box-sizing: border-box;
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  background: white;
+  border: 1px solid #e0deda;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+  resize: vertical;
+}
+#practice textarea {
+  min-height: 76px;
+}
+#practice :is(button, input, textarea, a):focus-visible {
+  outline: 3px solid var(--deep);
+  outline-offset: 3px;
+}
+#practice fieldset {
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  display: flex;
+  gap: 7px;
+}
+#practice legend {
+  padding: 0;
+  margin-bottom: 10px;
+}
+.practice-choices {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#practice [data-choice] {
+  padding: 0;
+  background: var(--tint);
+  border-radius: 50%;
+  border: 0;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  color: #242027;
+  cursor: pointer;
+}
+#practice [data-choice="palette"] {
+  background: linear-gradient(135deg, var(--tint) 60%, var(--flower) 60%);
+}
+#practice [aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 4px #242027;
+}
+#practice [data-choice]:hover {
+  filter: brightness(0.91);
+}
+#practice footer {
+  display: grid;
+  gap: 8px;
+  padding: 0 6px;
+}
+#practice footer label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+#practice footer input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--deep);
+  flex: none;
+}
+#practice footer p,
+#practice footer a {
+  font-size: 14px;
+  margin: 0;
+}
+#practice footer a {
+  color: var(--deep);
+  text-underline-offset: 3px;
+}
+#practice footer div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 6px;
+}
+#practice footer [role="status"] {
+  min-height: 21px;
+  color: var(--deep);
+}
+body[data-practice] #public-business {
+  background: none;
+  min-height: 0;
+  padding: 0 0 20px;
+}
+body[data-practice] #public-business h1 {
+  font-size: 22px;
+  margin-bottom: 0;
+}
+body[data-practice] #public-business .eyebrow {
+  color: var(--deep);
+}
+#public-practice {
+  border: 1px solid var(--ws-line);
+  border-radius: 29px;
+}
+body[data-practice] #quick-days button[aria-pressed="true"],
+body[data-practice] #public-main .public-slots button[aria-pressed="true"] {
+  background: var(--deep);
+  color: white;
+}
+body[data-practice]
+  #public-main
+  .public-slots
+  button:not([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--tint) 34%, white);
+  color: var(--deep);
+}
+@media (max-width: 860px) {
+  #practice-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #practice aside {
+    grid-area: auto;
+    position: static;
+  }
+}
+@media (max-width: 640px) {
+  #practice .practice-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #practice [data-choice] {
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #practice [data-choice] {
+    transition:
+      box-shadow 450ms,
+      filter 450ms,
+      background-color 450ms;
+  }
+}
+body[data-practice] #public-business .primary {
+  margin-top: 14px;
+}
+body[data-practice] #public-main .public-slots button:not([aria-pressed=true]):hover {
+  background: var(--tint);
+}

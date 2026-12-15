@@ -414,36 +414,11 @@ summary:focus-visible {
 .hero-widget .text-button:hover {
   background: #333;
 }
-.status-breakdown {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-top: 28px;
-}
-.status-breakdown span {
-  font-size: 13px;
-  color: #bfbfbf;
-}
-.status-breakdown strong {
-  display: block;
-  color: #fff;
-  font-size: 20px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  margin-bottom: 4px;
-}
-.progress-track {
-  height: 4px;
-  border-radius: 4px;
-  background: #414141;
-  overflow: hidden;
-  margin-top: 28px;
-}
-.progress-track > span {
-  display: block;
-  height: 100%;
-  background: #b9e4c6;
-}
+
+
+
+
+
 .widget-empty {
   display: flex;
   flex-direction: column;
@@ -552,18 +527,9 @@ summary:focus-visible {
   gap: 24px;
   justify-content: space-between;
 }
-.insight-text {
-  max-width: 760px;
-}
-.insight-text h3 {
-  font-size: 22px;
-  letter-spacing: -0.5px;
-  margin-bottom: 8px;
-}
-.insight-text p {
-  font-size: 15px;
-  color: #737373;
-}
+
+
+
 .insight-content .button {
   flex-shrink: 0;
 }
@@ -588,29 +554,6 @@ summary:focus-visible {
 .spark-bars span:last-child {
   background: #15803d;
 }
-.widget-edit-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px dashed #d4d4d4;
-}
-.widget-edit-controls button {
-  min-width: 36px;
-  min-height: 36px;
-  border: 0;
-  border-radius: 8px;
-  background: #f5f5f5;
-  color: #171717;
-}
-.widget-edit-controls select {
-  min-height: 36px;
-  padding: 4px;
-  font-size: 13px;
-  max-width: 120px;
-}
 .editing .widget {
   outline: 1px dashed #bdbdbd;
   outline-offset: 3px;
@@ -623,40 +566,11 @@ summary:focus-visible {
   outline: 3px solid #15803d;
   outline-offset: 3px;
 }
-.editor-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  background: #f5f5f5;
-  border-radius: 16px;
-  padding: 20px;
-  margin-bottom: 28px;
-}
-.editor-toolbar p {
-  font-size: 14px;
-  color: #737373;
-  margin-top: 4px;
-}
 .inline-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-.widget-catalog {
-  margin-top: 24px;
-  padding: 24px;
-  border: 1px dashed #d4d4d4;
-  border-radius: 20px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.widget-catalog h3 {
-  width: 100%;
-  margin-bottom: 12px;
 }
 .workspace-footnote {
   display: flex;
@@ -704,8 +618,8 @@ dialog::backdrop {
 }
 .menu-categories {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 28px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 192px), 1fr));
+  gap: 24px;
 }
 .menu-categories h3 {
   font-size: 13px;
@@ -1040,9 +954,7 @@ dialog::backdrop {
   .appointment-row > .status-label {
     grid-column: 2;
   }
-  .status-breakdown {
-    grid-template-columns: repeat(2, 1fr);
-  }
+
   .widget-number {
     font-size: 32px;
   }
@@ -1079,10 +991,6 @@ dialog::backdrop {
   .widget[data-size="expanded"],
   .widget[data-widget="availability"] {
     grid-column: span 12;
-  }
-  .editor-toolbar {
-    align-items: flex-start;
-    flex-direction: column;
   }
   .workspace-tabs {
     margin-bottom: 48px;
@@ -1172,18 +1080,8 @@ dialog::backdrop {
     max-height: 90dvh;
   }
   .menu-categories {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 216px), 1fr));
     gap: 20px;
-  }
-  .menu-categories section:last-child {
-    grid-column: 1/-1;
-  }
-  .menu-categories section:last-child {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .menu-categories section:last-child h3 {
-    grid-column: 1/-1;
   }
   .side-dialog {
     margin: 0;
@@ -1236,15 +1134,7 @@ dialog::backdrop {
   .generative-card {
     padding: 16px;
   }
-  .editor-toolbar .inline-actions {
-    gap: 8px;
-  }
-  .editor-toolbar .button {
-    font-size: 13px;
-  }
-  .status-breakdown {
-    gap: 8px;
-  }
+
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1279,12 +1169,7 @@ dialog[open] {
 .composer-dock {
   bottom: var(--ws-keyboard-inset, 0px);
 }
-@media (max-width: 640px) {
-  .widget-edit-controls button {
-    min-width: 44px;
-    min-height: 44px;
-  }
-}
+
 
 /* Shell geometry is explicit so feature styles cannot inherit framework flex layouts. */
 body[data-native-workspace] { display:block; width:100%; min-width:0; font-family:var(--ws-font); }

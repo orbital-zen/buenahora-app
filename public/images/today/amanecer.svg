@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 220" fill="none">
+ <defs>
+  <g id="leaf" stroke="#23493e" stroke-width="3" stroke-linecap="round">
+   <path d="M0 0Q1-50 29-101"/>
+   <g stroke="none" fill="#386853">
+    <path d="M4-31Q-28-42-21-70Q1-64 4-31M11-57Q-9-79 4-92Q21-82 11-57M20-81Q17-109 42-118Q48-95 20-81"/>
+    <path d="M13-62Q30-86 50-74Q42-54 13-62M3-27Q16-58 42-45Q36-23 3-27"/>
+   </g>
+  </g>
+  <g id="flower">
+   <path d="M0 4Q-5 19 2 46" stroke="#284b3c" stroke-width="2"/>
+   <path fill="#fff9e8" d="M0-5C-8-23 9-23 5-5C20-16 23-1 7 1C24 9 10 20 3 6C6 24-11 19-4 5C-20 17-24-2-7-2C-22-14-5-20 0-5"/>
+   <circle r="5" fill="#f69b3d"/>
+  </g>
+ </defs>
+ <g stroke="#ed9851" stroke-linecap="round" stroke-width="4">
+  <path d="M233 32l-5-17m34 12 2-16m28 23 8-15m18 33 14-12m3 37 16-4M206 44l-12-13m-6 37-17-6m9 34-18 1"/>
+ </g>
+ <circle cx="258" cy="113" r="71" fill="#ffae59"/>
+ <g stroke="#593b33" stroke-width="3.8" stroke-linecap="round">
+  <path d="M224 99q6-10 13 0m33 0q6-10 13 0m-39 11q9 12 18 0"/>
+ </g>
+ <g fill="#f58359"><ellipse cx="220" cy="110" rx="10" ry="5"/><ellipse cx="286" cy="110" rx="10" ry="5"/></g>
+ <path d="M57 141q58-54 164-11t177 32v58H20z" fill="#efaa8b"/>
+ <path d="M130 220Q332 78 520 88v132" fill="#b9ade3"/>
+ <path d="M95 220q115-47 236-79t189-24v103" fill="#9bbfaa"/>
+ <path d="M0 220q107-125 318-40l120 40" fill="#709980"/>
+ <path d="M212 220c27-44 143-39 115-62s34-34 80-38c-43 8-88 22-56 34s43 31-41 66" fill="#fff2cf"/>
+ <path d="M342 220q119-90 178-64v64" fill="#396653"/>
+ <use href="#leaf" transform="translate(470 202) scale(1.45)"/>
+ <use href="#leaf" transform="translate(473 204) rotate(-40) scale(.95)"/>
+ <use href="#leaf" transform="translate(119 224) rotate(-26) scale(.8)"/>
+ <use href="#flower" transform="translate(76 193) rotate(-19) scale(.78)"/>
+ <use href="#flower" transform="translate(161 177) rotate(20) scale(.9)"/>
+ <use href="#flower" transform="translate(424 180) rotate(-15)"/>
+ <use href="#flower" transform="translate(486 201) scale(.7)"/>
+ <path d="M92 68q10-5 20 5 6-14 20-11m-14-23q7-4 14 4 4-10 14-8m231 14q9-5 18 6 6-14 17-12" stroke="#524050" stroke-width="3" stroke-linecap="round"/>
+</svg>
