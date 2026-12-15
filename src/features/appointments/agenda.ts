@@ -60,12 +60,11 @@ export function createAgendaController(options: {
     el("agenda-previous-day").setAttribute("aria-label", view === "week" ? "Semana anterior" : "Día anterior");
     el("agenda-next-day").setAttribute("aria-label", view === "week" ? "Semana siguiente" : "Día siguiente");
     el("pane-agenda").dataset.view = view;
-    el("agenda-date-title").textContent = view === "week"
-      ? `${date(agendaWeek(day)[0], { day: "numeric", month: "short" })} – ${date(agendaWeek(day)[6], { day: "numeric", month: "short" })}`
-      : date(day, {
-      day: "numeric",
-      month: "long",
-    });
+    const dateTitle = el<HTMLTimeElement>("agenda-date-title");
+    dateTitle.dateTime = day;
+    dateTitle.textContent = view === "week"
+      ? `${date(agendaWeek(day)[0], { day: "numeric", month: "short" })} – ${date(agendaWeek(day)[6], { day: "numeric", month: "short" })}`.replaceAll(".", "")
+      : date(day, { day: "numeric", month: "short", year: "2-digit" }).replaceAll(".", "").replaceAll("-", " ");
     el("agenda-week").innerHTML = agendaWeek(day)
       .map(
         (d) =>
@@ -87,8 +86,11 @@ export function createAgendaController(options: {
       next = nextAppointment(rows);
     const canShow =
       options.authenticated && options.canRead && loaded && !loading && !error;
+    const filtered = status !== "all" || !!search.trim();
+    el("agenda-clear").hidden = !filtered && !professionalId;
+    el<HTMLButtonElement>("agenda-refresh").disabled = loading;
     el("agenda-list-summary").textContent = canShow
-      ? `${total} ${total === 1 ? "reserva registrada" : "reservas registradas"} · ${view === "week" ? "Semana seleccionada" : date(day, { weekday: "long", day: "numeric" })}`
+      ? `${filtered ? visible.length + " de " : ""}${total} ${total === 1 ? "reserva registrada" : "reservas registradas"} · ${view === "week" ? "Semana seleccionada" : date(day, { weekday: "long", day: "numeric" })}`
       : view === "week" ? "Reservas de la semana seleccionada." : "Reservas de la fecha seleccionada.";
     if (loading) {
       el("agenda-next").innerHTML =
@@ -98,8 +100,8 @@ export function createAgendaController(options: {
     } else {
       el("agenda-next").innerHTML =
         next && canShow
-          ? `<div class="next-eyebrow"><span class="round-glyph">${clock}</span>${Date.parse(next.startAt) <= Date.now() ? "HORARIO ACTUAL" : "PRÓXIMA ATENCIÓN"}</div><div class="next-row"><div><h2 id="agenda-next-title">${escape(next.customerName)}</h2><p class="next-detail">${escape(next.serviceName || "Servicio")} · ${appointmentDuration(next)} min${document.body.dataset.practiceMode !== "solo" && next.professionalName ? " · " + escape(next.professionalName) : ""}</p></div><div class="next-time">${time(next.startAt, options.timezone())}<small>${escape(statusLabels[next.status] || next.status)}</small></div></div><div class="widget-actions"><button class="button next-action" data-booking="${next.id}">Ver reserva</button></div>`
-          : `<div class="next-eyebrow"><span class="round-glyph">${clock}</span>PRÓXIMA ATENCIÓN</div><h2 id="agenda-next-title">${canShow ? "Sin próximas atenciones" : "Próxima atención"}</h2><p class="empty-next-copy">${canShow ? "No hay próximas atenciones activas en esta fecha. Puedes revisar otros días o consultar disponibilidad." : "Inicia sesión para ver el cliente, servicio y horario de la próxima reserva."}</p>`;
+          ? `<div class="next-eyebrow"><span class="round-glyph">${clock}</span>${Date.parse(next.startAt) <= Date.now() ? "Horario actual" : "Próxima atención"}</div><div class="next-row"><div><h2 id="agenda-next-title">${escape(next.customerName)}</h2><p class="next-detail">${escape(next.serviceName || "Servicio")} · ${appointmentDuration(next)} min${document.body.dataset.practiceMode !== "solo" && next.professionalName ? " · " + escape(next.professionalName) : ""}</p></div><div class="next-time">${time(next.startAt, options.timezone())}<small>${escape(statusLabels[next.status] || next.status)}</small></div></div><div class="widget-actions"><button class="button next-action" data-booking="${next.id}">Ver reserva</button></div>`
+          : `<div class="next-eyebrow"><span class="round-glyph">${clock}</span>Próxima atención</div><h2 id="agenda-next-title">${canShow ? "Sin próximas atenciones" : "Próxima atención"}</h2><p class="empty-next-copy">${canShow ? "No hay próximas atenciones activas en esta fecha. Puedes revisar otros días o consultar disponibilidad." : "Inicia sesión para ver el cliente, servicio y horario de la próxima reserva."}</p>`;
       const message = !options.authenticated
         ? [
             "Reservas no disponibles",
@@ -130,13 +132,9 @@ export function createAgendaController(options: {
         : visible
             .map(
               (r) =>
-                `<article class="agenda-person"><div class="agenda-person-time">${time(r.startAt, options.timezone())}<small>${appointmentDuration(r)} min</small></div><span class="person-avatar" aria-hidden="true">${escape(
-                  r.customerName
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((w) => w[0])
-                    .join(""),
-                )}</span><div><p class="agenda-person-name">${escape(r.customerName)}</p><p class="agenda-person-meta">${escape(r.serviceName || "Servicio")}${document.body.dataset.practiceMode !== "solo" && r.professionalName ? " · " + escape(r.professionalName) : ""}</p><span class="status-label ${r.status === "confirmed" || r.status === "completed" ? "positive" : ""}">${escape(statusLabels[r.status] || r.status)}</span></div><button data-booking="${r.id}" aria-label="Ver reserva de ${escape(r.customerName)} a las ${time(r.startAt, options.timezone())}">···</button></article>`,
+                `<article class="agenda-person"><div class="agenda-person-time">${time(r.startAt, options.timezone())}<small>${appointmentDuration(r)} min</small></div><button type="button" class="agenda-person-content" data-booking="${r.id}" aria-label="Ver reserva de ${escape(r.customerName)} a las ${time(r.startAt, options.timezone())}"><span class="person-avatar" aria-hidden="true">${escape(
+                  r.customerName.split(/\s+/).slice(0, 2).map((w) => w[0]).join(""),
+                )}</span><span class="agenda-person-copy"><span class="agenda-person-name">${escape(r.customerName)}</span><span class="agenda-person-meta">${escape(r.serviceName || "Servicio")}${document.body.dataset.practiceMode !== "solo" && r.professionalName ? " · " + escape(r.professionalName) : ""}</span></span><span class="status-label" data-status="${escape(r.status)}">${escape(statusLabels[r.status] || r.status)}</span></button></article>`,
             )
             .join("");
 
@@ -243,6 +241,18 @@ export function createAgendaController(options: {
         : b.dataset.agendaFilter!;
       render();
     }
+  });
+  el("agenda-clear").addEventListener("click", () => {
+    const reload = !!professionalId;
+    status = "all";
+    search = "";
+    professionalId = "";
+    el<HTMLSelectElement>("agenda-professional").value = "";
+    const field = el<HTMLInputElement>("agenda-search");
+    field.value = "";
+    if (reload) void refresh();
+    else render();
+    field.focus();
   });
   el("agenda-search").addEventListener("input", (e) => {
     search = (e.target as HTMLInputElement).value;

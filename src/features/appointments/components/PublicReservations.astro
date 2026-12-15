@@ -2,7 +2,7 @@
 const {active=false,platformAdmin=false}=Astro.props;
 ---
 <section id="pane-public-settings" hidden={!active} aria-labelledby="public-settings-title">
- <header class="today-heading"><div><h1 id="public-settings-title">Tu página de reservas</h1><p class="subtitle">Comparte un enlace para que tus pacientes elijan una hora.</p></div></header>
+ <header class="today-heading"><div><h1 id="public-settings-title">Tu página de reservas</h1><p class="subtitle">Comparte un enlace para que tus pacientes elijan una hora.</p><a class="text-button" href="/app/perfil#practice">Editar presentación profesional ↗</a></div></header>
  <p id="public-settings-message" role="status"></p><p id="public-settings-error" class="error-message" role="alert"></p>
  <div class="booking-page-layout">
   <section class="booking-page-main"><form id="public-profile-form" class="booking-form">

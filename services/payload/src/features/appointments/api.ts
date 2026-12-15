@@ -1,5 +1,6 @@
 import { expirePaymentHolds } from "./holds.ts";
 import { prepareCatalogImage } from "./images.ts";
+import { shiftDay } from "../assistant/contracts.ts";
 import { schedulingDashboard } from "./dashboard.ts";
 import { createHash } from "node:crypto";
 import type { Endpoint, PayloadRequest } from "payload";
@@ -153,14 +154,29 @@ export async function reservationsGET(req: PayloadRequest, delegation?: symbol) 
       if (service) {
         const professional = entries.find(p => p.kind === "professional" && p.active && service.value.professionalIds.includes(p.id) && ownProfessional(req, entries, p.id));
         const location = entries.find(p => p.kind === "location" && p.active && service.value.locationIds.includes(p.id));
-        const day = dashboard.to;
-        const previewUrl = new URL(req.url!);
-        previewUrl.search = new URLSearchParams({action:"availability",day,service:String(service.id),
-          ...(professional ? {professional:String(professional.id)} : {}), ...(location ? {location:String(location.id)} : {})}).toString();
-        const previewReq = { ...req, url:previewUrl.toString(), headers:req.headers, user:req.user, payload:req.payload } as PayloadRequest;
-        const response = await reservationsGET(previewReq, delegation);
-        if (response.ok) availabilityPreview = {...await response.json(), day,serviceId:service.id,serviceName:service.name,
-          professionalId:professional?.id,professionalName:professional?.name,locationId:location?.id,locationName:location?.name};
+        // Preview today, then the next configured workday using the normal availability rules.
+        const days = [dashboard.to];
+        for (let offset = 1; offset <= Math.min(settings.horizonDays, 7); offset++) {
+          const next = shiftDay(dashboard.to, offset);
+          const weekday = new Date(next + "T12:00:00Z").getUTCDay();
+          if (settings.schedule.some(period => period.weekday === weekday)) {
+            days.push(next);
+            break;
+          }
+        }
+        for (const day of days) {
+          const previewUrl = new URL(req.url!);
+          previewUrl.search = new URLSearchParams({action:"availability",day,service:String(service.id),
+            ...(professional ? {professional:String(professional.id)} : {}), ...(location ? {location:String(location.id)} : {})}).toString();
+          const previewReq = { ...req, url:previewUrl.toString(), headers:req.headers, user:req.user, payload:req.payload } as PayloadRequest;
+          const response = await reservationsGET(previewReq, delegation);
+          if (!response.ok) continue;
+          const availability = await response.json();
+          if (!availabilityPreview || availability.slots.length)
+            availabilityPreview = {...availability, day,serviceId:service.id,serviceName:service.name,
+              professionalId:professional?.id,professionalName:professional?.name,locationId:location?.id,locationName:location?.name};
+          if (availability.slots.length) break;
+        }
       }
       return json({ ...dashboard, availabilityPreview,
         timezone: settings.timezone, currency: settings.currency });
@@ -171,6 +187,27 @@ export async function reservationsGET(req: PayloadRequest, delegation?: symbol) 
     if (!isAdmin(req.user)) {
       values.push(req.user!.id);
       scope += " AND (created_by=$2::integer OR professional_id IN (SELECT id FROM reservation_catalog WHERE workspace_id=$1 AND kind='professional' AND value->>'userId'=$2::text))";
+    }
+    const action = url.searchParams.get("action");
+    if (action === "upcoming" || action === "today-bookings") {
+      let period = "start_at >= now() AND status IN ('confirmed','pending')";
+      if (action === "today-bookings") {
+        const day = url.searchParams.get("day");
+        if (!validDay(day)) throw new ModuleError("Fecha no válida.");
+        values.push(settings.timezone, day);
+        period = `(start_at AT TIME ZONE $${values.length - 1})::date = $${values.length}::date`;
+      }
+      values.push(numericID(url.searchParams.get("after")));
+      const { rows } = await reservationPool.query(
+        `WITH scoped AS (
+          SELECT id, start_at, customer_name, details, status FROM reservation_bookings WHERE ${scope}
+        )
+        SELECT id, start_at AS "startAt", customer_name AS "customerName", status,
+          details->>'serviceName' AS "serviceName", details->>'professionalName' AS "professionalName"
+        FROM scoped WHERE ${period}
+          AND (start_at,id) > (SELECT start_at,id FROM scoped WHERE id=$${values.length})
+        ORDER BY start_at,id LIMIT 25`, values);
+      return json({ [action === "upcoming" ? "upcoming" : "today"]: rows.slice(0, 24), hasMore: rows.length > 24 });
     }
     const search = (url.searchParams.get("search") || "").trim().slice(0, 160);
     if (search) {
