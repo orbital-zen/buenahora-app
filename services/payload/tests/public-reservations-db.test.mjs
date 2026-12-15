@@ -4,7 +4,7 @@ const connection=process.env.NATIVE_TEST_DATABASE_URL;
 test('public bookings: real availability, confirmation, private links, waiting, consent, tenant isolation and signed Meta delivery',{skip:!connection},async()=>{
  const url=new URL(connection);assert.ok(['127.0.0.1','localhost'].includes(url.hostname));assert.ok(url.pathname.endsWith('_test'));
  process.env.DATABASE_URL=connection;process.env.INTEGRATIONS_SECRET='test-only-public-reservations-seal-key-32';process.env.META_APP_SECRET='test-only-meta-app-secret';process.env.META_WEBHOOK_VERIFY_TOKEN='test-only-webhook-verify';process.env.SAAS_PUBLIC_URL='http://127.0.0.1:4362';
- const {reservationPool:db}=await import('../src/features/appointments/store.ts');const {publicBookingGET,publicBookingPOST,publicSettingsPOST}=await import('../src/features/appointments/public.ts');const {saveWhatsapp,dispatchWhatsApp,metaWebhookPOST,metaWebhookGET,verifyMetaSignature}=await import('../src/features/appointments/whatsapp.ts');const {defaultSettings,validateEntry}=await import('../src/features/appointments/domain.ts');
+ const {reservationPool:db}=await import('../src/features/appointments/store.ts');const {publicBookingGET,publicBookingPOST,publicSettingsPOST,practiceProfile}=await import('../src/features/appointments/public.ts');const {saveWhatsapp,dispatchWhatsApp,metaWebhookPOST,metaWebhookGET,verifyMetaSignature}=await import('../src/features/appointments/whatsapp.ts');const {defaultSettings,validateEntry}=await import('../src/features/appointments/domain.ts');
  try{
  const suffix=randomUUID().replaceAll('-','');const workspace=(await db.query("INSERT INTO workspaces(name) VALUES('TEST public reservations') RETURNING id")).rows[0].id;
  const foreign=(await db.query("INSERT INTO workspaces(name) VALUES('TEST other public business') RETURNING id")).rows[0].id;
@@ -21,6 +21,19 @@ test('public bookings: real availability, confirmation, private links, waiting, 
  const profile={action:'profile',slug,name:'TEST public business',description:'Test only',address:'',privacyText:'TEST privacy notice',cancellationHours:2,enabled:true,serviceIds:[service]};
  assert.equal((await publicSettingsPOST(req(null,profile))).status,403);
  assert.equal((await publicSettingsPOST(req(actor,profile))).status,200);
+ const intro={name:'Alex <TEST>',palette:'rosa',portrait:'onda',bio:'',pronouns:'elle',approach:'Sistémico',specialties:'Duelo'};
+ const update=(revision,published,presentation=intro)=>practiceProfile({...req(actor,{revision,published,presentation}),method:'POST'});
+ const visible=async()=> (await (await publicBookingGET(req(null,null,'?slug='+slug))).json()).presentation;
+ assert.equal(await visible(),null);
+ assert.equal((await update(0,false,{...intro,palette:'invalid'})).status,400);
+ assert.equal((await update(0,false)).status,200);
+ assert.equal(await visible(),null);
+ assert.equal((await (await practiceProfile(req(outsider))).json()).presentation,null);
+ assert.equal((await update(0,true)).status,409);
+ assert.equal((await update(1,true,{...intro,privateNote:'omit'})).status,200);
+ assert.deepEqual(await visible(),intro);
+ assert.equal((await update(2,false)).status,200);
+ assert.equal(await visible(),null);
  const get=await publicBookingGET(req(null,null,'?slug='+slug));assert.equal(get.status,200);const metadata=await get.json();assert.equal(metadata.services.length,1);assert.ok(!JSON.stringify(metadata).includes('@example.test'));
  const call=async body=>{const res=await publicBookingPOST(req(null,{slug,...body}));return {status:res.status,data:await res.json()};};
  assert.equal((await call({action:'availability',serviceId:2147483647,day:'2026-12-09'})).status,404);

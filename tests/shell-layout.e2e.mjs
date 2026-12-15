@@ -1,0 +1,302 @@
+/** Layout-only fixture. Uses a separate local Astro build, never a live account or database. */
+import {createServer} from 'node:http';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {checkShell} from './shell-layout.mjs';
+
+test('authenticated workspace navigation and scrolling through today’s reservations',async()=>{
+  const host='127.0.0.1';
+  const user = {id:1,role:'owner',name:'Alex Reyes',workspace:1};
+  const reservations = Array.from({length:41}, (_, index) => ({
+    id: index + 1, customerName: ['Camila Rojas','Matías Soto','Francisca Díaz','Javiera Torres','Nicolás Pérez'][index] || 'Paciente de prueba ' + (index + 1),
+    startAt: new Date(Date.parse('2026-12-12T13:00:00Z') + index*3600000).toISOString(), serviceName: 'Sesión individual', status: index === 0 ? 'completed' : index >= 37 ? 'pending' : 'confirmed',
+  }));
+  const legacyOrder = [{id:'upcoming',size:'expanded'}, {id:'appointments',size:'compact'}, {id:'attention',size:'medium'}, {id:'availability',size:'medium'}];
+  let practice={revision:0,presentation:null,published:false,slug:"fixture"};
+  const fixture=createServer((req,res)=>{
+    const url = new URL(req.url, 'http://localhost');
+    const action = url.searchParams.get('action');
+    const dataSummary = {
+      available: ['appointments','upcoming','attention','availability','fichas','insight'],
+      today: '2026-12-12', timezone: 'America/Santiago', currency: 'CLP',
+      sources: {reservations:'ready',billing:'unavailable'},
+      schedule: {today: reservations.slice(0,40), todayTotal: 41, upcoming: reservations.slice(1,5), upcomingTotal: 4,
+        pendingToday: reservations.slice(37), daily: [{day:'2026-12-12',count:41,completed:1,pending:4}],
+        availabilityPreview:{day:'2026-12-12',serviceId:7,serviceName:'Sesión individual',professionalId:9,locationId:11,
+          slots:Array.from({length:6},(_,i)=>({start:`2026-12-12T${String(14+i).padStart(2,'0')}:00:00Z`,time:`${11+i}:00`}))}},
+    };
+    if (url.pathname === '/api/practice-profile' && req.method === 'POST') {
+      let text='';
+      req.on('data',chunk=>text+=chunk);
+      req.on('end',()=>{
+        practice={...practice,...JSON.parse(text),revision:practice.revision+1};
+        res.end(JSON.stringify({revision:practice.revision}));
+      });
+      return;
+    }
+    const data={
+      '/api/practice-profile':practice,
+      '/api/users/me':{user},
+      '/api/users/login':{user,token:'layout-fixture'},
+      '/api/orbita-module-access':{modules:['reservations']},
+    };
+    res.setHeader('Content-Type','application/json');
+    if (url.pathname === '/api/native-workspace' && action === 'preferences') {
+      return res.end(JSON.stringify({revision:1,value:{version:1,tab:'today',
+        layouts:{desktop:legacyOrder,tablet:legacyOrder,mobile:legacyOrder}}}));
+    }
+    if (url.pathname === '/api/native-workspace' && action === 'summary') {
+      return res.end(JSON.stringify(dataSummary));
+    }
+    if (url.pathname === '/api/orbita-reservations' && url.searchParams.has('day') && action !== 'today-bookings') {
+      const day=url.searchParams.get('day');
+      const rows=reservations.filter(r=>new Date(r.startAt).toLocaleDateString('sv-SE',{timeZone:'America/Santiago'})===day);
+      return res.end(JSON.stringify({bookings:rows.map(r=>({id:r.id,start_at:r.startAt,customer_name:r.customerName,status:r.status,details:{serviceName:r.serviceName}})),total:rows.length}));
+    }
+    if (url.pathname === '/api/orbita-reservations' && action === 'today-bookings') {
+      const authorized = req.headers.authorization === 'JWT layout-fixture';
+      const validCursor = url.searchParams.get('after') === '40' && url.searchParams.get('day') === '2026-12-12';
+      res.statusCode = authorized && validCursor ? 200 : 400;
+      return res.end(JSON.stringify({today: reservations.slice(40),hasMore:false}));
+    }
+    res.end(JSON.stringify(data[req.url]??{docs:[]}));
+  });
+  fixture.listen(0,host);
+  await once(fixture,'listening');
+  const server=spawn(process.execPath,['dist/server/entry.mjs'],{env:{HOST:host,PORT:'4387',ORBITA_PUBLIC_ORIGIN:'http://127.0.0.1:4387',PAYLOAD_URL:'http://'+host+':'+fixture.address().port},stdio:'inherit'});
+  let browser;
+  try {
+    const base='http://'+host+':4387';
+    browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-gpu']});
+    const page=await browser.newPage({locale:'es-CL'});
+    for(let i=0;i<60;i++){
+      assert.equal(server.exitCode,null);
+      if(await fetch(base+'/acceso').catch(()=>null))break;
+      await new Promise(r=>setTimeout(r,100));
+    }
+    await page.clock.setFixedTime(new Date('2026-12-12T13:30:00Z'));
+    await page.goto(base + '/acceso');
+    await page.getByLabel('Correo electrónico').fill('agenda@example.test');
+    await page.getByLabel('Contraseña', {exact:true}).fill('local-layout-fixture');
+    await page.getByRole('button', {name:'Mostrar contraseña'}).click();
+    assert.equal(await page.locator('#auth-password').getAttribute('type'), 'text');
+    await page.getByRole('button', {name:'Ocultar contraseña'}).click();
+    assert.equal(await page.locator('#auth-password').getAttribute('type'), 'password');
+    await Promise.all([
+      page.waitForURL(base + '/app', {timeout:6000}),
+      page.getByRole('button', {name:'Entrar a mi espacio'}).click(),
+    ]);
+    assert.equal(page.url(), base + '/app');
+    assert.equal(await page.locator('body').getAttribute('data-authenticated'), 'true');
+    const today = page.getByRole('region', {name:'Lista de reservas de hoy'});
+    await today.waitFor();
+    const availabilityRequests=[];
+    let failAvailability=true;
+    await page.route('**/api/workspace/native',async route=>{
+      const request=route.request();
+      const body=request.method()==='POST'?request.postDataJSON():null;
+      if(body?.action!=='tool'||body.name!=='getAvailability')return route.continue();
+      availabilityRequests.push(body.input);
+      if(failAvailability){failAvailability=false;await new Promise(resolve=>setTimeout(resolve,250));return route.fulfill({status:503,json:{error:'Fallo de prueba'}});}
+      const day=body.input.day;
+      return route.fulfill({json:{type:'AvailabilityPicker',period:day,data:{day,serviceId:7,
+        slots:day==='2026-12-14'?[]:Array.from({length:5},(_,i)=>({start:`${day}T${String(14+i).padStart(2,'0')}:00:00Z`,time:`${11+i}:00`}))}}});
+    });
+    assert.equal(await page.locator('#availability-times .slot:visible').count(),6);
+    const previousAvailability=page.getByRole('button',{name:'Día anterior de disponibilidad',exact:true});
+    const nextAvailability=page.getByRole('button',{name:'Día siguiente de disponibilidad',exact:true});
+    assert.ok(await previousAvailability.isDisabled());
+    const stableAvailability=await page.locator('#availability-times').elementHandle();
+    await nextAvailability.click();
+    assert.equal(await page.locator('#availability-times .slot:visible').count(),6);
+    assert.ok(await stableAvailability.evaluate(el=>el.isConnected&&el.getAttribute('aria-busy')==='true'));
+    await page.getByText('No pudimos consultar este día.',{exact:true}).waitFor();
+    await page.locator('#availability-times').getByRole('button',{name:'Reintentar'}).click();
+    await page.locator('#availability-times[aria-busy="false"] .slot').first().waitFor();
+    assert.equal(await page.locator('#availability-times .slot:visible').count(),5);
+    assert.ok((await page.locator('#availability-times .slot').first().getAttribute('data-slot')).startsWith('2026-12-13'));
+    await nextAvailability.click();
+    await page.getByText('No hay horarios disponibles para el 14 de diciembre.',{exact:true}).waitFor();
+    assert.equal(await page.locator('#availability-times .slot').count(),0);
+    await previousAvailability.click();
+    await page.locator('#availability-times[aria-busy="false"] .slot').first().waitFor();
+    assert.ok(availabilityRequests.every(input=>input.serviceId===7&&input.professionalId===9&&input.locationId===11));
+    await page.unroute('**/api/workspace/native');
+    await page.locator('.schedule-tabs').getByRole('tab',{name:'Próximas',exact:true}).click();
+    await page.waitForSelector('.day-agenda[aria-busy="false"]');
+    const initialDay=await page.locator('.day-strip [aria-pressed="true"]').getAttribute('data-agenda-day');
+    assert.equal(initialDay,'2026-12-13');
+    assert.equal(await page.locator('.day-strip [data-agenda-day]').first().getAttribute('data-agenda-day'),'2026-12-13');
+    assert.equal(await page.getByRole('button',{name:'Día anterior',exact:true}).isDisabled(),true);
+
+    assert.ok(await page.locator('.day-appointments .day-time').count()>0);
+    const hours=page.locator('.upcoming-list');
+    await hours.hover();
+    await page.mouse.wheel(0,300);
+    await page.waitForFunction(()=>document.querySelector('.upcoming-list').scrollTop>0);
+    assert.equal(await page.locator('.day-strip [aria-pressed="true"]').getAttribute('data-agenda-day'),initialDay);
+
+    await page.getByRole('button',{name:'Día siguiente',exact:true}).click();
+    await page.waitForSelector('.day-agenda[aria-busy="false"]');
+    assert.equal(await page.locator('.day-strip [aria-pressed="true"]').getAttribute('data-agenda-day'), new Date(Date.parse(initialDay+'T12:00:00Z')+86400000).toISOString().slice(0,10));
+    assert.notEqual(await page.locator('.day-strip [aria-pressed="true"]').getAttribute('data-agenda-day'),initialDay);
+    await page.getByRole('button',{name:'Día anterior',exact:true}).click();
+    await page.waitForSelector('.day-agenda[aria-busy="false"]');
+    assert.equal(await page.locator('.day-strip [aria-pressed="true"]').getAttribute('data-agenda-day'),initialDay);
+    assert.ok(await page.locator('.day-appointments .day-time').count()>0);
+    await page.locator('.schedule-tabs').getByRole('tab',{name:'Hoy',exact:true}).click();
+    assert.equal(await page.locator('#bento-grid [data-widget]').first().getAttribute('data-widget'), 'appointments');
+    assert.equal(await page.locator('.today-progress figcaption').textContent(), '1 de 41 completadas');
+    await page.locator('#pane-today .today-progress').waitFor();
+    assert.equal(await page.locator('.hero-widget').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(254, 241, 184)');
+    if (process.env.UX_CAPTURE) {
+      for(const width of [1280,390,320]) {
+        await page.setViewportSize({width,height:width===1280?980:900});
+        await today.waitFor();
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+        assert.equal(await page.locator('.workspace-header').count(),1);
+        await page.screenshot({path:'/tmp/home-'+width+'.png',fullPage:true,animations:'disabled'});
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      }
+      await page.setViewportSize({width:1280,height:920});
+    }
+    const attention = page.getByRole('region',{name:'Reservas pendientes de hoy'});
+    await attention.getByText('Paciente de prueba 38').waitFor();
+    await page.setViewportSize({width:1054,height:919});
+    assert.equal(await attention.locator('.appointment-card:visible').count(), 3);
+    const sharedStyles=await page.locator('#bento-grid').evaluate(grid=>{
+      const pending=grid.querySelector('.attention-people:not([hidden]) .appointment-card');
+      const today=grid.querySelector('.today-people .day-appointment-content');
+      const padding=el=>['paddingTop','paddingRight','paddingBottom','paddingLeft'].map(key=>getComputedStyle(el)[key]);
+      const pills=[...grid.querySelectorAll('.today-people .status-label, .upcoming-list .status-label, .attention-people:not([hidden]) .status-label')];
+      return {pending:padding(pending),today:padding(today),widths:pills.filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect().width)};
+    });
+    assert.deepEqual([sharedStyles.pending[1],sharedStyles.pending[3]],[sharedStyles.today[1],sharedStyles.today[3]]);
+    assert.ok(parseFloat(sharedStyles.today[0])<parseFloat(sharedStyles.pending[0]));
+    assert.ok(sharedStyles.widths.length>3);
+    assert.ok(sharedStyles.widths.every(width=>width===104));
+
+    assert.ok(await attention.locator('.appointment-card:visible').evaluateAll(cards =>
+      cards.every(card => card.getBoundingClientRect().right <= card.closest('.widget').getBoundingClientRect().right)));
+    await page.getByRole('button',{name:'Pendientes siguientes'}).click();
+    await attention.getByText('Paciente de prueba 41').waitFor({state:'visible'});
+    assert.equal(await attention.locator('.appointment-card:visible').count(), 1);
+    await page.getByRole('button',{name:'Pendientes anteriores'}).click();
+    assert.equal(await attention.locator('.appointment-card:visible').count(), 3);
+    assert.equal(await page.locator('.hero-widget .upcoming-nav span').count(), 0);
+    assert.equal(await page.locator('.hero-widget .widget-actions .upcoming-nav').count(), 1);
+    await page.getByRole('button',{name:'Reservas siguientes de hoy'}).click();
+    await page.waitForFunction(()=>document.querySelector('[data-booking-list="today"]')?.scrollTop > 0, null, {timeout:4000});
+    await today.press('End');
+    await today.getByText('Paciente de prueba 41', {exact:true}).waitFor();
+    assert.equal(await today.locator('.appointment-card').count(), 41);
+    await today.press('End');
+    await today.locator('.appointment-card').last().scrollIntoViewIfNeeded();
+    assert.ok(await today.evaluate(el => el.scrollTop > 0));
+    page.setDefaultTimeout(6000);
+    const errors=[];
+    page.on('pageerror',err=>errors.push(err.message));
+    await page.route('**/api/workspace/native',async route=>{
+      const request=route.request();
+      const body=request.method()==='POST'?request.postDataJSON():null;
+      if(body?.action==='tool'&&body.name==='getProfessionals')return route.fulfill({json:{data:[]}});
+      if(body?.action==='tool'&&body.name==='getAppointments'){
+        const rows=reservations.filter(row=>body.input.period==='week'||new Date(row.startAt).toLocaleDateString('sv-SE',{timeZone:'America/Santiago'})===body.input.day).map(row=>({...row,endAt:new Date(Date.parse(row.startAt)+3600000).toISOString()}));
+        return route.fulfill({json:{type:'AppointmentList',source:'Reservas',data:{rows,total:rows.length,timezone:'America/Santiago'}}});
+      }
+      return route.continue();
+    });
+    await page.goto(base+'/app/agendamiento?fecha=2026-12-14');
+    await page.waitForURL('**/agendamiento?fecha=2026-12-14');
+    assert.equal(await page.locator('#agenda-date-picker').inputValue(),'2026-12-14');
+    const agendaPanel=page.locator('.agenda-day-card');
+    assert.equal(await agendaPanel.locator('.agenda-calendar-surface,#agenda-list,.agenda-panel-footer').count(),3);
+    assert.equal(await agendaPanel.locator('#agenda-date-title').textContent(),'14 dic 26');
+    await page.locator('#agenda-date-picker').fill('2026-12-12');
+    await page.locator('#agenda-date-picker').dispatchEvent('change');
+    await page.locator('.agenda-person-content').first().waitFor();
+    for(const width of [1100,390,320]){
+      await page.setViewportSize({width,height:919});
+      assert.ok(await page.locator('.agenda-person-content').evaluateAll(cards=>cards.every(card=>{
+        const box=card.getBoundingClientRect();
+        const pill=card.querySelector('.status-label').getBoundingClientRect();
+        const avatar=card.querySelector('.person-avatar').getBoundingClientRect();
+        const copy=card.querySelector('.agenda-person-copy').getBoundingClientRect();
+        return avatar.width===32&&copy.width>60&&pill.bottom<=box.bottom+1&&pill.right<=box.right+1&&box.right<=innerWidth;
+      })));
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(process.env.UX_CAPTURE)await page.screenshot({path:`/tmp/agenda-panel-reservas-${width}.png`,fullPage:true});
+    }
+    await page.locator('[data-agenda-view="week"]').click();
+    await page.locator('.agenda-week-board').waitFor();
+    assert.equal(await page.locator('.agenda-week-day').count(),7);
+    await page.locator('[data-agenda-view="day"]').click();
+    await page.locator('.agenda-person-content').first().waitFor();
+    await page.unroute('**/api/workspace/native');
+    await checkShell(page,base,process.env.SHELL_EVIDENCE ? (p,w)=>p.screenshot({path:process.env.SHELL_EVIDENCE+'/menu-'+w+'.png'}):undefined);
+    await page.goto(base + '/app/agendamiento');
+    await page.locator('#agenda-search').fill('prueba');
+    await page.locator('[data-agenda-filter="pending"]').click();
+    await page.locator('#agenda-clear').click();
+    assert.equal(await page.locator('#agenda-search').inputValue(), '');
+    assert.equal(await page.locator('[data-agenda-filter="all"]').getAttribute('aria-pressed'), 'true');
+    let saves = 0;
+    await page.route('**/api/saas/reservations', route => {
+      if (route.request().method() === 'POST') saves++;
+      return route.fulfill({json:{catalog:[],settings:{version:1,timezone:'America/Santiago',advanceMinutes:0,horizonDays:90,
+        schedule:[{weekday:1,start:'09:00',end:'12:00'},{weekday:1,start:'14:00',end:'16:00'}]}}});
+    });
+    await page.goto(base + '/app/configuracion');
+    const monday = page.locator('[data-periods="1"]');
+    await monday.locator('[data-remove-period]').click();
+    await page.locator('[data-add-period="1"]').click();
+    const save = page.locator('#practice-settings-form [type=submit]');
+    const status = page.locator('#practice-settings-status');
+    await save.click();
+    assert.match(await status.textContent(), /Completa/);
+    await monday.locator('input').nth(2).fill('11:00');
+    await monday.locator('input').nth(3).fill('13:00');
+    await save.click();
+    assert.match(await status.textContent(), /coincide/);
+    assert.equal(saves, 0);
+    await monday.locator('input').nth(2).fill('12:00');
+    await save.click();
+    await page.getByText('Horario y preferencias guardados.').waitFor();
+    assert.equal(saves, 1);
+    await page.setViewportSize({width:1190,height:950});
+    await page.goto(base+'/app/perfil');
+    const editor=page.locator('#practice-form');
+    await editor.waitFor({timeout:5000});
+    await editor.locator('[name=name]').fill('Alex Reyes');
+    await editor.locator('[name=pronouns]').fill('elle');
+    await editor.locator('[name=bio]').fill('Psicoterapia para personas adultas');
+    await editor.locator('[name=approach]').fill('Terapia sistémica con foco en los vínculos y las redes de apoyo.');
+    await editor.locator('[name=specialties]').fill('Ansiedad, duelo y terapia afirmativa LGBTQ+');
+    await editor.locator('[value=onda]').click();
+    await editor.locator('[value=menta]').click();
+    await editor.locator('[type=submit]').click();
+    await page.getByText(/Borrador guardado/).waitFor({timeout:5000});
+    assert.equal(practice.published,false);
+    await page.reload();
+    await editor.locator('[value=onda][aria-pressed=true]').waitFor({timeout:5000});
+    assert.match(await editor.locator('.practice-copy').textContent(),/Terapia sistémica/);
+    if(process.env.UX_CAPTURE)await page.locator('#practice').screenshot({path:'/tmp/perfil1190.png'});
+    await page.setViewportSize({width:320,height:830});
+    await editor.locator('[name=published]').check();
+    await editor.locator('[type=submit]').click();
+    await page.getByText('Presentación publicada.').waitFor({timeout:5000});
+    assert.equal(practice.published,true);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    if(process.env.UX_CAPTURE)await page.locator('#practice').screenshot({path:'/tmp/perfil320.png'});
+    await page.goto(base+'/app');
+    await page.locator('#pane-today .today-progress').waitFor({timeout:5000});
+    assert.deepEqual(errors,[]);
+  } finally {
+    server.kill();
+    fixture.close();
+    await browser?.close();
+  }
+});
