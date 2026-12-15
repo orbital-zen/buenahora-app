@@ -3,7 +3,14 @@ import {widgetDefinitions,defaultLayout,validPreferences,businessDay,shiftDay,va
 import {permittedTools,validToolInput,authorizedOwner,toolPolicy} from '../services/payload/src/features/assistant/policy.ts';
 const owner={id:1,workspace:10,role:'owner'},member={id:2,workspace:10,role:'member',permissions:['overview','calendar']};
 test('preferences validate each responsive layout, reject duplicates, unknown widgets and oversized configurations',()=>{const layout=defaultLayout(widgetDefinitions.map(w=>w.id));const prefs={version:1,tab:'today',layouts:{desktop:layout,tablet:layout,mobile:layout}};assert.equal(validPreferences(prefs),true);for(const value of [{...prefs,version:2},{...prefs,tab:'admin'},{...prefs,layouts:{...prefs.layouts,mobile:[{id:'sql',size:'medium'}]}},{...prefs,layouts:{...prefs.layouts,desktop:[layout[0],layout[0]]}}])assert.equal(validPreferences(value),false);});
-test('role defaults preserve reading order and every widget declares its source and supported sizes',()=>{assert.equal(defaultLayout(['appointments','upcoming'],'member')[0].id,'upcoming');for(const w of widgetDefinitions){assert.ok(w.sizes.includes(w.defaultSize));assert.ok(w.source);assert.ok(w.refresh>0);assert.equal(w.version,1);}});
+test('home illustration is optional and accepts only the profile choices', () => {
+  const layouts = { desktop: [], tablet: [], mobile: [] };
+  for (const attentionIllustration of [undefined, 'woman', 'man', 'none']) {
+    assert.ok(validPreferences({ version: 1, tab: 'today', layouts, attentionIllustration }));
+  }
+  assert.equal(validPreferences({ version: 1, tab: 'today', layouts, attentionIllustration: 'custom.png' }), false);
+});
+test('role defaults preserve reading order and every widget declares its source and supported sizes',()=>{assert.equal(defaultLayout(['appointments','upcoming'],'member')[0].id,'appointments');for(const w of widgetDefinitions){assert.ok(w.sizes.includes(w.defaultSize));assert.ok(w.source);assert.ok(w.refresh>0);assert.equal(w.version,1);}});
 test('tools never escalate permissions, modules or disabled accounts',()=>{assert.ok(permittedTools(owner,['reservations']).includes('prepareAppointment'));assert.ok(!permittedTools(owner,['reservations']).includes('getTaxDocuments'));assert.ok(!permittedTools(member,['billing-cl']).includes('getTaxDocuments'));assert.ok(!permittedTools({...member,role:'viewer'},['reservations']).includes('prepareAppointment'));assert.deepEqual(permittedTools({...owner,disabled:true},['reservations','billing-cl']),[]);assert.equal(toolPolicy('prepareAppointment',owner,['reservations']).confirmation,'exact-server-snapshot');});
 test('tools reject tenant, SQL, arbitrary code, invalid dates and ambiguous writes',()=>{for(const v of [{workspace:99},{sql:'select * from users'},{day:'2026-02-30'},{day:'tomorrow'},{id:-1},{serviceId:'1'}])assert.equal(validToolInput('getAppointments',v),false);assert.equal(validToolInput('prepareAppointment',{serviceId:1,startAt:'2026-12-04T12:00:00Z',customerName:'Cliente',customerEmail:'client@example.test'}),true);assert.equal(validToolInput('prepareAppointment',{serviceId:1,startAt:'2026-12-04T12:00:00',customerName:'Cliente',customerEmail:'client@example.test'}),false);assert.equal(validToolInput('prepareCancellation',{}),false);});
 test('company and individual ownership are both mandatory',()=>{assert.equal(authorizedOwner(owner,10,1),true);assert.equal(authorizedOwner(owner,20,1),false);assert.equal(authorizedOwner(owner,10,2),false);assert.equal(authorizedOwner({...owner,disabled:true},10,1),false);});
@@ -15,6 +22,6 @@ test('financial periods follow business calendar dates',async()=>{const {periodS
 
 test('default workspace prioritizes daily operations while invoice-only accounts keep billing first',()=>{
  const ids=widgetDefinitions.map(w=>w.id);const layout=defaultLayout(ids,'owner');
- assert.deepEqual(layout.map(w=>w.id),['upcoming','appointments','attention','availability','billing','fichas','insight']);
- assert.equal(layout[1].size,'compact');assert.deepEqual(defaultLayout(['billing','documents','insight']).map(w=>w.id),['billing','insight']);
+ assert.deepEqual(layout.map(w=>w.id),['appointments','upcoming','attention','availability','billing','fichas','insight']);
+ assert.equal(layout[0].size,'compact');assert.deepEqual(defaultLayout(['billing','documents','insight']).map(w=>w.id),['billing','insight']);
 });
