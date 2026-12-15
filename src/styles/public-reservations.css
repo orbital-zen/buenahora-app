@@ -57,3 +57,64 @@
 #public-waiting-list table {font-size:13px}
 @media(max-width:900px){.booking-page-layout{grid-template-columns:minmax(0,1fr)}.booking-page-aside{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.booking-page-aside{grid-template-columns:minmax(0,1fr)}#pane-public-settings .widget{padding:22px}.booking-publish-bar{align-items:stretch;flex-direction:column}}
+
+/* Reserva y gestión de una hora */
+body[data-public-slug] .skip-link:not(:focus-visible) { clip-path: inset(50%); pointer-events: none; }
+body[data-public-slug] { background: var(--ws-background); color: var(--ws-ink); }
+.public-header, #public-main { width: min(100%, 850px); margin: auto; padding-inline: clamp(14px, 4vw, 28px); }
+.public-header a::before { content: '✳'; display: inline-grid; place-items: center; background: var(--ws-charcoal); color: #ffca95; width: 38px; height: 38px; border-radius: 50%; margin-right: 10px; }
+#public-business {
+  background: var(--ws-peach) url('/images/today/amanecer.svg') bottom right / 41% auto no-repeat;
+  border-radius: 26px;
+  padding: 28px 40% 28px 30px;
+  min-height: 156px;
+  overflow-wrap: anywhere;
+}
+#public-business .eyebrow { color: #814931; text-transform: none; letter-spacing: 0; font-weight: 500; margin: 0; }
+#public-business h1 { margin: 6px 0 10px; font-size: clamp(26px,4vw,36px); }
+#public-business :is(.subtitle,.muted) { font-size: 15px; margin: 6px 0 0; line-height: 1.45; color: #604f4b; }
+#public-main .public-card { background: var(--ws-soft); border: 1px solid var(--ws-line); margin-top: 16px; padding: clamp(18px,4vw,32px); }
+#public-main h2 { font-weight: 550; letter-spacing: -.04em; margin-bottom: 0; }
+#public-main .booking-form { gap: 18px; margin-top: 18px; min-width: 0; grid-template-columns: minmax(0,1fr); }
+#public-main .booking-form label { display: grid; gap: 7px; min-width: 0; font-size: 15px; font-weight: 500; }
+#public-main .booking-form :is(input, select):not([type=checkbox]) {
+  width: 100%; min-width: 0; max-width: 100%; background: var(--ws-background); border: 1px solid var(--ws-line);
+  border-radius: 14px; padding: 12px 14px; font-size: 16px; color: inherit; font-weight: 400;
+}
+#public-main input[type=checkbox] { accent-color: #386853; }
+#public-service-detail { margin: -10px 0 0; font-size: 15px; color: #315c49; font-weight: 550; }
+#quick-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: clamp(3px,1vw,9px); }
+#quick-days button { display: grid; justify-items: center; padding: 9px 0; gap: 2px; background: var(--ws-soft); border: none; border-radius: 14px; }
+#quick-days span { font-size: 13px; text-transform: capitalize; }
+#quick-days strong { font-size: 18px; font-weight: 550; }
+#public-main .button { min-height: 48px; }
+#public-main .primary, #public-reschedule-open { background: var(--ws-charcoal); color: white; }
+#public-main .primary:hover, #public-reschedule-open:hover { background: #554263; }
+#public-slots:not(:empty), #public-main #public-customer { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--ws-line); }
+#public-main .public-slots { display: grid; grid-template-columns: repeat(auto-fit,minmax(84px,1fr)); gap: 8px; margin: 14px 0 0; }
+#public-main .public-slots button { background: #ebf5ef; color: #224c3c; border: 0; border-radius: 14px; font-variant-numeric: tabular-nums; padding: 8px; }
+#quick-days button:hover, #public-main .public-slots button:hover { background: #d4e9dc; }
+#quick-days button[aria-pressed=true], #public-main .public-slots button[aria-pressed=true] { background: #315c49; color: white; }
+#public-main .selected-summary, #public-review { background: var(--ws-sage); border-radius: 16px; padding: 16px; }
+.selected-summary { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+#public-selected { flex: 1 1 180px; color: #244e3c; }
+#change-selection { background: white; border-radius: 24px; padding: 10px 16px; font-size: 14px; }
+#public-main .public-privacy { background: var(--ws-soft); }
+#public-main .public-check { font-weight: 400; }
+#public-main #public-cancel { color: #942121; }
+#public-error:empty { display:none; }
+#public-error { background: #ffe8df; color: #8e3125; padding: 12px 18px; border-radius: 16px; }
+#public-main :is(.public-card, .booking-form, #public-review) { scroll-margin: 18px; }
+#public-main :is(input,button,select,a):focus-visible { outline: 3px solid #8461bf; outline-offset: 2px; }
+@media(prefers-reduced-motion:no-preference) {
+  #public-main button { transition: background-color 450ms, color 450ms; }
+}
+@media(max-width:640px) {
+  #public-business { padding: 20px 20px 60px; background-size: 155px auto; min-height: 144px; }
+  #public-main .public-form-row { gap: 14px; }
+  #quick-days button { border-radius: 10px; }
+  #quick-days span { font-size: 12px; }
+  #public-main .public-slots { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .public-header a { font-size: 19px; }
+  .public-header span { font-size: 12px; }
+}

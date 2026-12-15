@@ -1,3 +1,4 @@
+import {presentation} from '../profile/presentation.ts';
 import type {Endpoint,PayloadRequest} from 'payload';
 import {createHash,randomBytes} from 'node:crypto';
 import {reservationPool as db,audit,reservationTransaction} from './store.ts';
@@ -29,7 +30,8 @@ async function engine(req:PayloadRequest,profile:any,command:any,write=false){co
 const safePublicBooking=(booking:any)=>({id:booking.id,customerName:booking.customer_name,serviceId:booking.service_id,professionalId:booking.professional_id,locationId:booking.location_id,serviceName:booking.details?.serviceName,professionalName:booking.details?.professionalName,startAt:booking.start_at,endAt:booking.end_at,status:booking.status,version:booking.version,amount:Number(booking.amount_minor),currency:booking.currency,timezone:booking.details?.timezone});
 async function linkBooking(profile:any,token:unknown){if(typeof token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(token))throw new ModuleError('Enlace no válido o vencido.',404);const result=await db.query("SELECT b.* FROM reservation_public_links l JOIN reservation_bookings b ON b.id=l.booking_id AND b.workspace_id=l.workspace_id WHERE l.token_hash=$1 AND l.workspace_id=$2 AND l.expires_at>now()",[hashPublicToken(token),profile.workspace_id]);if(!result.rows[0])throw new ModuleError('Enlace no válido o vencido.',404);return result.rows[0];}
 export async function publicBookingGET(req:PayloadRequest){try{const url=new URL(req.url!);await publicRate(req,'public-reservations');const profile=await profileFor(url.searchParams.get('slug'));await publicRate(req,profile.slug);const catalog=await catalogFor(profile);const services=catalog.filter(row=>row.kind==='service'&&profile.service_ids.includes(row.id));const settings=(await db.query('SELECT value FROM reservation_settings WHERE workspace_id=$1',[profile.workspace_id])).rows[0]?.value||defaultSettings;const config=validateSettings(settings);
- return response({business:{name:profile.name,description:profile.description,address:profile.address,privacyText:profile.privacy_text,cancellationHours:profile.cancellation_hours,slug:profile.slug},timezone:config.timezone,currency:config.currency,today:businessDay(new Date(),config.timezone),services:services.map(row=>({id:row.id,name:row.name,description:row.value.description||'',durationMinutes:row.value.durationMinutes,price:Number(row.value.priceMinor),professionalIds:row.value.professionalIds||[],locationIds:row.value.locationIds||[]})),professionals:catalog.filter(row=>row.kind==='professional'&&services.some(s=>s.value.professionalIds?.includes(row.id))).map(row=>({id:row.id,name:row.name})),locations:catalog.filter(row=>row.kind==='location'&&services.some(s=>s.value.locationIds?.includes(row.id))).map(row=>({id:row.id,name:row.name,address:row.value.address||''})),whatsapp:(await whatsappStatus(profile.workspace_id)).ready});
+ const active=(await db.query("SELECT p.presentation FROM reservation_practice_profiles p JOIN users u ON p.user_id=u.id AND u.workspace_id=p.workspace_id WHERE p.workspace_id=$1 AND p.published AND u.disabled IS NOT TRUE AND u.role IN ('owner','admin')",[profile.workspace_id])).rows[0];
+ return response({presentation:active ? presentation(active.presentation) : null,business:{name:profile.name,description:profile.description,address:profile.address,privacyText:profile.privacy_text,cancellationHours:profile.cancellation_hours,slug:profile.slug},timezone:config.timezone,currency:config.currency,today:businessDay(new Date(),config.timezone),services:services.map(row=>({id:row.id,name:row.name,description:row.value.description||'',durationMinutes:row.value.durationMinutes,price:Number(row.value.priceMinor),professionalIds:row.value.professionalIds||[],locationIds:row.value.locationIds||[]})),professionals:catalog.filter(row=>row.kind==='professional'&&services.some(s=>s.value.professionalIds?.includes(row.id))).map(row=>({id:row.id,name:row.name})),locations:catalog.filter(row=>row.kind==='location'&&services.some(s=>s.value.locationIds?.includes(row.id))).map(row=>({id:row.id,name:row.name,address:row.value.address||''})),whatsapp:(await whatsappStatus(profile.workspace_id)).ready});
 }catch(error){return failure(error);}}
 export async function publicBookingPOST(req:PayloadRequest){try{
  const body=await bodyOf(req);await publicRate(req,'public-reservations');const profile=await profileFor(body.slug);await publicRate(req,profile.slug);
@@ -100,7 +102,36 @@ export async function publicSettingsPOST(req:PayloadRequest){try{const workspace
  await reservationTransaction(workspace,async client=>{await client.query("INSERT INTO reservation_public_profiles(workspace_id,owner_id,slug,enabled,service_ids,name,description,address,privacy_text,cancellation_hours) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(workspace_id) DO UPDATE SET owner_id=excluded.owner_id,slug=excluded.slug,enabled=excluded.enabled,service_ids=excluded.service_ids,name=excluded.name,description=excluded.description,address=excluded.address,privacy_text=excluded.privacy_text,cancellation_hours=excluded.cancellation_hours,updated_at=now()",[workspace,req.user!.id,body.slug,body.enabled===true,JSON.stringify([...new Set(body.serviceIds)]),body.name.trim(),String(body.description||'').slice(0,1000),String(body.address||'').slice(0,300),body.privacyText,cutoff]);await audit(client,workspace,req.user!.id,'public-profile',workspace,{enabled:body.enabled===true});});return response({saved:true});
 }catch(error){return failure(error);}}
 function failure(error:unknown){const status=error instanceof ModuleError?error.status:503;return response({error:error instanceof ModuleError?error.message:'No pudimos completar la solicitud.'},status);}
-export const publicReservationEndpoints:Endpoint[]=[{path:'/public-reservations',method:'get',handler:publicBookingGET},{path:'/public-reservations',method:'post',handler:publicBookingPOST},{path:'/reservation-public-settings',method:'get',handler:publicSettingsGET},{path:'/reservation-public-settings',method:'post',handler:publicSettingsPOST}];
+export async function practiceProfile(req:PayloadRequest) {
+  try {
+    const write=req.method==='POST';
+    const workspace=await privateGuard(req,write);
+    if(!isAdmin(req.user)) throw new ModuleError('Sin permiso para editar la página de reservas.',403);
+    const user=req.user!.id;
+    if(!write) {
+      const row=(await db.query('SELECT presentation,published,revision FROM reservation_practice_profiles WHERE workspace_id=$1 AND user_id=$2',[workspace,user])).rows[0];
+      const page=(await db.query('SELECT slug,enabled FROM reservation_public_profiles WHERE workspace_id=$1',[workspace])).rows[0];
+      return response({presentation:row?.presentation || null,published:row?.published || false,revision:row?.revision || 0,slug:page?.enabled?page.slug:null});
+    }
+    const body=await bodyOf(req);
+    if(!Number.isSafeInteger(body.revision)||typeof body.published!=='boolean') throw new ModuleError('Revisa los datos del perfil.');
+    let value;
+    try { value=presentation(body.presentation); } catch { throw new ModuleError('Revisa los campos de tu presentación.'); }
+    const saved=await reservationTransaction(workspace,async client=>{
+      const current=(await client.query('SELECT revision FROM reservation_practice_profiles WHERE workspace_id=$1 AND user_id=$2',[workspace,user])).rows[0];
+      if((current?.revision || 0)!==body.revision) throw new ModuleError('El perfil cambió. Recarga la página para ver los cambios.',409);
+      if(body.published && (await client.query('SELECT 1 FROM reservation_practice_profiles WHERE workspace_id=$1 AND published AND user_id<>$2',[workspace,user])).rowCount)
+        throw new ModuleError('Ya hay otro perfil visible en esta página.',409);
+      const row=await client.query(`INSERT INTO reservation_practice_profiles(workspace_id,user_id,presentation,published)
+        VALUES($1,$2,$3,$4) ON CONFLICT(workspace_id,user_id) DO UPDATE SET presentation=excluded.presentation,
+        published=excluded.published,revision=reservation_practice_profiles.revision+1 RETURNING revision`,[workspace,user,JSON.stringify(value),body.published]);
+      await audit(client,workspace,user,'practice-profile',workspace,{published:body.published});
+      return row.rows[0];
+    });
+    return response(saved);
+  } catch(e) {return failure(e);}
+}
+export const publicReservationEndpoints:Endpoint[]=[{path:'/practice-profile',method:'get',handler:practiceProfile},{path:'/practice-profile',method:'post',handler:practiceProfile},{path:'/public-reservations',method:'get',handler:publicBookingGET},{path:'/public-reservations',method:'post',handler:publicBookingPOST},{path:'/reservation-public-settings',method:'get',handler:publicSettingsGET},{path:'/reservation-public-settings',method:'post',handler:publicSettingsPOST}];
 
 export async function cancellationWaitlist(req:PayloadRequest,workspace:number,booking:any){
  const profile=(await db.query('SELECT * FROM reservation_public_profiles WHERE workspace_id=$1 AND enabled=true',[workspace])).rows[0];

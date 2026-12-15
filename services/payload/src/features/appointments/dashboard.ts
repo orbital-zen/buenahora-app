@@ -15,6 +15,7 @@ export async function schedulingDashboard(db: Pick<Pool, "query">, workspace: nu
     ), daily AS (
       SELECT d::date AS day, count(p.id)::integer AS count,
         count(p.id) FILTER(WHERE p.status='canceled')::integer AS canceled,
+        count(p.id) FILTER(WHERE p.status='completed')::integer AS completed,
         count(DISTINCT p.customer_email) FILTER(WHERE p.status<>'canceled')::integer AS customers,
         count(p.id) FILTER(WHERE p.status='pending')::integer AS pending,
         coalesce(sum(p.amount_minor) FILTER(WHERE p.payment_status='paid' AND p.status<>'canceled'),0) AS "paidMinor"
@@ -23,7 +24,9 @@ export async function schedulingDashboard(db: Pick<Pool, "query">, workspace: nu
     ), upcoming AS (
       SELECT * FROM scoped WHERE start_at>=now() AND status IN ('pending','confirmed') ORDER BY start_at,id LIMIT 6
     ), today_agenda AS (
-      SELECT * FROM scoped WHERE day=(SELECT today FROM bounds) AND status<>'canceled' ORDER BY start_at,id LIMIT 40
+      SELECT * FROM scoped WHERE day=(SELECT today FROM bounds) ORDER BY start_at,id LIMIT 40
+    ), pending_today AS (
+      SELECT * FROM scoped WHERE day=(SELECT today FROM bounds) AND status='pending' ORDER BY start_at,id LIMIT 40
     ), services AS (
       SELECT service_id, details->>'serviceName' AS name,count(*)::integer AS count FROM period
       WHERE status<>'canceled' GROUP BY service_id,details->>'serviceName' ORDER BY count(*) DESC,service_id LIMIT 5
@@ -41,9 +44,11 @@ export async function schedulingDashboard(db: Pick<Pool, "query">, workspace: nu
       'upcoming',coalesce((SELECT json_agg(json_build_object('id',id,'customerName',customer_name,'serviceName',details->>'serviceName',
         'professionalName',details->>'professionalName','locationName',details->>'locationName','startAt',start_at,'endAt',end_at,'status',status)) FROM upcoming),'[]'::json),
       'upcomingTotal',(SELECT count(*) FROM scoped WHERE start_at>=now() AND status IN ('pending','confirmed')),
-      'todayTotal',(SELECT count(*) FROM scoped WHERE day=(SELECT today FROM bounds) AND status<>'canceled'),
+      'todayTotal',(SELECT count(*) FROM scoped WHERE day=(SELECT today FROM bounds)),
       'today',coalesce((SELECT json_agg(json_build_object('id',id,'customerName',customer_name,'serviceName',details->>'serviceName',
         'professionalName',details->>'professionalName','startAt',start_at,'endAt',end_at,'status',status)) FROM today_agenda),'[]'::json),
+      'pendingToday',coalesce((SELECT json_agg(json_build_object('id',id,'customerName',customer_name,'serviceName',details->>'serviceName',
+        'professionalName',details->>'professionalName','startAt',start_at,'status',status) ORDER BY start_at,id) FROM pending_today),'[]'::json),
       'services',coalesce((SELECT json_agg(services) FROM services),'[]'::json),
       'professionals',coalesce((SELECT json_agg(professionals) FROM professionals),'[]'::json)
     ) AS dashboard
