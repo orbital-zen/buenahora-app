@@ -11,3 +11,11 @@ tests/
 .env.*
 !.env.*.example
 !.env.example
+
+# Keep only the new workspace regression sources visible in the root test directory.
+!/tests/
+/tests/*
+!/tests/demo-layout.e2e.mjs
+!/tests/guided.test.mjs
+!/tests/shell-layout.mjs
+!/tests/shell-layout.e2e.mjs
