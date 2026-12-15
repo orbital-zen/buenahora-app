@@ -6,3 +6,8 @@ dist/
 .DS_Store
 **/.DS_Store
 tests/
+# Private runtime settings; committed examples contain no credentials.
+.env
+.env.*
+!.env.*.example
+!.env.example

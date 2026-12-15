@@ -12,10 +12,10 @@ test("database activation, isolation, idempotency and capacity survive concurren
   const { getPayload, createLocalReq } = await import("payload");
   const config = (await import("../src/payload.config.ts")).default;
   const payload = await getPayload({ config });
-  const { reservationPool } = await import("../src/reservations/store.ts");
-  const { pool: fiscalPool } = await import("../src/billing/ledger.ts");
-  const { reservationsGET, reservationsPOST } = await import("../src/reservations/api.ts");
-  const { platformAdminEndpoints } = await import("../src/platform-admin.ts");
+  const { reservationPool } = await import("../src/features/appointments/store.ts");
+  const { pool: fiscalPool } = await import("../src/features/billing/ledger.ts");
+  const { reservationsGET, reservationsPOST } = await import("../src/features/appointments/api.ts");
+  const { platformAdminEndpoints } = await import("../src/features/platform-admin/api.ts");
   const globalPOST = platformAdminEndpoints.find((item) => item.method === "post").handler;
   const globalGET = platformAdminEndpoints.find((item) => item.method === "get").handler;
   const suffix = Date.now();
@@ -62,6 +62,11 @@ test("database activation, isolation, idempotency and capacity survive concurren
     assert.equal(first.status, 200, JSON.stringify(first));
     assert.equal(retried.body.entry.id, first.body.entry.id);
     const serviceId = first.body.entry.id;
+    assert.equal(first.body.entry.value.professionalIds.length,1);
+    const soleProfessional=first.body.entry.value.professionalIds[0];
+    const anotherService=await call(owner,{...create,name:"Otra atención",requestKey:"solo-second-service-"+suffix});
+    assert.equal(anotherService.status,200,JSON.stringify(anotherService));
+    assert.deepEqual(anotherService.body.entry.value.professionalIds,[soleProfessional]);
     const sharp=(await import('sharp')).default;
     const raster=await sharp({create:{width:120,height:80,channels:3,background:'#526ea6'}}).png().toBuffer();
     const uploaded={mime:'image/png',data:raster.toString('base64')};
@@ -120,6 +125,8 @@ test("database activation, isolation, idempotency and capacity survive concurren
     assert.equal(attempts.filter((result) => result.status === 409).length, 7);
     const winnerIndex = attempts.findIndex((result) => result.status === 200);
     const booking = attempts[winnerIndex].body.booking;
+    assert.equal(booking.professional_id,soleProfessional);
+    assert.equal((await call(owner,{...base,serviceId:anotherService.body.entry.id,requestKey:"solo-overlap-"+suffix})).status,409);
     const repeat = await call(owner, { ...base, requestKey: "concurrent-" + suffix + "-" + winnerIndex });
     assert.equal(repeat.body.booking.id, booking.id);
     assert.equal((await call(owner, { ...base, customerName: "Otro", requestKey: "concurrent-" + suffix + "-" + winnerIndex })).status, 409);
@@ -250,8 +257,8 @@ test("database activation, isolation, idempotency and capacity survive concurren
     const expiring=await call(owner,{...base,startAt:day+'T17:00:00.000Z',customerEmail:'worker-hold@example.test',requestKey:'worker-hold-'+suffix});assert.equal(expiring.status,200,JSON.stringify(expiring));
     const paidHold=await call(owner,{...base,startAt:day+'T21:00:00.000Z',customerEmail:'paid-hold@example.test',requestKey:'paid-hold-'+suffix});assert.equal(paidHold.status,200,JSON.stringify(paidHold));
     await reservationPool.query("UPDATE reservation_bookings SET hold_expires_at=clock_timestamp()-interval '1 second',payment_status=CASE WHEN id=$3 THEN 'paid' ELSE payment_status END WHERE workspace_id=$1 AND id=ANY($2::int[])",[workspace.id,[expiring.body.booking.id,paidHold.body.booking.id],paidHold.body.booking.id]);
-    const {expirePaymentHolds,expireDuePaymentHolds}=await import('../src/reservations/holds.ts');
-    const {reservationTransaction}=await import('../src/reservations/store.ts');
+    const {expirePaymentHolds,expireDuePaymentHolds}=await import('../src/features/appointments/holds.ts');
+    const {reservationTransaction}=await import('../src/features/appointments/store.ts');
     const sweeps=await Promise.all([reservationTransaction(workspace.id,client=>expirePaymentHolds(client,workspace.id)),reservationTransaction(workspace.id,client=>expirePaymentHolds(client,workspace.id))]);assert.equal(sweeps[0]+sweeps[1],1);
     await expireDuePaymentHolds();
     assert.equal((await reservationPool.query('SELECT status FROM reservation_bookings WHERE workspace_id=$1 AND id=$2',[workspace.id,paidHold.body.booking.id])).rows[0].status,'pending');

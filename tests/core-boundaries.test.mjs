@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,existsSync} from 'node:fs';
+import {retiredRoute} from '../src/features/settings/retired.ts';
+import {canView,canWrite,sectionForKey} from '../services/payload/src/access/permissions.ts';
+test('retired product routes and APIs are closed while fiscal and file compatibility routes remain active',()=>{
+ for(const p of ['/app/proyecto/espacios','/app/tienda/pedidos/1','/app/tareas','/app/empresa/votaciones','/api/saas/realtime','/api/saas/commerce','/api/workspace/chat'])assert.equal(retiredRoute(p),true,p);
+ for(const p of ['/app','/app/asistente','/app/agendamiento','/app/tienda/facturas-y-boletas','/app/proyecto/archivos','/app/configuracion/empresa','/api/saas/reservations','/api/reservas/publicas'])assert.equal(retiredRoute(p),false,p);
+});
+test('retired grants cannot reactivate removed capabilities even for owners',()=>{for(const role of ['owner','admin','member'])for(const section of ['tasks','canvas','pages','vault','orders','customers','analytics']){assert.equal(canView({role,permissions:[section]},section),false);assert.equal(canWrite({role,permissions:[section]},section),false);}assert.equal(sectionForKey('tasks:one'),undefined);assert.equal(sectionForKey('focus:1'),'profile');assert.equal(sectionForKey('settings'),'settings');});
+test('native shell imports only product controller and removed legacy entrypoints are physically absent',()=>{const shell=readFileSync(new URL('../src/components/shell/AppShell.astro',import.meta.url),'utf8');assert.ok(!shell.includes('LegacyWorkspace'));for(const p of ['../src/scripts/workspace.ts','../src/components/saas/LegacyWorkspace.astro','../services/payload/realtime.mjs','../src/pages/api/saas/commerce.ts'])assert.equal(existsSync(new URL(p,import.meta.url)),false);});

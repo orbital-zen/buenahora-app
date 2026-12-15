@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import config from "../src/payload.config.ts";
-import { platformAdminEndpoints, isPlatformAdmin } from "../src/platform-admin.ts";
+import { platformAdminEndpoints, isPlatformAdmin } from "../src/features/platform-admin/api.ts";
 const cfg = await config;
 const get = platformAdminEndpoints.find((item) => item.method === "get").handler;
 const post = platformAdminEndpoints.find((item) => item.method === "post").handler;

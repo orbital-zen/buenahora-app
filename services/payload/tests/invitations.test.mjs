@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   inviteMemberEndpoint,
   acceptInvitationEndpoint,
-} from "../src/invitations.ts";
+} from "../src/features/auth/invitations.ts";
 test("only administrators can invite members", async () => {
   const response = await inviteMemberEndpoint.handler({
     user: { id: "viewer", role: "viewer", workspace: "a" },

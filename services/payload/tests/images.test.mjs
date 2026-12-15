@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { optimizeWorkspaceImage } from "../src/image-optimization.ts";
+import { optimizeWorkspaceImage } from "../src/features/documents/images.ts";
 async function file(width, height) {
   const data = await sharp({
     create: {

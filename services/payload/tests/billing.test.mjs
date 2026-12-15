@@ -11,9 +11,9 @@ import {
   shopifyOrder,
   payloadOrder,
   orderId,
-} from "../src/billing/stores.ts";
+} from "../src/features/billing/legacy/stores.ts";
 import { seal } from "../src/modules/security.ts";
-import { engine } from "../src/billing/bridge.ts";
+import { engine } from "../src/features/billing/bridge.ts";
 process.env.INTEGRATIONS_SECRET =
   "orbital-fiscal-synthetic-test-secret-32chars";
 process.env.INTEGRATION_ALLOWED_HOSTS = "woo.example.test,payload.example.test";
