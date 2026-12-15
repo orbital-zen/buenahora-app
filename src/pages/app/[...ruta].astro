@@ -1,7 +1,17 @@
 ---
-import App from './index.astro';
-export const prerender = false;
-if (Astro.params.ruta === "modulos")
-  return Astro.redirect("/app/tienda/facturas-y-boletas" + (Astro.url.searchParams.get("demo") === "1" ? "?demo=1" : ""), 302);
+import Management from '@/features/settings/components/Management.astro';
+import {schedulingSection} from '@/features/appointments/catalog/navigation';
+export const prerender=false;
+const route=(Astro.params.ruta||'').replace(/\/$/,'');
+if(route==='notificaciones')return Astro.redirect('/app?notificaciones=1',302);
+const settings=route==='configuracion'||route.startsWith('configuracion/');
+const area=schedulingSection('/app/'+route)?'reservations':
+ ['tienda/facturas-y-boletas','contabilidad','facturacion'].includes(route)?'billing':
+ ['empresa/archivos','archivos','proyecto/archivos'].includes(route)?'files':
+ ['empresa/documentos','documentos'].includes(route)?'documents':
+ route==='perfil'?'profile':['empresa/equipo','equipo','configuracion/usuarios'].includes(route)?'members':
+ route==='recordatorios'?'reminders':route==='notificaciones'?'notifications':
+ settings?(route.endsWith('integraciones')?'integrations':/empresa|logo-y-marca|apariencia|redes-sociales/.test(route)?'company':'settings'):null;
+if(!area)return new Response('Esta función ya no forma parte de BuenaHora.',{status:410,headers:{'Content-Type':'text/plain;charset=utf-8','Cache-Control':'private,no-store'}});
 ---
-<App />
+<Management area={area}/>

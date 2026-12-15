@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { COOKIE, currentUser, json, sameOrigin, setting } from "@/lib/saas/server";
+import { COOKIE, currentUser, json, sameOrigin, setting } from "@/lib/api/server";
 
 const forward: APIRoute = async (ctx) => {
   if (ctx.request.method !== "GET" && !sameOrigin(ctx))

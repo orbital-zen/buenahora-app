@@ -1,0 +1,5 @@
+---
+const {area}=Astro.props as {area:'profile'|'company'|'integrations'|'members'|'reminders'|'notifications'|'documents'|'settings'};
+---
+<header class="today-heading"><h1>{{profile:'Mi perfil',company:'Mi empresa',integrations:'Integraciones',members:'Usuarios y permisos',reminders:'Recordatorios',notifications:'Notificaciones',documents:'Documentos',settings:'Configuración de tu atención'}[area]}</h1></header>
+<div id="account-content" data-account-area={area} aria-busy="true"><p role="status">Cargando información…</p></div>

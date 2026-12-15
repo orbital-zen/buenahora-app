@@ -1,8 +1,8 @@
-import {eventRange,eventDates,validEventDates} from "@/lib/saas/date-ranges";
-import { canWrite } from "@/lib/saas/permissions";
+import {eventRange,eventDates,validEventDates} from "@/features/appointments/calendar/model";
+import { canWrite } from "@/lib/permissions";
 import type { APIRoute } from "astro";
-import { currentUser, json, payload, sameOrigin } from "@/lib/saas/server";
-import { googleToken } from "@/lib/saas/integrations";
+import { currentUser, json, payload, sameOrigin } from "@/lib/api/server";
+import { googleToken } from "@/lib/integrations/connections";
 export const POST: APIRoute = async (ctx) => {
   if (!sameOrigin(ctx)) return json({ error: "Origen inválido" }, 403);
   const user = await currentUser(ctx);
@@ -73,3 +73,5 @@ export const POST: APIRoute = async (ctx) => {
     );
   }
 };
+
+export const GET:APIRoute=async ctx=>{const user=await currentUser(ctx);if(!user||!canWrite(user,"calendar"))return json({error:"No tienes permiso."},403);try{const params=new URLSearchParams({timeMin:new Date().toISOString(),maxResults:"20",singleEvents:"true",orderBy:"startTime"});const response=await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events?"+params,{headers:{Authorization:"Bearer "+await googleToken(ctx)},redirect:"error",signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error();const data=await response.json();return json({events:(data.items||[]).map((e:any)=>({id:e.id,title:e.summary,start:e.start,end:e.end,htmlLink:e.htmlLink}))});}catch{return json({error:"Google Calendar no está conectado o no pudo responder."},503);}};

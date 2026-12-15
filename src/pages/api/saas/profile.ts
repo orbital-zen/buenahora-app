@@ -1,7 +1,7 @@
-import { ecommerceRoles } from "../../../../services/payload/src/ecommerce";
+import { jobTitles } from "../../../../services/payload/src/features/profile/policy";
 import type { APIRoute } from "astro";
-import { currentUser, json, payload, sameOrigin } from "@/lib/saas/server";
-import { formatPhone, validPhone, validAvatar } from "@/lib/saas/formats";
+import { currentUser, json, payload, sameOrigin } from "@/lib/api/server";
+import { formatPhone, validPhone, validAvatar } from "@/lib/utils/formats";
 export const GET: APIRoute = async (ctx) => {
   const user = await currentUser(ctx);
   return user
@@ -21,7 +21,7 @@ export const PATCH: APIRoute = async (ctx) => {
       !body.firstName.trim() ||
       !validPhone(body.phone) ||
       (body.jobTitle &&
-        !ecommerceRoles.some((role) => role.value === body.jobTitle))
+        !jobTitles.some((role) => role.value === body.jobTitle))
     )
       return json({ error: "Revisa el nombre y el teléfono." }, 400);
     if (

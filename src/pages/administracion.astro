@@ -1,6 +1,6 @@
 ---
-import Icon from "@/components/saas/Icon.astro";
-import { currentUser, setting } from "@/lib/saas/server";
+import Icon from "@/components/ui/Icon.astro";
+import { currentUser, setting } from "@/lib/api/server";
 import "@/styles/fonts.css";
 import "@/styles/platform-admin.css";
 import "@/styles/platform-system.css";
@@ -15,11 +15,11 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
 <html lang="es" class="theme-dark" data-theme="dark" style="color-scheme:dark">
   <head>
     <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex,nofollow" /><title>Administración SaaS · Orbital</title>
+    <meta name="robots" content="noindex,nofollow" /><title>Administración SaaS · BuenaHora</title>
   </head>
   <body>
     <a class="skip-link" href="#platform-main">Ir al contenido</a>
-    <aside class="platform-sidebar" aria-label="Navegación de Administración"><a href="/administracion" class="platform-brand"><span aria-hidden="true">✳</span>orbital</a><span class="platform-sidebar-label">Administración SaaS</span><nav aria-label="Administración"><a href="/administracion" aria-current="page"><Icon name="grid" size={18}/>Negocios</a></nav><a class="platform-sidebar-workspace" href="/app"><Icon name="arrow" size={18}/>Volver a mi espacio</a></aside>
+    <aside class="platform-sidebar" aria-label="Navegación de Administración"><a href="/administracion" class="platform-brand"><span aria-hidden="true">✳</span>BuenaHora</a><span class="platform-sidebar-label">Administración SaaS</span><nav aria-label="Administración"><a href="/administracion" aria-current="page"><Icon name="grid" size={18}/>Negocios</a></nav><a class="platform-sidebar-workspace" href="/app"><Icon name="arrow" size={18}/>Volver a mi espacio</a></aside>
     <header class="platform-header">
       <div class="header-brand">
         <h1>Administración</h1>
@@ -52,6 +52,6 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
       <div class="dialog-header"><h2 id="platform-dialog-title"></h2><button id="close-platform-dialog" class="icon-button" type="button" aria-label="Cerrar"><Icon name="close" size={20}/></button></div>
       <div id="platform-dialog-content"></div>
     </dialog>
-    <script>import "@/scripts/platform-admin";</script>
+    <script>import "@/features/platform-admin/client";</script>
   </body>
 </html>

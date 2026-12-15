@@ -1,0 +1,444 @@
+/* Styles retained from the operational interface; scoped to active management. */
+[data-management] #editor-dialog.compact-drawer :is(input:not([type=checkbox],[type=radio],[type=file],[type=color],[type=range]),.reservation-hours select){--dialog-input-radius:var(--settings-input-radius)}
+[data-management] #reservation-settings select{border-radius:var(--field-radius)!important}
+@property --day-gradient-top {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --day-gradient-bottom {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+[data-management] :is(.panel-heading,.scheduling-panel-heading) h2 { font-size: 16px; font-weight: 600; line-height: 1.4; letter-spacing: -.02em; }
+[data-management] :is(.form-grid,.settings-panel,.module-form,#reservation-entry-form,#reservation-create-form,#reservation-state-form) label { font-size: 13px; color: var(--text); font-weight: 500; }
+[data-management] [data-panel=reservations] { max-width: 1600px; }
+[data-management] #reservations-content { display: grid; gap: 24px; }
+[data-management] .scheduling-period { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+[data-management] .scheduling-period p { color: var(--muted); font-size: 13px; }
+[data-management] .scheduling-period label { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+[data-management] .scheduling-period select { min-width: 155px; }
+[data-management] .scheduling-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; }
+[data-management] .scheduling-metric { padding: 20px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+[data-management] .scheduling-metric > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
+[data-management] .scheduling-metric-icon { display: grid; place-items: center; width: 32px; height: 32px; background: var(--surface); border-radius: 8px; flex-shrink: 0; color: var(--muted); }
+[data-management] .scheduling-metric > strong { font-size: 30px; line-height: 1.2; font-weight: 600; letter-spacing: -.04em; overflow-wrap: anywhere; }
+[data-management] .scheduling-metric small { font-size: 12px; line-height: 1.5; color: var(--muted); }
+[data-management] .scheduling-main-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; align-items: stretch; }
+[data-management] .scheduling-panel-heading { padding: 22px 24px 0; display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+[data-management] .scheduling-panel-heading p { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+[data-management] .scheduling-panel-heading .subtle-button { white-space: nowrap; }
+[data-management] .scheduling-chart figure { margin: 24px 20px 20px; }
+[data-management] .scheduling-chart svg { display: block; width: 100%; height: auto; min-height: 190px; }
+[data-management] .scheduling-chart text { font: 11px var(--primary-family); fill: var(--muted); }
+[data-management] .scheduling-gridline { stroke: var(--line); stroke-dasharray: 4 4; }
+[data-management] .scheduling-chart figcaption { margin-top: 12px; color: var(--muted); font-size: 12px; }
+[data-management] .scheduling-legend { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+[data-management] .scheduling-legend i { width: 7px; height: 7px; background: var(--primary); border-radius: 2px; }
+[data-management] :is(.scheduling-upcoming,.scheduling-today) ul { padding: 8px 24px 16px; margin: 0; list-style: none; }
+[data-management] .scheduling-appointment { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+[data-management] .scheduling-appointment:last-child { border-bottom: 0; }
+[data-management] .scheduling-time { display: flex; flex-direction: column; gap: 3px; min-width: 50px; flex-shrink: 0; }
+[data-management] .scheduling-time strong { font-size: 15px; font-weight: 600; }
+[data-management] .scheduling-time small { color: var(--muted); font-size: 11px; }
+[data-management] .scheduling-appointment-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+[data-management] .scheduling-appointment-copy strong { font-weight: 500; font-size: 13px; overflow-wrap: anywhere; }
+[data-management] .scheduling-appointment-copy span { font-size: 12px; color: var(--muted); }
+[data-management] .scheduling-appointment-copy small { color: var(--muted); font-size: 11px; }
+[data-management] .scheduling-appointment-end { display: flex; align-items: flex-end; flex-direction: column; gap: 8px; }
+[data-management] .scheduling-appointment-end .subtle-button { font-size: 11px; }
+[data-management] .reservation-state { display: inline-flex; padding: 4px 8px; font-size: 11px; line-height: 1.4; border: 0; border-radius: 5px; background: var(--surface); color: var(--muted); }
+[data-management] .reservation-state[data-status=confirmed] { background: light-dark(#e8f5ef,#213c33); color: light-dark(#23714e,#9cd6b6); }
+[data-management] .reservation-state[data-status=pending] { background: light-dark(#fff3dc,#423621); color: light-dark(#8a6016,#efd090); }
+[data-management] .reservation-state[data-status=completed] { background: light-dark(#edf0fe,#2b3251); color: light-dark(#4d5fb0,#b4c0ff); }
+[data-management] .scheduling-bottom-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+[data-management] .scheduling-ranking { list-style: none; margin: 0; padding: 22px 24px 26px; display: grid; gap: 22px; }
+[data-management] .scheduling-ranking li > div:first-child { display: flex; align-items: start; justify-content: space-between; gap: 12px; font-size: 13px; }
+[data-management] .scheduling-ranking strong { font-weight: 500; }
+[data-management] .scheduling-ranking li > div > span { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+[data-management] .scheduling-track { margin-top: 9px; height: 5px; background: var(--surface); border-radius: 3px; overflow: hidden; }
+[data-management] .scheduling-track span { display: block; height: 100%; background: light-dark(#a577ef,#9871d0); border-radius: inherit; }
+[data-management] .scheduling-empty { padding: 32px 24px; color: var(--muted); line-height: 1.6; font-size: 13px; }
+[data-management] .scheduling-loading { padding: 36px; display: grid; justify-items: start; gap: 16px; color: var(--muted); }
+[data-management] #reservations-content .reservations-toolbar { margin-bottom: 0; }
+[data-management] #reservations-content .reservation-grid { gap: 20px; }
+[data-management] #reservations-content .reservation-card { padding: 24px; border-radius: var(--ui-radius); }
+[data-management] #reservations-content .reservation-card h2 { font-size: 17px; font-weight: 600; }
+[data-management] #reservations-content .reservation-card p { font-size: 13px; }
+[data-management] #reservations-content .reservation-settings { padding: 28px; max-width: 100%; }
+[data-management] #reservations-content .reservation-settings h2 { font-size: 18px; font-weight: 600; margin-bottom: 22px; }
+[data-management] #reservations-content .reservation-table :is(th,td) { font-size: 13px; padding: 17px 18px; }
+[data-management] #reservations-content .reservation-table small { font-size: 12px; }
+[data-management] .reservation-hours { border-color: var(--line); }
+@media(max-width:900px) {
+  [data-management] .scheduling-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+
+}
+@media(max-width:680px) {
+  [data-management] .scheduling-period { align-items: flex-start; flex-direction: column; }
+  [data-management] .scheduling-period label { width: 100%; justify-content: space-between; }
+  [data-management] .scheduling-metrics { gap: 12px; }
+  [data-management] .scheduling-metric { padding: 16px; }
+  [data-management] .scheduling-metric > strong { font-size: 26px; }
+  [data-management] .scheduling-metric-icon { display: none; }
+  [data-management] .scheduling-bottom-grid { grid-template-columns: 1fr; }
+  [data-management] .scheduling-panel-heading { padding: 20px 18px 0; flex-wrap: wrap; }
+  [data-management] :is(.scheduling-upcoming,.scheduling-today) ul { padding-inline: 18px; }
+  [data-management] .scheduling-appointment { gap: 12px; flex-wrap: wrap; }
+  [data-management] .scheduling-appointment-end { flex-direction: row; width: 100%; justify-content: space-between; padding-left: 62px; }
+  [data-management] .scheduling-chart figure { margin-inline: 12px; }
+  [data-management] #reservations-content .reservation-settings { padding: 20px; }
+  [data-management] [data-panel=reservations] .page-heading > .heading-actions > .button { width: auto; min-width: 40px; height: 40px; font-size: 13px !important; padding: 9px 12px !important; }
+  [data-management] [data-panel=reservations] .page-heading { flex-wrap: wrap; }
+}
+[data-management] #reservations-content .scheduling-metric small { font-size:12px; }
+[data-management] #reservations-content .scheduling-appointment-end .reservation-state { border:0; }
+
+[data-management] .scheduling-upcoming .scheduling-appointment { display:grid;grid-template-columns:50px minmax(0,1fr);gap:10px 12px; }
+[data-management] .scheduling-upcoming .scheduling-appointment-end { grid-column:2;flex-direction:row;align-items:center;justify-content:space-between;gap:8px; }
+[data-management] .scheduling-directory-empty { grid-column:1/-1;text-align:center;padding:64px 24px; }
+[data-management] .scheduling-directory-empty h2 { font-size:18px;font-weight:600;margin-bottom:8px; }
+[data-management] .scheduling-directory-empty p { font-size:13px;color:var(--muted); }
+[data-management] #reservations-content .reservations-toolbar { padding-block:4px;gap:16px; }
+[data-management] #reservations-content .reservations-toolbar form { margin:0; }
+@media(max-width:960px) { [data-management] .scheduling-main-grid { grid-template-columns:1fr; } }
+[data-management] #reservations-content .reservation-card p:empty { display:none; }
+[data-management] .scheduling-today { overflow:hidden; }
+[data-management] .scheduling-today .scheduling-panel-heading h2 { font-size:20px; }
+[data-management] .scheduling-today ul { max-height:280px;overflow-y:auto;scrollbar-width:thin; }
+[data-management] .scheduling-main-grid > .panel { min-width:0;display:flex;flex-direction:column;height:100%; }
+[data-management] .scheduling-chart figure { flex:1;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:24px; }
+[data-management] .scheduling-chart .sales-chart { aspect-ratio:610 / 210;min-height:190px; }
+[data-management] .scheduling-upcoming ul { height:290px;overflow-y:auto;scrollbar-width:thin; }
+[data-management] .scheduling-metric { border:0; }
+[data-management] .scheduling-metric > strong { font-variant-numeric:tabular-nums; }
+[data-management] .scheduling-bottom-grid > .panel { height:100%; }
+[data-management] .booking-detail-facts { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:0; }
+[data-management] .booking-detail-facts dt { font-size:12px;color:var(--muted); }
+[data-management] .booking-detail-facts dd { margin:4px 0 0;font-size:14px;overflow-wrap:anywhere; }
+[data-management] .reservation-table .commerce-pill { font-size:11px;border:0; }
+[data-management] :is(.scheduling-chart,.scheduling-today,.scheduling-upcoming,.reservation-grid) ::selection { background:#d8c5ff;color:#261344; }
+@media(max-width:680px) {
+  [data-management] .scheduling-today .scheduling-panel-heading { align-items:center; }
+  [data-management] .scheduling-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  [data-management] .scheduling-appointment-copy { min-width:130px; }
+  [data-management] .scheduling-upcoming ul { height:auto;max-height:350px; }
+}
+
+[data-management] .scheduling-line-chart { --chart-color:light-dark(#6e00fe,#b88bff); }
+[data-management] .scheduling-chart text { font-size:12px; }
+[data-management] .scheduling-data { margin-top:16px;color:var(--muted);font-size:12px; }
+[data-management] .scheduling-data summary { cursor:pointer; }
+[data-management] .scheduling-data[open] { max-height:280px;overflow:auto; }
+[data-management] .scheduling-data table { width:100%;margin-top:12px;border-collapse:collapse;font-variant-numeric:tabular-nums; }
+[data-management] .scheduling-data :is(th,td) { text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:12px; }
+@media(max-width:680px) { [data-management] .scheduling-chart text { font-size:20px; } }
+
+[data-management] .booking-history { margin-top:24px;font-size:13px; }
+[data-management] .booking-history summary { cursor:pointer; }
+[data-management] .booking-history ol { list-style:none;padding:0;display:grid;gap:16px;margin-top:18px; }
+[data-management] .booking-history time { display:block;color:var(--muted);font-size:12px;margin-top:4px; }
+
+[data-management] .service-duration-options { border:0;border-radius:12px;padding:20px;background:var(--surface);margin:8px 0;min-width:0; }
+[data-management] .service-duration-options legend { font-size:14px;font-weight:600;padding:0 4px; }
+[data-management] .catalog-category-label { font-size:12px;color:var(--muted); }
+[data-management] #catalog-search { flex-wrap:wrap; }
+[data-management] .editor-dialog .booking-extra-row { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; align-items: center; gap: 1rem; padding-block: .75rem; }
+[data-management] .editor-dialog .booking-extra-row > span { display: grid; gap: .35rem; }
+[data-management] .editor-dialog .booking-extra-row small { color: var(--muted); }
+[data-management] .editor-dialog .booking-extra-row input { width: 100%; }
+[data-management] .booking-extras-summary { padding-block: .5rem; }
+[data-management] .booking-extras-summary h3 { margin-bottom: .5rem; }
+[data-management] .catalog-image-frame { position:relative;display:grid;place-content:center;gap:8px;aspect-ratio:3/2;background:var(--surface);border-radius:10px;overflow:hidden;color:var(--muted);text-align:center;font-size:12px;margin-bottom:8px; }
+[data-management] .catalog-image-frame svg { margin-inline:auto; }
+[data-management] .catalog-image-frame img { position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--surface); }
+[data-management] .reservation-card > .heading-actions:last-child { margin-top:auto; }
+[data-management] .catalog-image-editor { border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px; }
+[data-management] .catalog-image-editor legend { font-size:14px;font-weight:600;margin-bottom:12px; }
+[data-management] .catalog-image-preview { display:grid;place-items:center;position:relative;width:100%;height:180px;border-radius:12px;overflow:hidden;background:var(--surface);color:var(--muted); }
+[data-management] .catalog-image-preview img { position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--surface); }
+[data-management] .catalog-image-preview img[hidden] { display:none; }
+[data-management] .catalog-image-editor button { justify-self:start; }
+[data-management] .catalog-image-editor input[type=file] { width:100%;min-width:0; }
+[data-management] .catalog-image-editor input::file-selector-button { border:0;border-radius:999px;padding:8px 12px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer;margin-right:10px; }
+
+[data-management] .package-includes { list-style:none;padding:0;margin:0;display:grid;gap:12px;font-size:13px; }
+[data-management] .package-includes li { display:grid;gap:3px;overflow-wrap:anywhere; }
+[data-management] .package-includes small { color:var(--muted);font-size:12px; }
+[data-management] .package-sessions-editor,[data-management] .package-session-row { border:0;padding:0;margin:0;min-width:0;display:grid;gap:14px; }
+[data-management] .package-sessions-editor > legend { font-size:15px;font-weight:600;margin-bottom:12px; }
+[data-management] .package-session-row { padding-block:16px;border-bottom:1px solid var(--line); }
+[data-management] .package-session-row legend { font-size:13px;color:var(--muted); }
+[data-management] .package-session-row button,[data-management] .package-sessions-editor > button { justify-self:start; }
+
+[data-management] .payment-hold-note { padding:16px;border-radius:12px;background:var(--surface);display:grid;gap:8px; }
+[data-management] .payment-hold-note p { margin:0;font-size:13px;line-height:1.6; }
+
+
+
+[data-management] :is(#store-navigation,#scheduling-navigation,#creative-navigation,#company-navigation) {display:none;}
+[data-management][data-ui-module=scheduling] #scheduling-navigation {display:block;}
+[data-management] #reservations-content .reservations-toolbar {display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:1rem;background:var(--card);border-radius:1.25rem;}
+[data-management] #catalog-search {display:flex;align-items:center;gap:.5rem;flex:1;min-width:15rem;}
+[data-management] #catalog-search label {flex:1;max-width:19rem;min-width:0;}
+[data-management] #catalog-search :is(input,select) {width:100%;background-color:var(--surface);border:0;font-size:.8125rem;}
+[data-management] #reservations-content .catalog-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:1.25rem;align-items:stretch;}
+[data-management] #reservations-content .reservation-card {padding:1.375rem;gap:1rem;border:0;border-radius:1.25rem;min-width:0;}
+[data-management] #reservations-content .reservation-card h2 {font-size:1.0625rem;line-height:1.45;font-weight:600;margin:0;overflow-wrap:anywhere;}
+[data-management] .catalog-card-heading {display:flex;align-items:start;justify-content:space-between;gap:1rem;position:relative;}
+[data-management] .catalog-symbol {width:3rem;height:3rem;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--primary) 10%,var(--card));color:var(--primary);border-radius:1rem;}
+[data-management] .catalog-card-heading .catalog-image-frame {width:100%;height:9rem;aspect-ratio:auto;margin:0;background:var(--surface);border-radius:.875rem;}
+[data-management] .has-image .catalog-status {position:absolute;right:.5rem;top:.5rem;background:var(--card);}
+[data-management] .catalog-status {display:inline-flex;align-items:center;gap:.375rem;padding:.25rem .5rem;border-radius:2rem;background:var(--surface);color:var(--muted);font-size:.6875rem;white-space:nowrap;}
+[data-management] .catalog-status i {width:.375rem;height:.375rem;border-radius:50%;background:var(--muted);}
+[data-management] .catalog-status.is-active i {background:light-dark(#25845c,#75c9a4);}
+[data-management] #reservations-content .catalog-description {color:var(--muted);font-size:.8125rem;margin:0;line-height:1.6;}
+[data-management] .catalog-price {display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin-top:auto;}
+[data-management] .catalog-price strong {font-size:1.5rem;font-weight:600;letter-spacing:-.035em;}
+[data-management] .catalog-price > :is(span,small) {font-size:.75rem;color:var(--muted);}
+[data-management] .catalog-price small {flex-basis:100%;}
+[data-management] .catalog-facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:0;padding:1rem 0;border-block:1px solid var(--line);}
+[data-management] .catalog-facts dt {display:flex;align-items:center;gap:.375rem;font-size:.6875rem;color:var(--muted);margin-bottom:.375rem;}
+[data-management] .catalog-facts dd {margin:0;font-size:.8125rem;font-weight:500;}
+[data-management] .catalog-card-footer {display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:auto;min-height:2.5rem;}
+[data-management] .catalog-card-footer > span {display:flex;gap:.375rem;align-items:center;}
+[data-management] .catalog-card-footer small {font-size:.6875rem;color:var(--muted);}
+[data-management] .catalog-copy {display:grid;place-items:center;width:2.25rem;height:2.25rem;border:0;background:transparent;border-radius:50%;color:var(--muted);cursor:pointer;}
+[data-management] .catalog-copy:hover {background:var(--surface);color:var(--primary);}
+[data-management] .catalog-package-content {font-size:.8125rem;}
+[data-management] .catalog-package-content summary {cursor:pointer;color:var(--muted);padding:.375rem 0;}
+[data-management] .catalog-package-content ul {padding-top:.75rem;}
+[data-management] #reservations-content .category-copy h2 {font-size:.9375rem;overflow-wrap:anywhere;}
+[data-management] .catalog-person-top {display:flex;justify-content:space-between;align-items:center;}
+[data-management] .catalog-contact {display:grid;gap:.75rem;margin:0;}
+[data-management] .catalog-contact div {display:flex;gap:.5rem;align-items:center;font-size:.8125rem;color:var(--muted);}
+[data-management] .catalog-contact :is(dt,dd) {margin:0;overflow-wrap:anywhere;min-width:0;}
+[data-management] #reservations-content .reservation-settings {padding:1.75rem;gap:1.75rem;max-width:64rem;}
+[data-management] .reservation-settings > .form-grid {gap:1.5rem;}
+[data-management] .reservation-hours {border:0!important;border-radius:1.25rem;padding:1.25rem!important;background:var(--surface);margin:0;min-width:0;}
+[data-management] .reservation-hours > h2 {font-size:1rem;font-weight:600;margin:0 0 1rem;}
+[data-management] .reservation-period {display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:1rem;align-items:end;padding:1rem;background:var(--card);border-radius:.875rem;margin-bottom:.75rem;}
+[data-management] .reservation-period label {display:grid;gap:.5rem;font-size:.75rem;min-width:0;}
+[data-management] .reservation-period :is(input,select) {min-width:0;width:100%;margin:0;font-size:.8125rem;}
+[data-management] .reservation-period[data-date-period] {grid-template-columns:1.2fr auto 1fr 1fr auto;}
+[data-management] .reservation-hours .section-note {background:transparent;padding:.75rem 0;color:var(--muted);border:0;}
+@media(max-width:760px) { [data-management] #catalog-search {flex-wrap:wrap;min-width:0;} [data-management] #catalog-search label {flex-basis:100%;max-width:none;} [data-management] .category-row .catalog-status {display:none;} [data-management] .reservation-period,[data-management] .reservation-period[data-date-period] {grid-template-columns:1fr 1fr;gap:.75rem;padding:.875rem;} [data-management] .reservation-period label:first-child {grid-column:1/-1;} [data-management] .reservation-period > button {justify-self:end;grid-column:2;} [data-management] #reservations-content .reservation-settings {padding:1.25rem;} }
+[data-management] .scheduling-line-chart path[stroke] {stroke:var(--primary);}
+[data-management] .catalog-symbol {color:var(--accent-text);}
+[data-management] .scheduling-line-chart path[stroke] {stroke:var(--chart-color);}
+[data-management] #reservations-content .catalog-product-card > h2 {min-height:3rem;}
+[data-management] .catalog-category-label {display:block;font-size:.75rem;line-height:1.25;min-height:1rem;color:var(--muted);margin-top:-.5rem;}
+@media(max-width:760px){
+ [data-management] #reservations-content .reservations-toolbar {display:grid;grid-template-columns:minmax(0,1fr);}
+ [data-management] #catalog-search {display:grid;grid-template-columns:minmax(0,1fr);width:100%;}
+ [data-management] #catalog-search label {width:100%;max-width:none;}
+ [data-management] #catalog-search :is(input,select) {min-width:0;width:100%;}
+ [data-management] .reservations-toolbar > .heading-actions {justify-content:space-between;}
+}
+[data-management] #reservations-content .scheduling-today {background:light-dark(#dfeee9,#203c36);color:light-dark(#183e33,#e4f5ed);border:0;}
+[data-management] .scheduling-today :is(p,small,.scheduling-appointment-meta) {color:inherit;}
+[data-management] .category-children .catalog-symbol {display:none;}
+[data-management] #reservations-content .scheduling-today :is(h2,p,small,strong,span,a) {color:inherit;}
+[data-management] #reservations-content .scheduling-priority-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;align-items:stretch;}
+[data-management] #reservations-content .scheduling-upcoming {background:light-dark(#e5eafb,#29334b);color:light-dark(#28375b,#e7ecfa);border:0;}
+[data-management] #reservations-content .scheduling-upcoming :is(h2,p,small,strong,span) {color:inherit;}
+[data-management] #reservations-content .scheduling-main-grid {display:block;}
+[data-management] .scheduling-priority-grid .scheduling-panel-heading {flex-wrap:wrap;gap:.75rem;}
+[data-management] .scheduling-ranking {display:grid;gap:1.25rem;}
+[data-management] .scheduling-ranking .scheduling-track {height:.625rem;border-radius:2rem;margin-top:.75rem;overflow:hidden;background:var(--surface);}
+[data-management] .scheduling-ranking .scheduling-track span {height:100%;border-radius:2rem;background:var(--primary);}
+[data-management] #editor-dialog .booking-detail-heading {display:grid;gap:.75rem;margin-bottom:1.75rem;}
+[data-management] #editor-dialog .booking-detail-heading .commerce-pill {justify-self:start;}
+[data-management] #editor-dialog .booking-detail-heading :is(h2,p) {margin:0;}
+[data-management] #editor-dialog #reservation-state-form {gap:1.25rem;}
+[data-management] #editor-dialog .booking-time-summary {display:grid;grid-template-columns:1fr 1fr;gap:1rem;padding:1.25rem;background:var(--surface);border-radius:1rem;order:-1;}
+[data-management] #editor-dialog .booking-time-summary > div {display:grid;gap:.5rem;align-content:start;}
+[data-management] #editor-dialog .booking-time-summary :is(span,small) {font-size:.75rem;color:var(--muted);}
+[data-management] #editor-dialog .booking-time-summary strong {font-size:1rem;line-height:1.4;}
+[data-management] #editor-dialog .booking-extras-summary {padding:1rem;background:var(--surface);border-radius:1rem;}
+[data-management] #editor-dialog .booking-extras-summary h3 {font-size:.875rem;margin:0 0 .75rem;font-weight:600;}
+[data-management] #editor-dialog .booking-extras-summary p {font-size:.8125rem;margin:.5rem 0;}
+[data-management] #editor-dialog .booking-detail-facts {display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin:.5rem 0;}
+[data-management] #editor-dialog .booking-detail-facts dt {font-size:.75rem;color:var(--muted);margin-bottom:.375rem;}
+[data-management] #editor-dialog .booking-detail-facts dd {font-size:.875rem;margin:0;overflow-wrap:anywhere;}
+[data-management] .scheduling-customers td {padding:1rem;}
+@media(max-width:760px){[data-management] #reservations-content .scheduling-priority-grid{grid-template-columns:1fr;}[data-management] #editor-dialog .booking-time-summary{grid-template-columns:1fr;}[data-management] .scheduling-customers{min-width:40rem;}}
+@media(max-width:760px){
+ [data-management] #reservations-content .scheduling-upcoming ul {height:auto;max-height:none;}
+}
+[data-management] #reservations-content .scheduling-today {background:#183c39;color:#fff;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-panel-heading {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.75rem;padding:1.5rem 1.5rem 0;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-panel-heading h2 {font-size:1.0625rem;margin:0;line-height:1.35;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-panel-heading p {font-size:.75rem;line-height:1.5;margin:.5rem 0 0;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-panel-heading > button {margin:0;padding:.5rem .625rem;font-size:.6875rem;min-height:2rem;border:0;border-radius:999rem;white-space:nowrap;}
+[data-management] #reservations-content .scheduling-today :is(.button,.subtle-button) {background:#ffffff17;color:#fff;}
+[data-management] #reservations-content .scheduling-priority-grid ul {padding:1rem 1.5rem 1.5rem;margin:0;list-style:none;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment {display:grid;grid-template-columns:3.5rem minmax(0,1fr);gap:.75rem 1rem;padding:1.125rem 0;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent);align-items:start;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment:last-child {border:0;padding-bottom:0;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-time {display:grid;gap:.375rem;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-time strong {font-size:1.125rem;font-variant-numeric:tabular-nums;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-time small {font-size:.6875rem;line-height:1.5;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment-copy {gap:.375rem;min-width:0;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment-copy strong {font-weight:600;font-size:.875rem;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment-copy :is(span,small) {font-size:.75rem;color:inherit;opacity:.8;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment-end {grid-column:2;display:flex;flex-direction:row;align-items:center;justify-content:space-between;width:100%;padding:0;gap:.5rem;}
+[data-management] #reservations-content .scheduling-today .commerce-pill {background:#ffffff20;color:#fff;}
+[data-management] #reservations-content .scheduling-ranking .scheduling-track span {background:linear-gradient(90deg,color-mix(in srgb,var(--primary) 45%,#c2e7ff),var(--primary));}
+@media(max-width:760px){[data-management] #reservations-content .scheduling-priority-grid .scheduling-panel-heading {padding:1.25rem 1.125rem 0;}[data-management] #reservations-content .scheduling-priority-grid ul {padding:1rem 1.125rem 1.25rem;}}
+[data-management] #reservations-content .scheduling-today .scheduling-panel-heading,
+[data-management] #reservations-content .scheduling-today .scheduling-panel-heading > div {color:#fff;}
+[data-management] #reservations-content .scheduling-today :is(.button,.subtle-button) {background:#ffffff17!important;color:#fff!important;}
+[data-management] #reservations-content .scheduling-priority-grid ul {height:auto;max-height:26rem;overflow-y:auto;}
+[data-management] #reservations-content .scheduling-today :is(h2,p,.button,.subtle-button) {color:#fff!important;}
+[data-management] #reservations-content .scheduling-today {background:var(--primary);color:var(--primary-ink);}
+[data-management] #reservations-content .scheduling-today :is(h2,p,.button,.subtle-button) {color:var(--primary-ink)!important;}
+[data-management] #reservations-content .scheduling-today .scheduling-panel-heading,
+[data-management] #reservations-content .scheduling-today .scheduling-panel-heading > div {color:var(--primary-ink);}
+[data-management] #reservations-content .scheduling-person-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.375rem .625rem;}
+[data-management] #reservations-content .scheduling-person-heading .commerce-pill {opacity:1;font-size:.625rem;white-space:nowrap;flex:none;}
+[data-management] #reservations-content .scheduling-appointment-end {justify-content:flex-end;}
+[data-management] #reservations-content .scheduling-upcoming {--upcoming-bg:light-dark(#e5eafb,#29334b);background:var(--upcoming-bg);}
+[data-management] #reservations-content .scheduling-upcoming-scroll {position:relative;min-height:0;}
+[data-management] #reservations-content .scheduling-upcoming-scroll ul {scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--primary) 65%,var(--upcoming-bg)) var(--upcoming-bg);scrollbar-gutter:stable;overscroll-behavior:contain;max-height:26rem;padding-bottom:2.5rem;}
+[data-management] #reservations-content .scheduling-upcoming-scroll ul::-webkit-scrollbar {width:8px;}
+[data-management] #reservations-content .scheduling-upcoming-scroll ul::-webkit-scrollbar-thumb {background:color-mix(in srgb,var(--primary) 65%,var(--upcoming-bg));border:2px solid var(--upcoming-bg);border-radius:999rem;}
+[data-management] #reservations-content .scheduling-upcoming-scroll.has-more:after {content:'';position:absolute;pointer-events:none;inset:auto 8px 0 0;height:4rem;background:linear-gradient(transparent,var(--upcoming-bg));border-radius:0 0 1.25rem 1.25rem;}
+
+[data-management] #reservations-content .scheduling-upcoming-scroll ul {overflow-y:scroll;}
+
+@supports selector(::-webkit-scrollbar) {
+[data-management] #reservations-content .scheduling-upcoming-scroll ul {scrollbar-width:auto;scrollbar-color:auto;}
+[data-management] #reservations-content .scheduling-upcoming-scroll ul::-webkit-scrollbar-track {background:color-mix(in srgb,var(--primary) 10%,var(--upcoming-bg));border-radius:999rem;}
+}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-panel-heading h2 {margin-bottom:0!important;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-panel-heading p {margin-top:0;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-person-heading .commerce-pill {font-size:.625rem!important;line-height:1.2;padding:.25rem .5rem;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment-copy {gap:.125rem;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment-copy > :is(span,small) {margin:0;line-height:1.35;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment-end {justify-content:flex-end;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment-end .subtle-button {padding:.375rem .75rem!important;min-height:2rem;font-size:.75rem;font-weight:600;border-radius:999rem;background:#ffffff80;color:inherit;}
+[data-management] #reservations-content .scheduling-today .scheduling-appointment-end .subtle-button {background:#ffffff28!important;}
+[data-management] #reservations-content .overflow-hint {margin:0 .75rem .875rem;}
+[data-management] #reservations-content .scheduling-upcoming-scroll {--scroll-bg:var(--upcoming-bg);}
+[data-management] #reservations-content .scheduling-today-scroll {--scroll-bg:var(--primary);--scroll-thumb:var(--primary-ink);}
+[data-management] #reservations-content .overflow-hint > ul {padding:1rem .75rem 2rem;margin:0;height:auto;max-height:24rem;overflow-y:auto;}
+[data-management] #reservations-content .scheduling-upcoming-scroll.has-more:after {content:'';position:absolute;pointer-events:none;inset:auto 8px 0 0;height:3rem;background:linear-gradient(transparent,var(--scroll-bg));border-radius:0;}
+@supports selector(::-webkit-scrollbar) {
+[data-management] #reservations-content .overflow-hint > ul {scrollbar-width:auto;scrollbar-color:auto;}
+[data-management] #reservations-content .overflow-hint > ul::-webkit-scrollbar-thumb {background:color-mix(in srgb,var(--scroll-thumb) 65%,var(--scroll-bg));border:2px solid var(--scroll-bg);border-radius:999rem;}
+[data-management] #reservations-content .overflow-hint > ul::-webkit-scrollbar-track {background:color-mix(in srgb,var(--scroll-thumb) 10%,var(--scroll-bg));border-radius:999rem;}
+}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment {grid-template-columns:5.5rem minmax(0,1fr) auto;gap:.75rem;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-time {grid-column:1;grid-row:1;min-width:0;justify-items:start;gap:.375rem;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment-copy {grid-column:2;grid-row:1;min-width:0;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment-end {grid-column:3;grid-row:1;align-self:start;justify-self:end;width:auto;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-time .booking-status {background:#ececf3;color:#444457;opacity:1;font-size:.625rem!important;line-height:1.2;padding:.25rem .5rem;white-space:nowrap;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-time .booking-status[data-booking-status=confirmed] {background:#d7f8e5;color:#145737;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-time .booking-status[data-booking-status=pending] {background:#fff1b4;color:#73530b;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-time .booking-status[data-booking-status=canceled] {background:#ffe0e4;color:#922b38;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-time .booking-status[data-booking-status=completed] {background:#dceaff;color:#244f90;}
+[data-management] #reservations-content .scheduling-priority-grid .scheduling-time .booking-status[data-booking-status=no_show] {background:#e9e1f4;color:#58426f;}
+[data-management] #reservations-content .scheduling-bottom-grid .scheduling-panel-heading h2 {margin-bottom:0!important;}
+[data-management] #reservations-content .scheduling-bottom-grid .scheduling-panel-heading p {margin:0!important;}
+@media(max-width:600px){[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment {grid-template-columns:5rem minmax(0,1fr) auto;gap:.5rem;}[data-management] #reservations-content .scheduling-priority-grid .scheduling-appointment-end .subtle-button{padding:.375rem .5rem!important;font-size:.6875rem;}}
+[data-management] :is(.demo-notice,.reservation-demo-note) {background:#fff!important;color:#334155!important;border:0;border-radius:1.25rem;}
+[data-management] #reservations-content .scheduling-upcoming .booking-status[data-booking-status] {background:var(--primary)!important;color:#fff!important;}
+[data-management] #reservations-content .scheduling-insights-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;align-items:start;}
+[data-management] #reservations-content .scheduling-insights-grid .scheduling-bottom-grid {display:grid;grid-template-columns:1fr;gap:1.25rem;margin:0;}
+[data-management] #reservations-content .scheduling-insights-grid .scheduling-chart .scheduling-panel-heading {flex-wrap:wrap;}
+[data-management] #reservations-content .scheduling-insights-grid .scheduling-chart figure {margin-inline:1rem;}
+[data-management] #reservations-content .overflow-hint > ul::-webkit-scrollbar-thumb {border:0!important;}
+[data-management] #reservations-content #reservation-settings {background:transparent;border:0;padding:0;display:grid;gap:1.5rem;max-width:none;}
+[data-management] #reservation-settings .reservation-preferences {background:#fff;padding:1.75rem;color:#232630;}
+[data-management] #reservation-settings .reservation-preferences .form-grid {gap:1.5rem;}
+[data-management] #reservation-settings .reservation-hours {background:var(--sidebar-bg);border:0;margin:0;border-radius:1.25rem;padding:1.75rem;}
+@media(max-width:760px){[data-management] #reservations-content .scheduling-insights-grid{grid-template-columns:1fr;}[data-management] #reservation-settings :is(.reservation-preferences,.reservation-hours){padding:1.25rem;}}
+[data-management] #reservation-settings .reservation-preferences {--card:#fff;--text:#232630;--surface:#f5f6f8;--muted:#526170;--line:#dce1e8;}
+[data-management] #reservation-settings .reservation-preferences :is(h2,p,small,label) {color:#232630!important;}
+[data-management] #reservations-content .scheduling-upcoming {--upcoming-bg:var(--card);background:var(--upcoming-bg);color:var(--text);}
+[data-management] #reservations-content .scheduling-upcoming .scheduling-appointment-end button {background:light-dark(#e5eafb,#34415d)!important;color:light-dark(#344866,#edf3ff)!important;}
+[data-management] #reservations-content .scheduling-metric-trend {margin-top:auto;display:flex;gap:.5rem;align-items:center;}
+[data-management] #reservations-content .scheduling-metric-trend > span {font-size:.625rem;color:var(--muted);flex:1;}
+[data-management] #reservations-content .scheduling-metric-trend svg {width:45%;height:2.5rem;overflow:visible;}
+[data-management] #reservations-content .chart-instruction {font-size:.6875rem;color:var(--muted);margin:.5rem 0;}
+[data-management] #reservations-content .scheduling-data summary {display:inline-flex;align-items:center;gap:.5rem;padding:.625rem .875rem;background:var(--secondary);border-radius:999rem;cursor:pointer;font-size:.75rem;}
+[data-management] #reservations-content .scheduling-data summary:before {content:'+';}
+[data-management] #reservations-content .scheduling-data[open] summary:before {content:'−';}
+@media(max-width:1024px) {
+ [data-management] .sidebar nav > :is(#store-navigation,#company-navigation,#creative-navigation,#scheduling-navigation):not([hidden]) {display:block;}
+}
+[data-management] #scheduling-period {font-size:.8125rem;padding-inline-start:1.125rem;}
+[data-management] .scheduling-chart .chart-tabs {margin:.75rem 1rem;flex-wrap:wrap;}
+[data-management] .scheduling-chart [role=tabpanel][hidden] {display:none;}
+[data-management] .scheduling-chart .scheduling-data {overflow:auto;margin:1rem;}
+[data-management] #reservations-content .scheduling-kpis .metric-card {
+  display:flex;
+  flex-direction:column;
+}
+[data-management] #reservations-content .scheduling-kpis .metric-bottom {
+  flex-wrap:nowrap;
+  white-space:normal;
+  padding-top:.5rem;
+  margin-top:auto;
+}
+[data-management] #reservations-content .scheduling-kpis .sparkline {
+  display:block;
+}
+[data-management] .scheduling-daily-comparison {
+  margin:1rem;
+}
+[data-management] .scheduling-daily-comparison svg {
+  display:block;
+  width:100%;
+}
+[data-management] .scheduling-daily-comparison svg text {
+  font-size:12px;
+  fill:var(--muted);
+}
+[data-management] .scheduling-daily-comparison .scheduled-bar {fill:var(--chart-color);}
+[data-management] .scheduling-daily-comparison .canceled-bar {fill:light-dark(#b24e30,#f29072);}
+[data-management] .scheduling-daily-comparison .comparison-sample:is(:hover,:focus-visible,.chart-sample-active) {
+  fill:color-mix(in srgb,var(--chart-color) 9%,transparent);
+  stroke:transparent;
+}
+[data-management] .scheduling-comparison-legend {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.875rem;
+  margin-bottom:.625rem;
+  font-size:.75rem;
+  color:var(--muted);
+}
+[data-management] .scheduling-comparison-legend span::before {
+  content:"";
+  display:inline-block;
+  width:.55rem;
+  height:.55rem;
+  margin-inline-end:.375rem;
+  border-radius:2px;
+  background:var(--chart-color);
+}
+[data-management] .scheduling-comparison-legend span + span::before {background:light-dark(#b24e30,#f29072);}
+[data-management] :is(#workspace-main,#editor-dialog) :is(#receipts-table .button.outline,.reservation-hours .button.outline[data-add-exception]) {
+  border-color:color-mix(in srgb,var(--outline-color) 38%,transparent)!important;
+}
+[data-management] #catalog-search .filter-search {max-width:19rem;}
+html.theme-dark [data-management] #reservations-content .scheduling-today {
+  background:#3e2468!important;color:#f2eaff!important;--primary-ink:#f2eaff;--scroll-bg:#3e2468;
+}
+html.theme-dark [data-management] #reservations-content .scheduling-upcoming .booking-status[data-booking-status] {color:#231733!important;}
+html.theme-dark [data-management] #reservation-settings .reservation-preferences {
+  background:#252530!important;--card:#252530;--text:#eceaf4;--surface:#1d1d27;--muted:#b8b3c7;--line:#44404f;color:#eceaf4;
+}
+html.theme-dark [data-management] #reservation-settings .reservation-preferences :is(h2,p,small,label) {color:#eceaf4!important;}
+[data-management] .scheduling-daily-comparison .scheduled-bar {fill:url(#scheduling-scheduled-gradient);}
+[data-management] .scheduling-daily-comparison .canceled-bar {fill:url(#scheduling-canceled-gradient);}
+[data-management] .scheduling-canceled-stop {stop-color:light-dark(#b24e30,#f29072);}
+[data-management] .scheduling-comparison-bar {transform-box:fill-box;transform-origin:bottom;animation:orbita-poll-rise .55s cubic-bezier(.18,.75,.24,1) both;animation-delay:calc(var(--index) * 35ms);}
+[data-management] .scheduling-daily-comparison .scheduling-gridline {stroke-dasharray:none;}
+@media(prefers-reduced-motion:reduce){[data-management] .scheduling-comparison-bar {animation:none;}}
+[data-management] #reservations-content .scheduling-upcoming > .scheduling-panel-heading > .subtle-button {background:transparent!important;border:1px solid var(--outline-color)!important;border-radius:999px;color:var(--text)!important;padding:10px 20px;min-height:40px;}
+[data-management] #reservations-content .scheduling-ranking .scheduling-track {height:4px;}
+

@@ -1,5 +1,5 @@
 ---
-import Auth from "@/components/saas/Auth.astro";
+import Auth from "@/features/auth/components/Auth.astro";
 Astro.response.headers.set("Referrer-Policy", "no-referrer");
 Astro.response.headers.set("Cache-Control", "no-store");
 const business = Astro.url.searchParams.get("negocio") || "";

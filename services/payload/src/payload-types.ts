@@ -74,11 +74,7 @@ export interface Config {
     documents: Document;
     integrations: Integration;
     deliveries: Delivery;
-    comments: Comment;
     notifications: Notification;
-    polls: Poll;
-    'poll-votes': PollVote;
-    vault: Vault;
     files: File;
     'workspace-files': WorkspaceFile;
     'workspace-folders': WorkspaceFolder;
@@ -96,11 +92,7 @@ export interface Config {
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
     integrations: IntegrationsSelect<false> | IntegrationsSelect<true>;
     deliveries: DeliveriesSelect<false> | DeliveriesSelect<true>;
-    comments: CommentsSelect<false> | CommentsSelect<true>;
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
-    polls: PollsSelect<false> | PollsSelect<true>;
-    'poll-votes': PollVotesSelect<false> | PollVotesSelect<true>;
-    vault: VaultSelect<false> | VaultSelect<true>;
     files: FilesSelect<false> | FilesSelect<true>;
     'workspace-files': WorkspaceFilesSelect<false> | WorkspaceFilesSelect<true>;
     'workspace-folders': WorkspaceFoldersSelect<false> | WorkspaceFoldersSelect<true>;
@@ -199,6 +191,9 @@ export interface User {
   deletedAt?: string | null;
   jobTitle?:
     | (
+        | 'professional'
+        | 'reception'
+        | 'management'
         | 'propietario-tienda'
         | 'gerente-ecommerce'
         | 'gestor-catalogo'
@@ -307,22 +302,6 @@ export interface Delivery {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "comments".
- */
-export interface Comment {
-  id: number;
-  workspace: number | Workspace;
-  privateOwner?: string | null;
-  taskId: string;
-  author: number | User;
-  authorName: string;
-  text: string;
-  mentions?: (number | User)[] | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "notifications".
  */
 export interface Notification {
@@ -338,64 +317,6 @@ export interface Notification {
   commentId?: string | null;
   text: string;
   readAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "polls".
- */
-export interface Poll {
-  id: number;
-  workspace: number | Workspace;
-  authorId: string;
-  question: string;
-  options:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  recipients:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "poll-votes".
- */
-export interface PollVote {
-  id: number;
-  key: string;
-  pollId: string;
-  userId: string;
-  option: number;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "vault".
- */
-export interface Vault {
-  id: number;
-  deletedAt?: string | null;
-  workspace: number | Workspace;
-  /**
-   * Cifrado AES-GCM. No introducir contraseñas sin cifrar.
-   */
-  credentials: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -502,24 +423,8 @@ export interface PayloadLockedDocument {
         value: number | Delivery;
       } | null)
     | ({
-        relationTo: 'comments';
-        value: number | Comment;
-      } | null)
-    | ({
         relationTo: 'notifications';
         value: number | Notification;
-      } | null)
-    | ({
-        relationTo: 'polls';
-        value: number | Poll;
-      } | null)
-    | ({
-        relationTo: 'poll-votes';
-        value: number | PollVote;
-      } | null)
-    | ({
-        relationTo: 'vault';
-        value: number | Vault;
       } | null)
     | ({
         relationTo: 'files';
@@ -689,21 +594,6 @@ export interface DeliveriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "comments_select".
- */
-export interface CommentsSelect<T extends boolean = true> {
-  workspace?: T;
-  privateOwner?: T;
-  taskId?: T;
-  author?: T;
-  authorName?: T;
-  text?: T;
-  mentions?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "notifications_select".
  */
 export interface NotificationsSelect<T extends boolean = true> {
@@ -718,42 +608,6 @@ export interface NotificationsSelect<T extends boolean = true> {
   commentId?: T;
   text?: T;
   readAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "polls_select".
- */
-export interface PollsSelect<T extends boolean = true> {
-  workspace?: T;
-  authorId?: T;
-  question?: T;
-  options?: T;
-  recipients?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "poll-votes_select".
- */
-export interface PollVotesSelect<T extends boolean = true> {
-  key?: T;
-  pollId?: T;
-  userId?: T;
-  option?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "vault_select".
- */
-export interface VaultSelect<T extends boolean = true> {
-  deletedAt?: T;
-  workspace?: T;
-  credentials?: T;
   updatedAt?: T;
   createdAt?: T;
 }

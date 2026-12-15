@@ -1,5 +1,6 @@
+import {retiredRoute} from "@/features/settings/retired";
 import { defineMiddleware } from "astro:middleware";
-import { currentUser } from "@/lib/saas/server";
+import { currentUser } from "@/lib/api/server";
 
 const hardened = (response: Response) => {
   try {
@@ -10,6 +11,7 @@ const hardened = (response: Response) => {
 };
 export const onRequest = defineMiddleware(async (ctx, next) => {
   const path = ctx.url.pathname;
+  if(retiredRoute(path))return hardened(new Response(path.startsWith('/api/')?JSON.stringify({error:'Esta función ya no está disponible en BuenaHora.'}):'Esta función ya no forma parte de BuenaHora.',{status:410,headers:{'Content-Type':path.startsWith('/api/')?'application/json':'text/plain;charset=utf-8','Cache-Control':'private,no-store'}}));
   if (path !== "/app" && !path.startsWith("/app/")) return hardened(await next());
 
   ctx.locals.workspaceUser = await currentUser(ctx);

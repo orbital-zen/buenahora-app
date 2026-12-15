@@ -6,7 +6,7 @@ namespace WooDTEChile {
 namespace {
  if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
  ini_set('display_errors','0');
- define('ABSPATH',__DIR__.'/');define('WDT_DIR',dirname(__DIR__).'/woo-dte-chile/wordpress/woo-dte-chile');
+ define('ABSPATH',__DIR__.'/');define('WDT_DIR',__DIR__.'/fiscal-core');
  define('WDT_SECRET_KEY',base64_encode(random_bytes(32)));
  function get_option($name,$default=[]){return $name==='wdt_settings'?($GLOBALS['input']['issuer']??[]):$default;}
  function home_url(){return getenv('SAAS_PUBLIC_URL')?:'';}

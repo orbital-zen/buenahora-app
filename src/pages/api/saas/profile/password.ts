@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { currentUser, json, payload, sameOrigin } from "@/lib/saas/server";
+import { currentUser, json, payload, sameOrigin } from "@/lib/api/server";
 
 export const POST: APIRoute = async (ctx) => {
   if (!sameOrigin(ctx)) return json({ error: "Solicitud no válida." }, 403);

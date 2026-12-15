@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-03",
+  "environment": "local disposable PostgreSQL orbital_native_test, no production credentials",
+  "node": "24.22.3",
+  "frontendTests": {
+    "passed": 125,
+    "failed": 0
+  },
+  "payloadTests": {
+    "passed": 87,
+    "failed": 0
+  },
+  "databaseIntegration": "passed: cross-company isolation, personal preferences, exact confirmations, real test bookings, reschedule/cancel, idempotency, billing read and 101-document aggregation, rate limits",
+  "originalReservationsDatabaseRegression": "passed",
+  "providerProtocol": "passed with explicit local fixture; no external AI calls",
+  "playwrightE2E": "passed; real local Payload auth; drag, menu, 1440/768/390, drafts, persistence, confirmed booking, live update; zero pageerror",
+  "astroTypes": "passed, zero errors",
+  "astroBuild": "passed; existing legacy PDF chunk warnings",
+  "payloadBuild": "passed, including TypeScript",
+  "security": {
+    "astroAudit": 0,
+    "payloadAudit": {
+      "high": 0,
+      "critical": 0,
+      "moderate": 5,
+      "note": "inherited drizzle/esbuild chain; no compatible npm fix"
+    }
+  },
+  "productionChanges": false,
+  "taxIssuance": false,
+  "externalAIProviderVerified": false
+}

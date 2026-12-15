@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
-import { currentUser, json, payload, sameOrigin } from "@/lib/saas/server";
-import { canView, canWrite } from "@/lib/saas/permissions";
+import { currentUser, json, payload, sameOrigin } from "@/lib/api/server";
+import { canView, canWrite } from "@/lib/permissions";
 export const GET: APIRoute = async (ctx) => {
   const user = await currentUser(ctx);
   if (!user) return json({ error: "Inicia sesión." }, 401);

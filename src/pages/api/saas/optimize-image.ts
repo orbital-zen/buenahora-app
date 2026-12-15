@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
-import { optimizeWorkspaceImage } from "../../../../services/payload/src/image-optimization.ts";
-import { currentUser, sameOrigin, json } from "@/lib/saas/server";
-import { canWrite } from "@/lib/saas/permissions";
+import { optimizeWorkspaceImage } from "../../../../services/payload/src/features/documents/images.ts";
+import { currentUser, sameOrigin, json } from "@/lib/api/server";
+import { canWrite } from "@/lib/permissions";
 export const POST: APIRoute = async (ctx) => {
   if (!sameOrigin(ctx)) return json({ error: "Solicitud no válida." }, 403);
   const demo = ctx.url.searchParams.get("demo") === "1";

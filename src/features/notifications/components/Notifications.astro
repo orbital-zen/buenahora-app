@@ -1,0 +1,11 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+---
+<div class="notification-control">
+  <button class="icon-button notification-button" id="notifications-trigger" type="button" popovertarget="notifications-panel" aria-label="Notificaciones"><Icon name="bell" size={20}/><span id="notifications-count" class="notification-badge" hidden></span></button>
+  <div id="notifications-panel" class="notification-popover" popover="auto" role="region" aria-labelledby="notifications-title">
+    <div class="notification-heading"><h2 id="notifications-title">Notificaciones</h2><button class="icon-button" type="button" popovertarget="notifications-panel" popovertargetaction="hide" aria-label="Cerrar notificaciones">×</button></div>
+    <div id="notifications-content" aria-live="polite"><p>Consultando notificaciones…</p></div>
+  </div>
+</div>
+<script>import '@/features/notifications/client';</script>

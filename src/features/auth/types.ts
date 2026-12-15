@@ -1,0 +1,1 @@
+export interface WorkspaceMember {id:string;name:string;email:string;role:string;permissions:string[];disabled?:boolean;firstName?:string;lastName?:string;phone?:string;jobTitle?:string;avatarData?:string;deletedAt?:string;}

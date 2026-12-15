@@ -1,9 +1,9 @@
 import type { APIRoute } from "astro";
-import { currentUser, json, payload, sameOrigin } from "@/lib/saas/server";
-import { canWrite, sectionForKey } from "@/lib/saas/permissions";
+import { currentUser, json, payload, sameOrigin } from "@/lib/api/server";
+import { canWrite, sectionForKey } from "@/lib/permissions";
 const validKey = (key: unknown) =>
   typeof key === "string" &&
-  /^(settings|(?:tasks|boards|nodes|pages|events|spaces|edges|goals|focus):[a-zA-Z0-9 _-]{1,100})$/.test(
+  /^(settings|(?:events|focus):[a-zA-Z0-9 _-]{1,100})$/.test(
     key,
   );
 export const GET: APIRoute = async (ctx) => {
@@ -66,74 +66,12 @@ export const PUT: APIRoute = async (ctx) => {
     return json({ error: "No se pudo guardar" }, 503);
   }
 };
-export const DELETE: APIRoute = async (ctx) => {
-  if (!sameOrigin(ctx)) return json({ error: "Origen inválido" }, 403);
-  const user = await currentUser(ctx);
-  if (!user) return json({ error: "Inicia sesión." }, 401);
-  try {
-    const { key } = await ctx.request.json();
-    const section = sectionForKey(key);
-    if (!section || !canWrite(user, section))
-      return json({ error: "No puedes modificar esta sección." }, 403);
-    if (!validKey(key)) return json({ error: "Clave inválida" }, 400);
-    const found = await payload(
-      ctx,
-      "documents?limit=1&depth=0&where[key][equals]=" + encodeURIComponent(key),
-    );
-    if (found.docs[0] && !found.docs[0].deletedAt) {
-      if (key.startsWith("nodes:") || key.startsWith("edges:")) {
-        await payload(ctx, "discard-canvas-document", {method: "POST", body: JSON.stringify({key})});
-        return json({ok: true});
-      }
-      const date = new Date().toISOString();
-      await payload(ctx, "documents/" + found.docs[0].id, {
-        method: "PATCH",
-        body: JSON.stringify({ deletedAt: date }),
-      });
-      if (
-        key.startsWith("spaces:") ||
-        key.startsWith("pages:") ||
-        key.startsWith("boards:") ||
-        key.startsWith("nodes:")
-      ) {
-        const docs = (
-          await payload(
-            ctx,
-            "documents?limit=1000&depth=0&where[deletedAt][exists]=false",
-          )
-        ).docs;
-        const nodes = docs.filter(
-          (d: any) =>
-            d.key.startsWith("nodes:") &&
-            (key.startsWith("spaces:")
-              ? d.value?.space === key.slice(7)
-              : key.startsWith("pages:") && d.value?.pageId === key.slice(6)),
-        );
-        const nodeIds = new Set(nodes.map((d: any) => d.value?.id));
-        if (key.startsWith("nodes:")) nodeIds.add(key.slice(6));
-        const children = [
-          ...nodes,
-          ...docs.filter(
-            (d: any) =>
-              key.startsWith("boards:") &&
-              d.key.startsWith("tasks:") &&
-              (d.value?.boardId || "general") === key.slice(7),
-          ),
-          ...docs.filter(
-            (d: any) =>
-              d.key.startsWith("edges:") &&
-              (nodeIds.has(d.value?.from) || nodeIds.has(d.value?.to)),
-          ),
-        ];
-        for (const child of children)
-          await payload(ctx, "documents/" + child.id, {
-            method: "PATCH",
-            body: JSON.stringify({ deletedAt: date, trashGroup: key }),
-          });
-      }
-    }
-    return json({ ok: true });
-  } catch {
-    return json({ error: "No se pudo eliminar" }, 503);
-  }
+export const DELETE: APIRoute = async ctx => {
+ if(!sameOrigin(ctx))return json({error:'Solicitud no válida.'},403);
+ const user=await currentUser(ctx);if(!user)return json({error:'Inicia sesión.'},401);
+ try{const {key}=await ctx.request.json();if(typeof key!=='string'||!key.startsWith('events:')||!canWrite(user,'calendar'))return json({error:'No puedes eliminar esta información.'},403);
+ const found=await payload(ctx,'documents?limit=1&depth=0&where[key][equals]='+encodeURIComponent(key));
+ if(!found.docs[0])return json({error:'Evento no disponible.'},404);
+ await payload(ctx,'documents/'+found.docs[0].id,{method:'PATCH',body:JSON.stringify({deletedAt:new Date().toISOString()})});return json({ok:true});
+ }catch{return json({error:'No pudimos eliminar el evento.'},503);}
 };
