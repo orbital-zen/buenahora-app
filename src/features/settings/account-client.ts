@@ -1,9 +1,9 @@
+import {renderProfile} from './profile';
 import {installPracticeSettings} from './practice';
 const sectionLabels:Record<string,string>={overview:'Hoy',profile:'Perfil',documents:'Documentos',invoices:'Facturación',calendar:'Agenda',files:'Archivos',integrations:'Integraciones',team:'Usuarios',settings:'Configuración'};
 import {defaultPalette,paletteKeys} from '../../../services/payload/src/features/company/palette';
 import {sections} from '@/lib/permissions';
 import {roleOptions} from '../../../services/payload/src/roles';
-import {jobTitles} from '../../../services/payload/src/features/profile/policy';
 const escape=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const field=(name:string,label:string,value:unknown='',type='text')=>`<label>${label}<input name="${name}" type="${type}" value="${escape(value)}" ${type==='password'?'autocomplete="new-password"':''}/></label>`;
 const form=(id:string,body:string,button='Guardar')=>`<form id="${id}" class="account-section">${body}<button class="button primary">${button}</button><p role="status" data-form-status></p></form>`;
@@ -13,8 +13,8 @@ export async function installAccount(area:string,api:(path:string,init?:RequestI
  const send=(path:string,method:string,data:unknown)=>api(path,{method,body:JSON.stringify(data)});
  try{
  if(area==='profile'){
- const {user}=await api('profile');root.innerHTML=form('profile-form',`${field('firstName','Nombre',user.firstName||user.name)}${field('lastName','Apellido',user.lastName)}${field('phone','Teléfono',user.phone,'tel')}<label>Cargo<select name="jobTitle"><option value="">Sin especificar</option>${jobTitles.filter(j=>["professional","reception","management","finanzas","atencion-cliente"].includes(j.value)||j.value===user.jobTitle).map(j=>`<option value="${j.value}" ${user.jobTitle===j.value?'selected':''}>${escape(j.label)}</option>`).join('')}</select></label>${user.avatarData?`<img src="${escape(user.avatarData)}" alt="Foto de perfil" class="account-avatar"/>`:''}<label>Foto de perfil<input name="avatar" type="file" accept="image/png,image/jpeg,image/webp"/></label><label class="inline-check"><input type="checkbox" name="removeAvatar"/>Quitar foto</label>`)+form('password-form',`${field('currentPassword','Contraseña actual','','password')}${field('password','Nueva contraseña','','password')}<p>Entre 12 y 128 caracteres.</p>`,'Cambiar contraseña');
- submit('profile-form',async d=>{let avatarData=user.avatarData||'';const file=d.get('avatar') as File;if(file?.size){if(file.size>250000)throw Error('La imagen debe pesar menos de 250 KB.');avatarData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});}if(d.has('removeAvatar'))avatarData='';await send('profile','PATCH',{firstName:d.get('firstName'),lastName:d.get('lastName'),phone:d.get('phone'),jobTitle:d.get('jobTitle'),avatarData});});
+ const {user}=await api('profile');root.innerHTML=renderProfile(user);
+ submit('profile-form',async d=>{let avatarData=user.avatarData||'';const file=d.get('avatar') as File;if(file?.size){if(file.size>250000)throw Error('La imagen debe pesar menos de 250 KB.');avatarData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});}if(d.has('removeAvatar'))avatarData='';await send('profile','PATCH',{firstName:d.get('firstName'),lastName:d.get('lastName'),phone:d.get('phone'),jobTitle:user.jobTitle||'',avatarData});});
  submit('password-form',async(d,f)=>{await send('profile/password','POST',{currentPassword:d.get('currentPassword'),password:d.get('password')});f.reset();});
  }else if(area==='company'){
  const docs=await api('documents');const previous=docs.docs.find((d:any)=>d.key==='settings')?.value||{};

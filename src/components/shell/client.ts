@@ -570,6 +570,8 @@ function suggestions() {
     entries.push(
       "¿Qué reservas tengo hoy?",
       "Muéstrame los horarios disponibles de mañana",
+      "Preparar una nueva reserva",
+      "Reagendar o cancelar una reserva",
     );
   if (summary.available.includes("documents"))
     entries.push(

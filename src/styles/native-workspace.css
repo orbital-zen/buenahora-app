@@ -321,8 +321,8 @@ summary:focus-visible {
   gap: 20px;
   align-items: stretch;
 }
+.bento-grid > .widget { grid-column: span 6; }
 .widget {
-  grid-column: span 6;
   border: 1px solid var(--ws-line);
   border-radius: 24px;
   padding: 28px;
@@ -1138,9 +1138,9 @@ dialog::backdrop {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-  .widget,
-  .widget[data-size],
-  .widget[data-widget] {
+  .bento-grid > .widget,
+  .bento-grid > .widget[data-size],
+  .bento-grid > .widget[data-widget] {
     grid-column: 1/-1 !important;
     padding: 24px;
     border-radius: 22px;
