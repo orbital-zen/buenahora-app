@@ -4,7 +4,6 @@ import Reservations from '@/features/appointments/components/ManagementPanel.ast
 import Billing from '@/features/billing/components/BillingPanel.astro';
 import Files from '@/features/documents/components/FileLibrary.astro';
 import Account from './Account.astro';
-import {schedulingSection,schedulingSections} from '@/features/appointments/catalog/navigation';
 import {canView,isAdmin} from '@/lib/permissions';
 import {payload} from '@/lib/api/server';
 import '@/styles/global.css';
@@ -22,7 +21,8 @@ const title=titles[area as keyof typeof titles]||'Configuración';
 <Workspace view="management" title={title}>
 <div data-management={area} data-user={JSON.stringify(user?{id:user.id,name:user.name,role:user.role,permissions:user.permissions,workspace:typeof user.workspace==='object'&&user.workspace?(user.workspace as {id:number}).id:user.workspace}:null)} data-allowed={allowed}>
 {!allowed?<div class="widget"><h1>{title}</h1><p>No tienes acceso a esta función. Revisa tu sesión y los permisos del negocio.</p></div>:<>
-{area==='reservations'&&<><nav class="management-sections" aria-label="Agendamiento">{schedulingSections.filter(x=>['agenda','service','package','extra'].includes(x.id)&&(!('admin' in x)||isAdmin(user))).map(x=><a href={'/app/agendamiento'+(x.path?'/'+x.path:'')}>{x.label}</a>)}</nav><Reservations/></>}
+<a class="text-button management-back" href="/app">← Volver a Hoy</a>
+{area==='reservations'&&<Reservations/>}
 {area==='billing'&&<><h1>Facturación electrónica</h1><Billing/></>}
 {area==='files'&&<Files/>}
 {!['reservations','billing','files'].includes(area)&&<Account area={area}/>}

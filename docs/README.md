@@ -8,6 +8,7 @@
 - [Seguridad y privacidad](security/OVERVIEW.md).
 - [Despliegue, respaldo y mantenimiento](operations/DEPLOYMENT.md).
 - [Contexto IA](ai/CONTEXT.md) y [traspaso](ai/HANDOFF.md).
+- [Revisión de anotaciones del usuario](quality/ANNOTATIONS-REVIEW.md).
 - [Baseline](quality/BASELINE.md), [validación](quality/VALIDATION-REPORT.md), [limitaciones](quality/KNOWN-ISSUES.md) e [informe](changes/REFACTOR-REPORT.md).
 
 Los documentos en `history/orbital/` describen etapas anteriores. Sus módulos, rutas, comandos y precios hipotéticos no definen las capacidades actuales.
