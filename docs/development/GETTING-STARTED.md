@@ -30,4 +30,6 @@ E2E: `tests/native-workspace.e2e.mjs`, `tests/public-reservations.e2e.mjs`, `tes
 
 Compilar en una copia aislada si el servidor de desarrollo está abierto. Las capturas actuales se guardan en `docs/quality/evidence`. El registro de baseline explica las pruebas retiradas con sus módulos; los fallos de capacidades conservadas se corrigen, no se ocultan.
 
+En el servidor de desarrollo local, `/app?ejemplos=1` permite revisar el resumen con sesión iniciada y una tarjeta de facturación ficticia cuando no hay una fuente fiscal disponible. Los montos de ejemplo solo se muestran en esa vista y no se guardan ni se emiten.
+
 Los scripts `local-owner-setup.mjs` y `seed-local-reservations.mjs` son utilidades locales con guardas de base/host y opt-in explícito. No forman parte del inicio del producto ni se usan contra producción.
