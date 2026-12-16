@@ -123,6 +123,8 @@ jobs:
           const pool=new pg.Pool({connectionString:process.env.DATABASE_URL});
           await pool.query('CREATE DATABASE orbital_billing_test_ci_test');
           await pool.end();
+          // Payload leaves background handles; all preparation above has completed.
+          process.exit(0);
           JS
       - name: Reservas, módulos, aislamiento y confirmaciones
         run: node --import tsx --test --test-concurrency=1 --test-force-exit tests/reservations-db.test.mjs tests/public-reservations-db.test.mjs tests/native-workspace-db.test.mjs
