@@ -2,7 +2,7 @@
 
 - No hay credenciales de producción autorizadas para verificar SII, pagos, Resend, Google o Meta. Se conservan contratos, validaciones y pruebas con fixtures; no se afirma una conexión real activa.
 - Emisión directa desde reservas sin adaptador de origen: pendiente. Los adaptadores fiscales/de liquidación históricos se mantienen de forma interna y documentada.
-- Fichas está visible y bloqueado; no se añaden datos clínicos.
+- Fichas se oculta mientras no exista un módulo habilitado; Pacientes conserva solo el directorio y contacto, sin añadir datos clínicos.
 - Lumos fuente se conserva, pero su versión/procedencia y biblioteca Astro original no pudieron verificarse en este checkout. No se reinstala ni actualiza.
 - Aislamiento actual: usuario asociado a una empresa según el modelo existente; no se introduce una membresía multiempresa nueva ni se amplían privilegios.
 - No hay auditoría legal, clínica ni certificación WCAG/SII. Requieren evaluación específica antes del lanzamiento.

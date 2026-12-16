@@ -1,12 +1,9 @@
-# Módulos Orbital
+# Módulos de BuenaHora
 
-Los módulos se activan por negocio exclusivamente desde `/administracion`. Son implementaciones revisadas y distribuidas con Orbital; el catálogo no acepta código ejecutable arbitrario.
+Las definiciones viven en esta carpeta. `registry.ts` es el catálogo que consume Administración; la activación es por negocio y se valida en el servidor.
 
-- [Reservas 0.1.0: estado y alcance parcial](../docs/ESTADO-MODULO-RESERVAS.md).
-- [Facturación propia · Chile 0.3.0](billing-cl/README.md): módulo nativo para la tienda activa, Shopify, WooCommerce o ecommerce oficial de Payload.
-- [Verificación y pendientes](billing-cl/VALIDACION.md).
-- [Adaptador WordPress anterior 0.2.1](woo-dte-chile/README.md): compatibilidad e historial previo; no se migra automáticamente al motor nativo.
+- `reservations/`: Agendamiento (`reservations`). Adaptadores web en `src/features/appointments` y servidor en `services/payload/src/features/appointments`.
+- `patients/`: Pacientes (`patients`). Directorio de contacto existente, sin fichas clínicas. Requiere Agendamiento.
+- `billing-cl/`: Facturación (`billing-cl`). Conserva motor fiscal y adaptadores históricos de pagos.
 
-Las instalaciones usan `module-installations`, cifrado y ámbito por negocio. El catálogo nativo y su contrato están en `services/payload/src/billing/api.ts`; el despacho compartido, en `services/payload/src/modules/index.ts`. Astro usa el proxy autenticado `/api/saas/billing`.
-
-Para añadir otro módulo, registrar explícitamente su manifiesto y adaptador, sus permisos y validaciones, interfaz, pruebas de aislamiento y migraciones. No reutilizar credenciales o endpoints fiscales para otro servicio.
+Los adaptadores conservan sus rutas, identificadores y datos por compatibilidad. No se acepta código ejecutable arbitrario. Los módulos se activan desde `/administracion`, sin activación automática.

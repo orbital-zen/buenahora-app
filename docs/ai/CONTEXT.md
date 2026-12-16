@@ -6,7 +6,7 @@ Puntos de entrada: `src/components/shell/AppShell.astro`, `src/components/shell/
 
 La política compartida está en `services/payload/src/access/permissions.ts`, reexportada por `src/lib/permissions`. Los contratos móviles/portables están en `src/lib/api/contracts.ts`. La autenticación web usa la cookie histórica `orbita_session`; los proxies de servidor propagan JWT. El contexto y la empresa no se aceptan libremente desde el navegador.
 
-Lee [arquitectura](../architecture/OVERVIEW.md), [API y datos](../architecture/DATABASE-API.md), [seguridad](../security/OVERVIEW.md) o [desarrollo](../development/GETTING-STARTED.md) según la tarea. `src/features` agrupa los módulos activos y `services/payload/workers` los procesos asíncronos.
+Lee [arquitectura](../architecture/OVERVIEW.md), [API y datos](../architecture/DATABASE-API.md), [seguridad](../security/OVERVIEW.md) o [desarrollo](../development/GETTING-STARTED.md) según la tarea. `modules/registry.ts` registra los módulos activables y `modules/*/module.ts` sus definiciones; `src/features` conserva los adaptadores web y `services/payload/workers` los procesos asíncronos.
 
 No reintroducir productividad, ecommerce ni colaboración. Los adaptadores `features/billing/legacy` y el namespace PHP anterior se conservan exclusivamente para trazabilidad, pagos y documentos existentes, no como módulos de tienda. Las tablas retiradas permanecen archivadas y no deben quedar accesibles al asistente o al API general.
 

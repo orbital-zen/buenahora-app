@@ -18,6 +18,8 @@ Monolito modular con dos procesos web existentes: Astro para la interfaz y Paylo
 | `services/payload/src/features` | Negocio de reservas, fiscalidad, asistente, recordatorios, documentos y cuenta |
 | `services/payload/src/access`, `lib`, `modules` | Autorización, utilidades y activación de módulos |
 | `services/payload/workers` | Retenciones, notificaciones, recordatorios y cola fiscal |
+| `modules/registry.ts`, `modules/*/module.ts` | Catálogo canónico de Agendamiento, Pacientes y Facturación |
+| `modules/patients/client.ts` | Entrada al directorio de contacto existente; requiere Agendamiento |
 | `modules/billing-cl/fiscal-core` | Clases fiscales, esquemas y dependencias PHP extraídas del plugin anterior |
 
 El shell web coordina eventos y conserva el estado entre Hoy/Asistente. El renderizado del Bento y de componentes generativos tiene módulos separados y reutiliza filas de reservas y tablas fiscales. Los controladores de gestión se cargan por importación dinámica según la pantalla, para no cargar el visor PDF en el perfil ni el catálogo en la facturación.

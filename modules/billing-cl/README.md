@@ -1,4 +1,6 @@
-# Facturación propia · Chile — Orbital 0.3.0
+# Facturación · BuenaHora 0.3.0
+
+La definición actual está en `module.ts`, registrada por `../registry.ts`. El identificador `billing-cl` se conserva. La interfaz vive en `src/features/billing` y la API en `services/payload/src/features/billing`; el motor privado permanece en `fiscal-core/`. El acceso actual es `/app/facturacion`, con el alias histórico `/app/tienda/facturas-y-boletas`. Los apartados de tiendas describen adaptadores históricos conservados por trazabilidad; no reintroducen una tienda en el producto.
 
 Módulo nativo habilitado por negocio desde **Administración SaaS → Módulos** (`/administracion`), y configurado por el negocio desde **Tienda → Facturas y boletas**. Utiliza la tienda activa de ese negocio: **Shopify, WooCommerce o el plugin oficial de ecommerce de Payload**. Astro ofrece la interfaz y el proxy autenticado; Payload administra permisos y configuración; PostgreSQL conserva el libro fiscal; un proceso privado PHP genera y firma los documentos y comunica con el SII. No depende de Facto.
 
@@ -32,7 +34,7 @@ El worker recorre páginas de hasta 50 pedidos por ciclo y vuelve a recorrerlas 
 
 ## Conservación y operaciones
 
-Tipos admitidos: 39, 33, 61 y 56; ambientes Certificación y Producción; Chile/CLP, IVA 19% y líneas exentas en documentos mixtos. Emisión manual/automática, importación CAF, reserva transaccional de folios, TED/XMLDSig/XSD, envío/consulta SII, PDF/XML y correo. Las reglas y limitaciones tributarias del [núcleo fiscal](../woo-dte-chile/wordpress/woo-dte-chile/docs/VALIDACION-SII.md) siguen aplicándose.
+Tipos admitidos: 39, 33, 61 y 56; ambientes Certificación y Producción; Chile/CLP, IVA 19% y líneas exentas en documentos mixtos. Emisión manual/automática, importación CAF, reserva transaccional de folios, TED/XMLDSig/XSD, envío/consulta SII, PDF/XML y correo. Las reglas y limitaciones tributarias del [núcleo fiscal](VALIDACION.md) siguen aplicándose.
 
 La identidad incluye negocio, proveedor, origen de tienda, pedido, ambiente y emisor. El mismo ID en dos tiendas es distinto; repetir una operación no duplica documentos. Las NC reservan saldo bajo bloqueo; las acumuladas no pueden exceder el original. Una anulación completa después de una NC parcial se rechaza. Los originales no se borran ni sobrescriben. Las ND tienen referencia y operación propia.
 

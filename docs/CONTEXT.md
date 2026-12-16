@@ -11,7 +11,8 @@ El psicólogo revisa sus próximas atenciones y administra sus horarios y servic
 | Hoy y personalización | Implementado: reservas, disponibilidad, pendientes y datos tributarios autorizados; preferencias por usuario/empresa. El inicio muestra cuatro próximas reservas y permite recorrer los horarios libres de tres en tres. Reservas de hoy permite recorrer todas las citas de la jornada desde la tarjeta. El orden se cambia arrastrando las tarjetas con su contenido visible y se confirma con «Listo». La tarjeta de pendientes muestra las reservas por confirmar de tres en tres. Lenis suaviza el desplazamiento de la página y respeta la preferencia de movimiento reducido. Desde Mi perfil se puede elegir la ilustración del estado vacío. |
 | Agenda y servicios | Implementado para un profesional por empresa, incluidos extras, paquetes, imágenes, cuotas, excepciones y retenciones de pago |
 | Personas | Se conserva el catálogo de personas de la agenda y sus datos de contacto; no es un CRM clínico |
-| Fichas | Visible y bloqueado; no se implementan nuevas fichas clínicas |
+| Pacientes | Módulo opcional de directorio y contacto; requiere Agendamiento. Sin fichas clínicas nuevas |
+| Fichas | Ocultas mientras no exista un módulo habilitado |
 | Asistente | Conversaciones persistentes y herramientas autorizadas para reservas/consultas fiscales. Los resultados de reservas usan las mismas tarjetas del inicio; requiere proveedor para respuestas generadas |
 | Recordatorios | Guardado personal, destinatarios de la misma empresa y notificaciones internas; preparación determinista desde el asistente |
 | Reservas públicas y WhatsApp | Página, gestión privada y lista de espera implementadas; Meta requiere credenciales y plantillas aprobadas |

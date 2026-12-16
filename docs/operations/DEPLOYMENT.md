@@ -6,7 +6,7 @@ Servicios activos: Astro, Payload, PostgreSQL, worker fiscal, recordatorios pers
 
 Los volúmenes `postgres_data`, `uploads` y `workspace_uploads` mantienen sus nombres. Antes de actualizar, respaldar PostgreSQL, archivos y secretos fuera del VPS; probar restauración en staging. No aplicar la migración inicial sobre una base ya poblada sin conciliar su historial. Las tablas archivadas y los datos fiscales se conservan.
 
-El Dockerfile mantiene PHP con las extensiones requeridas y copia únicamente billing-cl y su núcleo fiscal; ya no copia el plugin WooCommerce. Las dependencias permanecen fijadas por lockfile. La eliminación de una dependencia directa no implica eliminar una dependencia interna que Payload todavía necesite.
+El Dockerfile mantiene PHP con las extensiones requeridas, OpenSSL y certificados raíz. Astro copia las entradas y definiciones de los módulos manteniendo `modules/` en su estructura. La imagen Payload conserva el backend aplanado en `/app` y copia el registro y las definiciones a `/modules`, junto a billing-cl y su núcleo fiscal; ya no copia el plugin WooCommerce. Las dependencias permanecen fijadas por lockfile. La eliminación de una dependencia directa no implica eliminar una dependencia interna que Payload todavía necesite.
 
 Las variables de realtime dejan de ser necesarias. Las de correo, Google, IA, cifrado, sesiones, Meta y SII conservan su finalidad. No cambiar secretos existentes sin revisar qué datos cifran. Las rutinas de retención se mantienen según el contrato existente; no purgan productividad histórica.
 
