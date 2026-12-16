@@ -110,3 +110,29 @@ test("business directory exposes authorized tenant counts and subscription activ
   const data=await response.json();assert.deepEqual(seen.sort(),[7,8]);assert.equal(data.workspaces.docs[0].nextPaymentAt,"2026-12-01T12:00:00Z");assert.equal(data.workspaces.docs[1].nextPaymentAt,null);
   assert.deepEqual(data.workspaces.docs.map(({userCount,active,billingStatus})=>({userCount,active,billingStatus})),[{userCount:3,active:true,billingStatus:"active"},{userCount:1,active:false,billingStatus:"canceled"}]);
 });
+
+
+test('business directory searches business names and user names/emails without duplicate businesses',async t=>{
+ const original=process.env.SAAS_ADMIN_USER_IDS;process.env.SAAS_ADMIN_USER_IDS='99';
+ t.after(()=>{if(original===undefined)delete process.env.SAAS_ADMIN_USER_IDS;else process.env.SAAS_ADMIN_USER_IDS=original;});
+ const workspaces=[{id:7,name:'Consulta Almendra'},{id:8,name:'Centro Azul'}];
+ const people=[{name:'Ana Reyes',email:'ana@example.test',workspace:7},{name:'Ana Ruiz',email:'ana.ruiz@example.test',workspace:7},{name:'Luis Soto',email:'contacto@azul.example.test',workspace:8}];
+ for(const [query,expected] of [['Almendra',[7]],['ANA',[7]],['contacto@azul.example.test',[8]],['sin-coincidencia',[]]]){
+  const payload={find:async args=>{
+   if(args.collection==='users'&&args.select?.workspace){
+    assert.deepEqual(args.select,{workspace:true});
+    assert.equal(args.where.and[0].deletedAt.exists,false);
+    const matches=people.filter(person=>[person.name,person.email].some(value=>value.toLowerCase().includes(query.toLowerCase())));
+    return{docs:matches.slice((args.page-1),args.page).map(person=>({workspace:person.workspace})),hasNextPage:args.page<matches.length};
+   }
+   if(args.collection==='workspaces'){
+    const docs=args.where?.id?workspaces.filter(workspace=>workspace.id===args.where.id.equals):workspaces.filter(workspace=>workspace.name.toLowerCase().includes(query.toLowerCase())||args.where.or.some(filter=>filter.id?.in.includes(workspace.id)));
+    return{docs,totalDocs:docs.length,page:1,totalPages:1};
+   }
+   return{docs:[],totalDocs:0,page:1,totalPages:1};
+  },count:async()=>({totalDocs:1})};
+  const response=await get({url:'http://localhost/api/platform-admin?q='+encodeURIComponent(query),user:{id:99},payload});
+  assert.equal(response.status,200);
+  const data=await response.json();assert.deepEqual(data.workspaces.docs.map(workspace=>workspace.id),expected);
+ }
+});

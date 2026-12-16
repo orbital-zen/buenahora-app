@@ -127,7 +127,12 @@ function defaults() {
 }
 function layout() {
   const all = editing ? draft! : prefs;
-  const items = all.layouts[breakpoint as keyof typeof all.layouts].filter((w) => summary.available.includes(w.id)&&!['fichas','documents'].includes(w.id));
+  const fichasVisible=authenticated&&summary.available.includes('fichas');
+  const items = all.layouts[breakpoint as keyof typeof all.layouts].filter((w) => summary.available.includes(w.id)&&w.id!=='documents'&&(w.id!=='fichas'||fichasVisible));
+  if(fichasVisible&&!items.some(w=>w.id==='fichas')){
+    const index=items.findIndex(w=>w.id==='insight');
+    items.splice(index<0?items.length:index,0,{id:'fichas',size:'medium'});
+  }
   const billingVisible=summary.available.includes('billing');
   if (billingVisible && !items.some(w => w.id === "billing")) {
     const index = items.findIndex(w => w.id === "fichas" || w.id === "insight");

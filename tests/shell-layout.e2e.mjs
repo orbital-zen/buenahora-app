@@ -5,6 +5,7 @@ import {once} from 'node:events';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {availableModules} from '../modules/registry.ts';
 import {checkShell} from './shell-layout.mjs';
 
 test('authenticated workspace navigation and scrolling through today’s reservations',async()=>{
@@ -15,13 +16,14 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     startAt: new Date(Date.parse('2026-12-12T13:00:00Z') + index*3600000).toISOString(), serviceName: 'Sesión individual', status: index === 0 ? 'completed' : index >= 37 ? 'pending' : 'confirmed',
   }));
   const legacyOrder = [{id:'upcoming',size:'expanded'}, {id:'appointments',size:'compact'}, {id:'attention',size:'medium'}, {id:'availability',size:'medium'}];
-  let billingEnabled=false,patientsEnabled=false;
+  let billingEnabled=false,patientsEnabled=false,clinicalRecordsEnabled=false;
+  let businessSearch="";
   let practice={revision:0,presentation:null,published:false,slug:"fixture"};
   const fixture=createServer((req,res)=>{
     const url = new URL(req.url, 'http://localhost');
     const action = url.searchParams.get('action');
     const dataSummary = {
-      available: ['appointments','upcoming','attention','availability','fichas','insight',...(billingEnabled?['billing']:[])],
+      available: ['appointments','upcoming','attention','availability','insight',...(clinicalRecordsEnabled?['fichas']:[]),...(billingEnabled?['billing']:[])],
       today: '2026-12-12', timezone: 'America/Santiago', currency: 'CLP',
       billingToday:{total:60000,count:2}, documents:[],
       sources: {reservations:'ready',billing:billingEnabled?'ready':'unavailable'},
@@ -30,6 +32,21 @@ test('authenticated workspace navigation and scrolling through today’s reserva
         availabilityPreview:{day:'2026-12-12',serviceId:7,serviceName:'Sesión individual',professionalId:9,locationId:11,durationMinutes:45,
           slots:Array.from({length:16},(_,i)=>{const minute=660+i*15;const time=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');return{start:`2026-12-12T${time}:00-03:00`,time};})}},
     };
+    if(url.pathname==='/api/platform-admin'){
+      res.setHeader('Content-Type','application/json');
+      if(req.method==='POST'){
+        let text='';req.on('data',chunk=>text+=chunk);req.on('end',()=>{
+          const body=JSON.parse(text);
+          assert.equal(body.action,'module');assert.equal(body.workspace,1);assert.equal(body.moduleId,'clinical-records');
+          assert.equal(typeof body.enabled,'boolean');clinicalRecordsEnabled=body.enabled;
+          res.end(JSON.stringify({ok:true}));
+        });return;
+      }
+      businessSearch=url.searchParams.get('q')||'';
+      const business={id:1,name:'Negocio de prueba',plan:'starter',billingStatus:'trial',createdAt:'2026-12-01',userCount:1};
+      const match=!businessSearch||['Negocio de prueba','Alex Reyes','owner@example.test'].some(value=>value.toLowerCase().includes(businessSearch.toLowerCase()));
+      return res.end(JSON.stringify({workspaces:{docs:match?[business]:[],totalDocs:match?1:0,page:1,totalPages:1},selected:match?business:null,owners:[{...user,email:'owner@example.test'}],users:{docs:[],totalDocs:0,page:1,totalPages:1},modules:availableModules.map(module=>({...module,enabled:module.id==='clinical-records'?clinicalRecordsEnabled:module.id==='patients'?patientsEnabled:module.id==='billing-cl'?billingEnabled:true}))}));
+    }
     if (url.pathname === '/api/practice-profile' && req.method === 'POST') {
       let text='';
       req.on('data',chunk=>text+=chunk);
@@ -43,7 +60,7 @@ test('authenticated workspace navigation and scrolling through today’s reserva
       '/api/practice-profile':practice,
       '/api/users/me':{user},
       '/api/users/login':{user,token:'layout-fixture'},
-      '/api/orbita-module-access':{modules:['reservations',...(billingEnabled?['billing-cl']:[]),...(patientsEnabled?['patients']:[])]},
+      '/api/orbita-module-access':{modules:['reservations',...(billingEnabled?['billing-cl']:[]),...(patientsEnabled?['patients']:[]),...(clinicalRecordsEnabled?['clinical-records']:[])]},
     };
     res.setHeader('Content-Type','application/json');
     if (url.pathname === '/api/native-workspace' && action === 'preferences') {
@@ -68,7 +85,7 @@ test('authenticated workspace navigation and scrolling through today’s reserva
   });
   fixture.listen(0,host);
   await once(fixture,'listening');
-  const server=spawn(process.execPath,['dist/server/entry.mjs'],{env:{HOST:host,PORT:'4387',ORBITA_PUBLIC_ORIGIN:'http://127.0.0.1:4387',PAYLOAD_URL:'http://'+host+':'+fixture.address().port},stdio:'inherit'});
+  const server=spawn(process.execPath,['dist/server/entry.mjs'],{env:{HOST:host,PORT:'4387',ORBITA_PUBLIC_ORIGIN:'http://127.0.0.1:4387',PAYLOAD_URL:'http://'+host+':'+fixture.address().port,SAAS_ADMIN_USER_IDS:'1'},stdio:'inherit'});
   let browser;
   try {
     const base='http://'+host+':4387';
@@ -88,9 +105,10 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     await page.getByRole('button', {name:'Ocultar contraseña'}).click();
     assert.equal(await page.locator('#auth-password').getAttribute('type'), 'password');
     await Promise.all([
-      page.waitForURL(base + '/app', {timeout:6000}),
+      page.waitForURL(url=>url.pathname==='/administracion', {timeout:6000}),
       page.getByRole('button', {name:'Entrar a mi espacio'}).click(),
     ]);
+    await page.goto(base+'/app');
     assert.equal(page.url(), base + '/app');
     assert.equal(await page.locator('body').getAttribute('data-authenticated'), 'true');
     const today = page.getByRole('region', {name:'Lista de reservas de hoy'});
@@ -572,7 +590,44 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     await page.locator('.billing-document-pill').waitFor();
     assert.equal(await page.locator('.billing-document-pill').textContent(),'2 docs. hoy');
     assert.equal(await page.locator('.fichas-preview').count(),0);
+    const blocked=await page.goto(base+'/app/fichas');
+    assert.equal(blocked.status(),403);
+    assert.equal(await page.locator('[data-clinical-records]').count(),0);
+    await page.goto(base+'/administracion?workspace=1&tab=modules');
+    await page.locator('#module-clinical-records').waitFor();
+    assert.equal(await page.locator('#module-clinical-records').textContent(),'Activar');
+    await page.locator('#module-clinical-records').click();
+    await page.getByRole('button',{name:'Activar módulo',exact:true}).click();
+    await page.locator('#module-clinical-records').filter({hasText:'Desactivar'}).waitFor();
+    assert.equal(clinicalRecordsEnabled,true);
+    await page.goto(base+'/app');
+    await page.locator('[data-widget=fichas] a').waitFor();
+    await page.getByRole('link',{name:'Abrir fichas',exact:true}).click();
+    await page.locator('[data-clinical-records]').waitFor();
+    assert.equal(await page.locator('[data-clinical-records]').textContent().then(text=>text.trim()),'Fichas');
+    assert.equal(await page.locator('[data-clinical-records] :is(input,textarea,form,table)').count(),0);
+    user.role='member';
+    const restricted=await page.goto(base+'/app/fichas');
+    assert.equal(restricted.status(),403);
+    user.role='owner';
+    await page.goto(base+'/administracion?workspace=1&tab=modules');
+    await page.locator('#module-clinical-records').filter({hasText:'Desactivar'}).click();
+    await page.getByRole('button',{name:'Desactivar módulo',exact:true}).click();
+    await page.locator('#module-clinical-records').filter({hasText:'Activar'}).waitFor();
+    assert.equal(clinicalRecordsEnabled,false);
+    await page.locator('#toggle-businesses').click();
+    const businessQuery=page.getByRole('searchbox',{name:'Buscar por nombre, correo o negocio'});
+    for(const query of ['Alex','owner@example.test','Negocio']){
+      await businessQuery.fill(query);
+      await page.waitForResponse(response=>response.url().includes('/api/saas/platform-admin?')&&new URL(response.url()).searchParams.get('q')===query);
+      await page.locator('#businesses [data-business="1"]').waitFor();
+      assert.equal(businessSearch,query);
+    }
+    const disabled=await page.goto(base+'/app/fichas');
+    assert.equal(disabled.status(),403);
+    await page.goto(base+'/app');
     await page.locator('#pane-today .today-progress').waitFor({timeout:5000});
+    assert.equal(await page.locator('[data-widget=fichas]').count(),0);
     assert.deepEqual(errors,[]);
   } finally {
     server.kill();

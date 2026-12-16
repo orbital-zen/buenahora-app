@@ -7,3 +7,5 @@ Las definiciones viven en esta carpeta. `registry.ts` es el catálogo que consum
 - `billing-cl/`: Facturación (`billing-cl`). Conserva motor fiscal y adaptadores históricos de pagos.
 
 Los adaptadores conservan sus rutas, identificadores y datos por compatibilidad. No se acepta código ejecutable arbitrario. Los módulos se activan desde `/administracion`, sin activación automática.
+
+- `clinical-records/`: Fichas (`clinical-records`). Base vacía e independiente, activable/desactivable por negocio. Sin datos clínicos ni migraciones.

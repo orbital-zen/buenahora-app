@@ -7,6 +7,8 @@ import Account from './Account.astro';
 import {canView,isAdmin} from '@/lib/permissions';
 import {payload} from '@/lib/api/server';
 import {patientsEnabled} from '../../../../modules/patients/module';
+import ClinicalRecords from '../../../../modules/clinical-records/Panel.astro';
+import {clinicalRecordsEnabled} from '../../../../modules/clinical-records/module';
 import '@/styles/global.css';
 import '@/styles/ui-feedback.css';
 import '@/features/settings/styles.css';
@@ -16,18 +18,20 @@ import '@/features/documents/styles.css';
 const {area}=Astro.props;const user=Astro.locals.workspaceUser;
 const modules=user?await payload(Astro,'orbita-module-access').catch(()=>({modules:[]})):{modules:[]};
 const patientView=area==='patients'||Astro.url.pathname.endsWith('/clientes');
-const allowed=!!user && (patientView?isAdmin(user)&&canView(user,'calendar')&&patientsEnabled(modules.modules):area==='billing'?isAdmin(user)&&modules.modules.includes('billing-cl'):area==='reservations'?canView(user,'calendar')&&modules.modules.includes('reservations'):area==='files'?canView(user,'files'):['company','integrations','members','documents'].includes(area)?isAdmin(user):true);
+const allowed=!!user && (area==='clinical-records'?isAdmin(user)&&canView(user,'calendar')&&clinicalRecordsEnabled(modules.modules):patientView?isAdmin(user)&&canView(user,'calendar')&&patientsEnabled(modules.modules):area==='billing'?isAdmin(user)&&modules.modules.includes('billing-cl'):area==='reservations'?canView(user,'calendar')&&modules.modules.includes('reservations'):area==='files'?canView(user,'files'):['company','integrations','members','documents'].includes(area)?isAdmin(user):true);
+if(area==='clinical-records'&&!allowed)Astro.response.status=403;
 const titles={reservations:'Agendamiento',billing:'Facturación',files:'Archivos',profile:'Mi perfil',company:'Mi empresa',integrations:'Integraciones',members:'Usuarios y permisos',reminders:'Recordatorios',notifications:'Notificaciones',documents:'Documentos',settings:'Configuración'};
-const title=area==='patients'?'Pacientes':titles[area as keyof typeof titles]||'Configuración';
+const title=area==='clinical-records'?'Fichas':area==='patients'?'Pacientes':titles[area as keyof typeof titles]||'Configuración';
 ---
 <Workspace view="management" title={title}>
 <div data-management={area} data-user={JSON.stringify(user?{id:user.id,name:user.name,role:user.role,permissions:user.permissions,workspace:typeof user.workspace==='object'&&user.workspace?(user.workspace as {id:number}).id:user.workspace}:null)} data-allowed={allowed}>
 {!allowed?<div class="widget"><h1>{title}</h1><p>No tienes acceso a esta función. Revisa tu sesión y los permisos del negocio.</p></div>:<>
 <a class="text-button management-back" href="/app">← Volver a Hoy</a>
 {['reservations','patients'].includes(area)&&<Reservations/>}
+{area==='clinical-records'&&<ClinicalRecords/>}
 {area==='billing'&&<><h1>Facturación electrónica</h1><Billing/></>}
 {area==='files'&&<Files/>}
-{!['reservations','patients','billing','files'].includes(area)&&<Account area={area}/>}
+{!['reservations','patients','clinical-records','billing','files'].includes(area)&&<Account area={area}/>}
 </>}
 <dialog id="editor-dialog" class="editor-dialog"><button type="button" class="modal-x" data-management-close aria-label="Cerrar ventana">×</button><div id="dialog-content"></div></dialog>
 <p id="management-notice" class="widget-source" role="status" aria-live="polite"></p>

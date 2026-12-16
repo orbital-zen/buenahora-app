@@ -12,7 +12,7 @@ El psicólogo revisa sus próximas atenciones y administra sus horarios y servic
 | Agenda y servicios | Implementado para un profesional por empresa, incluidos extras, paquetes, imágenes, cuotas, excepciones y retenciones de pago |
 | Personas | Se conserva el catálogo de personas de la agenda y sus datos de contacto; no es un CRM clínico |
 | Pacientes | Módulo opcional de directorio y contacto; requiere Agendamiento. Sin fichas clínicas nuevas |
-| Fichas | Ocultas mientras no exista un módulo habilitado |
+| Fichas | Base vacía en `modules/clinical-records`, activable por negocio desde Administración; sin contenido clínico |
 | Asistente | Conversaciones persistentes y herramientas autorizadas para reservas/consultas fiscales. Los resultados de reservas usan las mismas tarjetas del inicio; requiere proveedor para respuestas generadas |
 | Recordatorios | Guardado personal, destinatarios de la misma empresa y notificaciones internas; preparación determinista desde el asistente |
 | Reservas públicas y WhatsApp | Página, gestión privada y lista de espera implementadas; Meta requiere credenciales y plantillas aprobadas |

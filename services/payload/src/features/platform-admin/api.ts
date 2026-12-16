@@ -33,9 +33,21 @@ export const platformAdminEndpoints: Endpoint[] = [
       const url = new URL(req.url!);
       const page = Math.max(1, Math.min(100000, Number(url.searchParams.get("page")) || 1));
       const query = (url.searchParams.get("q") || "").trim().slice(0, 160);
+      const matchingWorkspaces=new Set<number>();
+      if(query){
+        let userPage=1;
+        for(;;){
+          const matches=await req.payload.find({collection:'users',
+            where:{and:[{deletedAt:{exists:false}},{or:[{name:{contains:query}},{firstName:{contains:query}},{lastName:{contains:query}},{email:{contains:query}}]}]},
+            select:{workspace:true},depth:0,limit:200,page:userPage,overrideAccess:true,req});
+          for(const user of matches.docs){const id=workspaceID(user);if(identifier(id))matchingWorkspaces.add(Number(id));}
+          if(!matches.hasNextPage)break;
+          userPage++;
+        }
+      }
       const workspaces = await req.payload.find({
         collection: "workspaces", depth: 0, limit: 25, page, sort: "-createdAt",
-        ...(query ? { where: { name: { contains: query } } } : {}),
+        ...(query ? { where: { or:[{name:{contains:query}},...(matchingWorkspaces.size?[{id:{in:[...matchingWorkspaces]}}]:[])] } } : {}),
         overrideAccess: true, req,
       });
       const selectedID = url.searchParams.get("workspace") || workspaces.docs[0]?.id;

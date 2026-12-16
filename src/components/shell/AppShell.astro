@@ -8,7 +8,7 @@ import { availableNavigation } from "@/components/shell/navigation";
 import { widgetDefinitions } from "@/lib/api/contracts";
 import { payload, setting } from "@/lib/api/server";
 import { validLogo } from "@/lib/utils/formats";
-import { canView, canWrite } from "@/lib/permissions";
+import { canView, canWrite, isAdmin } from "@/lib/permissions";
 import {professionLabel} from '../../../services/payload/src/features/profile/policy';
 import "@/styles/fonts.css";
 import "@/styles/native-tokens.css";
@@ -34,6 +34,7 @@ const available = user
       .filter(
         (w) =>
           canView(user, w.permission) &&
+          (w.id!=='fichas'||isAdmin(user)) &&
           (!w.module || modules.includes(w.module)),
       )
       .map((w) => w.id)
@@ -302,18 +303,14 @@ const menu = availableNavigation(user, modules, preview);
       <article class="widget fichas-preview" aria-labelledby="fichas-preview-title">
         <div class="widget-top">
           <h2 class="widget-title" id="fichas-preview-title">Fichas</h2>
-          <span class="fichas-preview-status">Próximamente</span>
         </div>
         <div class="fichas-preview-content">
           <div>
             <h3>Fichas de pacientes</h3>
-            <p>Este módulo aún no está habilitado.</p>
-          </div>
+            </div>
         </div>
         <div class="widget-actions">
-          <button class="button primary" type="button" disabled aria-label="Fichas: aún no disponible">
-            <Icon name="page" size={18} />No disponible
-          </button>
+          <a class="button primary" href="/app/fichas"><Icon name="page" size={18} />Abrir fichas</a>
         </div>
       </article>
     </template>
@@ -334,18 +331,10 @@ const menu = availableNavigation(user, modules, preview);
             <section>
               <h3>{group.category}</h3>
               {group.items.map((item) => (
-                "href" in item ? (
                   <a href={workspaceHref(item.href)}>
                     <Icon name={item.icon} size={18} />
                     {item.name}
                   </a>
-                ) : (
-                  <button class="menu-unavailable" type="button" disabled>
-                    <Icon name={item.icon} size={18} />
-                    <span>{item.name}</span>
-                    <small>Próximamente</small>
-                  </button>
-                )
               ))}
             </section>
           ))

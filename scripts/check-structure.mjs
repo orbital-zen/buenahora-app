@@ -78,7 +78,7 @@ for(const [name,files] of stages){
   }
 }
 for(const file of ['modules/registry.ts','modules/billing-cl/module.ts','modules/reservations/module.ts','modules/patients/module.ts',
-  'modules/patients/client.ts','modules/billing-cl/engine.php','modules/billing-cl/tests/fixture.php','modules/billing-cl/tests/fixtures.php']){
+  'modules/patients/client.ts','modules/clinical-records/module.ts','modules/clinical-records/Panel.astro','modules/billing-cl/engine.php','modules/billing-cl/tests/fixture.php','modules/billing-cl/tests/fixtures.php']){
   if(!existsSync(path.join(root,file)))errors.push(`Missing module file: ${file}`);
 }
 const inventory=path.join(root,'docs/history/orbital/INVENTARIO-MODULO-RESERVAS.json');

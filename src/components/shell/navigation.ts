@@ -20,9 +20,10 @@ export const workspaceNavigation = [
       },
       {
         name: "Fichas",
-        disabled: true,
+        href: "/app/fichas",
         permission: "calendar",
-        module: "reservations",
+        module: "clinical-records",
+        admin: true,
         icon: "page",
       },
       {name:'Pacientes',href:'/app/pacientes',permission:'calendar',module:'patients',requires:'reservations',icon:'user',admin:true},
@@ -81,7 +82,7 @@ export function availableNavigation(
       ...g,
       items: g.items.filter((item) =>
         preview
-          ? !("href" in item) || item.href === "/app/agendamiento"
+          ? item.href === "/app/agendamiento"
           : canView(user, item.permission) && (!("admin" in item) || isAdmin(user)) &&
             (!("module" in item) || modules.includes(item.module))&&(!('requires' in item)||modules.includes(item.requires)),
       ),

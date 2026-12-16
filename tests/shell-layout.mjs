@@ -36,13 +36,11 @@ export async function checkShell(page, base, capture) {
       await page.keyboard.press('Escape');
       await page.locator('#notifications-panel').waitFor({state:'hidden'});
       await page.locator('#main-menu-trigger').click();
-      const row = page.locator('#main-menu .menu-unavailable');
+      const row=page.locator('#main-menu a[href="/app/agendamiento"]');
       await row.waitFor();
-      assert.ok(await row.isDisabled());
-      const [icon,label,badge] = await Promise.all(['svg','span','small'].map(tag=>row.locator(tag).boundingBox()));
-      if (capture) await capture(page,width);
-      assert.ok(icon.x+icon.width < label.x && label.x+label.width < badge.x, 'Spacing '+width);
-      assert.ok(Math.abs(label.y+label.height/2-badge.y-badge.height/2)<2,'Alignment '+width);
+      assert.equal(await page.locator('#main-menu a[href="/app/fichas"]').count(),0);
+      assert.equal(await page.locator('#main-menu .menu-unavailable').count(),0);
+      if(capture)await capture(page,width);
       assert.ok(await page.locator('#main-menu').evaluate(el=>el.scrollWidth<=el.clientWidth));
       await page.keyboard.press('Escape');
       await page.locator('#main-menu').waitFor({state:'hidden'});

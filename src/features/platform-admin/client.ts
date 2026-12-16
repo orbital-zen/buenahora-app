@@ -195,7 +195,7 @@ function render() {
       <span class="business-avatar" aria-hidden="true">${esc(initials(workspace.name))}</span>
       <span class="business-choice-copy"><strong>${esc(workspace.name)}</strong><small>Plan ${planName(workspace.plan)} · ${workspace.userCount} ${workspace.userCount === 1 ? "usuario" : "usuarios"}</small><span class="status-pill" data-status="${workspace.active ? "active" : "canceled"}" title="Suscripción: ${statuses[workspace.billingStatus] || workspace.billingStatus}">${workspace.active ? "Activo" : "Inactivo"}</span><span class="business-renewal"><span>Próximo vencimiento</span><strong>${workspace.nextPaymentAt ? date(workspace.nextPaymentAt) : "Sin fecha asignada"}</strong></span></span>
       ${workspace.id === directory.selected?.id ? uiIcon("arrowRight", 15) : ""}
-    </button>`).join("") || `<div class="empty-state"><h3>No encontramos negocios</h3><p>Prueba con otro nombre.</p><button type="button" data-clear-search="business-query">Limpiar búsqueda</button></div>`;
+    </button>`).join("") || `<div class="empty-state"><h3>No encontramos negocios</h3><p>Prueba con otro nombre, correo o negocio.</p><button type="button" data-clear-search="business-query">Limpiar búsqueda</button></div>`;
   $("#business-pages").innerHTML = pagination(directory.workspaces, "page");
   if(home) return;
   const workspace = directory.selected;

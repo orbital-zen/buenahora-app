@@ -44,6 +44,19 @@ test("database activation, isolation, idempotency and capacity survive concurren
     const directoryResponse = await globalGET(await req(operator, null, "/api/platform-admin?workspace=" + workspace.id));
     assert.equal(directoryResponse.status, 200);
     assert.equal((await directoryResponse.json()).modules.find((row) => row.id === "reservations").enabled, true);
+    const fichasGrant=enabled=>req(operator,{action:'module',workspace:workspace.id,moduleId:'clinical-records',enabled},'/api/platform-admin').then(globalPOST);
+    assert.equal((await fichasGrant(true)).status,200);
+    const fichasDirectory=await globalGET(await req(operator,null,'/api/platform-admin?workspace='+workspace.id));
+    assert.equal((await fichasDirectory.json()).modules.find(module=>module.id==='clinical-records').enabled,true);
+    const foreignFichas=await globalGET(await req(operator,null,'/api/platform-admin?workspace='+other.id));
+    assert.equal((await foreignFichas.json()).modules.find(module=>module.id==='clinical-records').enabled,false);
+    assert.equal((await fichasGrant(false)).status,200);
+    assert.equal((await reservationPool.query("SELECT enabled FROM module_grants WHERE workspace_id=$1 AND module_id='clinical-records'",[workspace.id])).rows[0].enabled,false);
+    for(const search of ['Reservas prueba '+suffix,'Dueña',`owner-${suffix}@example.test`]){
+      const searched=await globalGET(await req(operator,null,'/api/platform-admin?q='+encodeURIComponent(search)));
+      assert.equal(searched.status,200);
+      assert.deepEqual((await searched.json()).workspaces.docs.map(row=>row.id),[workspace.id]);
+    }
     const settings = { timezone: "UTC", currency: "CLP", intervalMinutes: 15, advanceMinutes: 0, horizonDays: 730,
       maxBookingsPerDay: 0, allowPayLater: true,
       schedule: [0,1,2,3,4,5,6].map((weekday) => ({ weekday, start: "00:00", end: "23:59" })) };

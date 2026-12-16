@@ -64,7 +64,7 @@ async function decoded(response: Response) {
 }
 async function modules(req: PayloadRequest) {
   const ids = await Promise.all(
-    ["reservations", "billing-cl"].map(async (id) =>
+    ["reservations", "billing-cl", "clinical-records"].map(async (id) =>
       (await moduleGranted(req, id)) ? id : null,
     ),
   );
@@ -93,6 +93,7 @@ async function summary(
     .filter(
       (w) =>
         canView(req.user, w.permission) &&
+        (w.id!=='fichas'||isAdmin(req.user)) &&
         (!w.module || enabled.includes(w.module)),
     )
     .map((w) => w.id);

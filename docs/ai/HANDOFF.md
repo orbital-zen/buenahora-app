@@ -213,3 +213,12 @@ Cierre de auditoría: 55/55 unitarias backend repetidas dentro de la imagen Linu
 
 ## Commits locales autorizados · 2026-12-16
 El usuario autoriza guardar el trabajo en buenahora-app. Implementación, regresiones y correcciones de empaquetado: `f8cb4e8` (`feat(workspace): completa reservas por pasos y módulos por negocio`). La documentación y el informe de estructura se guardan en un segundo commit. No se hace push ni se modifica Orbital.
+
+
+## Fichas vacío y búsqueda administrativa · 2026-12-16
+Por aclaración explícita del usuario, Fichas es solo una base vacía: definición y Panel.astro en modules/clinical-records, id clinical-records, sin campos, tablas, API clínica ni migraciones. Se activa/desactiva por negocio en Administración con el mecanismo y auditoría transaccional existentes. El menú, la tarjeta de Hoy y /app/fichas respetan la concesión; ruta bloqueada con 403 para módulo inactivo o rol no administrativo. La demo no muestra el acceso. Ambas imágenes incluyen el módulo.
+Administración busca por nombre de negocio o por nombre, apellido y correo de usuarios no eliminados; recorre páginas de coincidencias y deduplica IDs de negocio. El directorio de negocios mantiene su paginación. Se actualiza el texto del buscador.
+Backend compilado en copia aislada /private/tmp/buenahora-fichas-… y servido en 3022, sin trabajadores; .env.local del frontend apunta allí y Astro en 4360 se reinicia con esa configuración. No se activa ni desactiva ningún módulo del negocio real. Las pruebas usan fixtures y PostgreSQL temporal _test.
+Validación: 48 unitarias web, 56 backend; tipos backend y Astro limpios; estructura 81 movimientos, 409 imports locales y 565 referencias de imágenes sin errores; build web/backend correcto. Integración PostgreSQL confirma búsqueda por tres criterios, activación/desactivación persistida de Fichas y aislamiento entre negocios, además de reservas concurrentes. Commit/push autorizados en esta solicitud; resultados finales de E2E y GitHub se registran al cierre.
+
+Cierre: E2E de sesión confirma los botones de Administración, abrir pantalla vacía, denegar rol member/inactivo con 403, ocultar tarjeta tras desactivar y búsqueda por nombre/correo/negocio. Demo E2E correcta en 1440/992/390 px. Astro en 4360 y backend nuevo 3022 devuelven 200; se retiró PostgreSQL temporal. Sin activaciones del negocio real. Se crean commit y push por autorización del usuario y se comprueba el SHA remoto/checks.

@@ -38,8 +38,8 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
       <section class="business-list" id="business-directory" popover="auto" role="dialog" aria-label="Cambiar negocio">
         <div class="directory-heading"><h2>Negocios <span id="business-total" class="count"></span></h2><button id="refresh-platform" class="icon-button" type="button" aria-label="Actualizar negocios" title="Actualizar"><Icon name="rotate" size={17}/></button></div>
         <form id="business-search" role="search" aria-label="Buscar negocio">
-          <label class="sr-only" for="business-query">Buscar negocio</label>
-          <div class="search-field"><Icon name="search" size={17}/><input id="business-query" name="q" type="search" maxlength="160" placeholder="Buscar negocio…" autocomplete="off"/><button type="button" class="search-clear" data-clear-search="business-query" aria-label="Limpiar búsqueda de negocios"><Icon name="close" size={14}/></button></div>
+          <label class="sr-only" for="business-query">Buscar por nombre, correo o negocio</label>
+          <div class="search-field"><Icon name="search" size={17}/><input id="business-query" name="q" type="search" maxlength="160" placeholder="Nombre, correo o negocio…" autocomplete="off"/><button type="button" class="search-clear" data-clear-search="business-query" aria-label="Limpiar búsqueda de negocios"><Icon name="close" size={14}/></button></div>
         </form>
         <div id="businesses" class="businesses"><div class="loading-state"><span class="spinner"></span>Cargando negocios…</div></div>
         <div id="business-pages" class="pagination"></div>

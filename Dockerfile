@@ -11,6 +11,7 @@ COPY modules/registry.ts ./modules/registry.ts
 COPY modules/billing-cl/module.ts ./modules/billing-cl/module.ts
 COPY modules/reservations ./modules/reservations
 COPY modules/patients ./modules/patients
+COPY modules/clinical-records ./modules/clinical-records
 ARG PUBLIC_SITE_URL
 RUN npm run build
 CMD ["npm", "start"]
@@ -25,6 +26,7 @@ COPY services/payload/ ./
 COPY modules/registry.ts /modules/registry.ts
 COPY modules/reservations/module.ts /modules/reservations/module.ts
 COPY modules/patients/module.ts /modules/patients/module.ts
+COPY modules/clinical-records/module.ts /modules/clinical-records/module.ts
 COPY modules/billing-cl /modules/billing-cl
 ENV BILLING_ENGINE_PATH=/modules/billing-cl/engine.php
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
