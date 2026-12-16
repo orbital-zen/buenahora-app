@@ -43,20 +43,6 @@ const { canManage = false, preview = false, active = false } = Astro.props;
         <div class="agenda-calendar-surface">
           <div class="agenda-calendar-bar">
             <div class="agenda-view-controls">
-              <div
-                class="agenda-filters"
-                role="group"
-                aria-label="Vista de la agenda"
-              >
-                <button type="button" data-agenda-view="day" aria-pressed="true"
-                  >Día</button
-                >
-                <button
-                  type="button"
-                  data-agenda-view="week"
-                  aria-pressed="false">Semana</button
-                >
-              </div>
               <label class="agenda-professional-filter" hidden
                 >Profesional
                 <select id="agenda-professional" disabled
@@ -175,16 +161,6 @@ const { canManage = false, preview = false, active = false } = Astro.props;
           disabled={!canManage}>Consultar disponibilidad</button
         >
       </article>
-      {
-        user && canManage && (
-          <a
-            class="text-button agenda-advanced"
-            href="/app/agendamiento/gestion"
-          >
-            Gestión avanzada de reservas
-          </a>
-        )
-      }
       {
         user && canManage && isAdmin(user) && (
           <nav class="agenda-settings-links" aria-label="Configurar agenda">

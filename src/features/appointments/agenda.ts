@@ -1,6 +1,5 @@
 import {
   agendaWeek,
-  groupAgendaWeek,
   filterAgenda,
   nextAppointment,
   appointmentDuration,
@@ -12,6 +11,7 @@ import {
   time,
   statusLabels,
 } from "../../lib/api/contracts";
+import {installHorizontalDayNavigation} from './day-navigation';
 const escape = (v: unknown) =>
   String(v ?? "").replace(
     /[&<>"']/g,
@@ -38,8 +38,13 @@ export function createAgendaController(options: {
     businessDay(new Date(), options.timezone());
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day)))
     day = businessDay(new Date(), options.timezone());
-  let view: "day" | "week" = new URL(location.href).searchParams.get("vista") === "semana" ? "week" : "day";
+  const initialURL=new URL(location.href);
+  if(initialURL.pathname==='/app/agendamiento'&&initialURL.searchParams.has('vista')){
+    initialURL.searchParams.delete('vista');
+    history.replaceState({...history.state,area:'agenda'},'',initialURL);
+  }
   let professionalId = "", catalogLoaded = false;
+  let focusDay=false;
   let rows: AgendaBooking[] = [],
     status = "all",
     search = "",
@@ -53,24 +58,23 @@ export function createAgendaController(options: {
       new Date(d + "T12:00:00Z"),
     );
   function render() {
+    const restoreFocus=focusDay||!!document.activeElement?.closest('#agenda-week');focusDay=false;
     el<HTMLInputElement>("agenda-date-picker").value = day;
-    el("agenda-overview-title").textContent = view === "week" ? "Resumen de la semana" : "Resumen del día";
-    el("agenda-list-title").textContent = view === "week" ? "Reservas de la semana" : "Reservas del día";
-    document.querySelectorAll<HTMLElement>("[data-agenda-view]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.agendaView === view)));
-    el("agenda-previous-day").setAttribute("aria-label", view === "week" ? "Semana anterior" : "Día anterior");
-    el("agenda-next-day").setAttribute("aria-label", view === "week" ? "Semana siguiente" : "Día siguiente");
-    el("pane-agenda").dataset.view = view;
+    el("agenda-overview-title").textContent = "Resumen del día";
+    el("agenda-list-title").textContent = "Reservas del día";
+    el("agenda-previous-day").setAttribute("aria-label", "Día anterior");
+    el("agenda-next-day").setAttribute("aria-label", "Día siguiente");
+    el("pane-agenda").dataset.view = 'day';
     const dateTitle = el<HTMLTimeElement>("agenda-date-title");
     dateTitle.dateTime = day;
-    dateTitle.textContent = view === "week"
-      ? `${date(agendaWeek(day)[0], { day: "numeric", month: "short" })} – ${date(agendaWeek(day)[6], { day: "numeric", month: "short" })}`.replaceAll(".", "")
-      : date(day, { day: "numeric", month: "short", year: "2-digit" }).replaceAll(".", "").replaceAll("-", " ");
+    dateTitle.textContent = date(day, { day: "numeric", month: "short", year: "2-digit" }).replaceAll(".", "").replaceAll("-", " ");
     el("agenda-week").innerHTML = agendaWeek(day)
       .map(
         (d) =>
           `<button type="button" data-agenda-day="${d}" aria-label="${escape(date(d, { weekday: "long", day: "numeric", month: "long" }))}" aria-pressed="${d === day}"><span>${escape(date(d, { weekday: "short" }).replace(".", ""))}</span><strong>${Number(d.slice(-2))}</strong></button>`,
       )
       .join("");
+    if(restoreFocus)el('agenda-week').querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({preventScroll:true});
     el("agenda-status").textContent = error;
     el("agenda-result-limit").hidden = true;
     el("agenda-list").setAttribute("aria-busy", String(loading));
@@ -90,8 +94,8 @@ export function createAgendaController(options: {
     el("agenda-clear").hidden = !filtered && !professionalId;
     el<HTMLButtonElement>("agenda-refresh").disabled = loading;
     el("agenda-list-summary").textContent = canShow
-      ? `${filtered ? visible.length + " de " : ""}${total} ${total === 1 ? "reserva registrada" : "reservas registradas"} · ${view === "week" ? "Semana seleccionada" : date(day, { weekday: "long", day: "numeric" })}`
-      : view === "week" ? "Reservas de la semana seleccionada." : "Reservas de la fecha seleccionada.";
+      ? `${filtered ? visible.length + " de " : ""}${total} ${total === 1 ? "reserva registrada" : "reservas registradas"} · ${date(day, { weekday: "long", day: "numeric" })}`
+      : "Reservas de la fecha seleccionada.";
     if (loading) {
       el("agenda-next").innerHTML =
         '<p class="next-eyebrow">CARGANDO RESERVAS</p><div class="skeleton-line"></div><div class="skeleton-block"></div>';
@@ -138,15 +142,12 @@ export function createAgendaController(options: {
             )
             .join("");
 
-      if (view === "week" && canShow) {
-        el("agenda-list").innerHTML = `<div class="agenda-week-board">${groupAgendaWeek(visible, day, options.timezone()).map(group => `<section class="agenda-week-day" aria-label="${escape(date(group.day, {weekday:"long",day:"numeric",month:"long"}))}"><h3>${escape(date(group.day, {weekday:"short",day:"numeric"}))}</h3><p class="widget-source">${group.rows.length} ${group.rows.length === 1 ? "reserva" : "reservas"}</p>${group.rows.length ? group.rows.map(row => `<button type="button" class="agenda-week-booking" data-booking="${row.id}"><time>${time(row.startAt,options.timezone())}–${time(row.endAt,options.timezone())}</time><strong>${escape(row.customerName)}</strong><span>${escape(row.serviceName || "Servicio")}</span>${row.professionalName ? `<span>${escape(row.professionalName)}</span>` : ""}<small>${escape(statusLabels[row.status] || row.status)}</small></button>`).join("") : `<p class="muted">${status !== "all" || search ? "Sin coincidencias" : "Sin reservas"}</p>`}</section>`).join("")}</div>`;
-      }
       el("agenda-result-limit").hidden = !(total > rows.length && canShow);
       el("agenda-result-limit").textContent = `Mostrando ${rows.length} de ${total} reservas. Consulta el resto en la gestión avanzada.`;
 
     }
     el("agenda-metrics").innerHTML = [
-      [view === "week" ? "Reservas de la semana" : "Reservas del día", canShow ? total : "—"],
+      ["Reservas del día", canShow ? total : "—"],
       [
         "Por confirmar",
         canShow ? rows.filter((r) => r.status === "pending").length : "—",
@@ -185,7 +186,7 @@ export function createAgendaController(options: {
           catalogLoaded = true;
         } catch { /* Reservations remain usable if the catalogue cannot be read. */ }
       }
-      const result = await options.query({ day, period: view === "week" ? "week" : "today", ...(professionalId ? { professionalId: Number(professionalId) } : {}) });
+      const result = await options.query({ day, period: "today", ...(professionalId ? { professionalId: Number(professionalId) } : {}) });
       if (version !== requestVersion) return;
       rows = result.data.rows;
       total = result.data.total;
@@ -209,15 +210,15 @@ export function createAgendaController(options: {
     day = next;
     const url = new URL(location.href);
     url.searchParams.set("fecha", day);
-    if (view === "week") url.searchParams.set("vista", "semana"); else url.searchParams.delete("vista");
+    url.searchParams.delete("vista");
     history.replaceState({ ...history.state, area: "agenda" }, "", url);
     void refresh();
   }
   el("agenda-previous-day").addEventListener("click", () =>
-    selectDate(shiftDay(day, view === "week" ? -7 : -1)),
+    selectDate(shiftDay(day, -1)),
   );
   el("agenda-next-day").addEventListener("click", () =>
-    selectDate(shiftDay(day, view === "week" ? 7 : 1)),
+    selectDate(shiftDay(day, 1)),
   );
   el("agenda-today").addEventListener("click", () =>
     selectDate(businessDay(new Date(), options.timezone())),
@@ -229,7 +230,7 @@ export function createAgendaController(options: {
     const b = (e.target as HTMLElement).closest<HTMLElement>(
       "[data-agenda-day]",
     );
-    if (b) { view = "day"; selectDate(b.dataset.agendaDay!); }
+    if (b) selectDate(b.dataset.agendaDay!);
   });
   el("pane-agenda").addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>(
@@ -258,15 +259,15 @@ export function createAgendaController(options: {
     search = (e.target as HTMLInputElement).value;
     render();
   });
-  document.querySelectorAll<HTMLElement>("[data-agenda-view]").forEach(button => button.addEventListener("click", () => {
-    view = button.dataset.agendaView === "week" ? "week" : "day";
-    selectDate(day);
-  }));
   el("agenda-professional").addEventListener("change", event => {
     professionalId = (event.target as HTMLSelectElement).value;
     void refresh();
   });
   el("agenda-refresh").addEventListener("click", () => void refresh());
+  installHorizontalDayNavigation(el('pane-agenda'),{
+    within:target=>!!target.closest('.agenda-day-card')&&!target.closest('.agenda-filters,.agenda-panel-footer,.inline-actions'),
+    keyboard:true,step:(offset,source)=>{focusDay=source==='keyboard';selectDate(shiftDay(day,offset));},
+  });
   render();
   return {
     refresh,

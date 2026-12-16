@@ -19,3 +19,12 @@ tests/
 !/tests/guided.test.mjs
 !/tests/shell-layout.mjs
 !/tests/shell-layout.e2e.mjs
+
+!/tests/module-registry.test.mjs
+!/services/payload/tests/
+/services/payload/tests/*
+!/services/payload/tests/patients.test.mjs
+
+# Synthetic fiscal fixtures retained with the extracted engine.
+!/modules/billing-cl/tests/
+!/modules/billing-cl/tests/fixtures.php

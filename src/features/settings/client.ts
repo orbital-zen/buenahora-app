@@ -14,6 +14,7 @@ if(root && root.dataset.allowed==='true') {
  const actor=JSON.parse(root.dataset.user||'null');
  const area=root.dataset.management;
  if(area==='reservations') {const {installReservations}=await import('@/features/appointments/catalog/client');const panel=root.querySelector<HTMLElement>('[data-panel=reservations]')!;panel.hidden=false;const reservations=installReservations({modal,close,notify,navigate:()=>{history.pushState({},'',schedulingPath(reservations.section()));}});const select=()=>{reservations.setSection(schedulingSection(location.pathname)||"dashboard");reservations.render();};select();window.addEventListener('popstate',select);}
+ else if(area==='patients'){const {installPatients}=await import('../../../modules/patients/client');root.querySelector<HTMLElement>('[data-panel=reservations]')!.hidden=false;installPatients({modal,close,notify,navigate:()=>{}});}
  else if(area==='billing'){const {installBilling}=await import('@/features/billing/client');const billing=installBilling({cloud:()=>true,identity:()=>actor.workspace+':'+actor.id});billing.render();}
  else if(area==='files'){const {installWorkspaceFiles}=await import('@/features/documents/client');const files=installWorkspaceFiles({actor:()=>actor,cloud:()=>true,api,modal,close,notify});files.render('files');}
  else void installAccount(area!,api,notify);

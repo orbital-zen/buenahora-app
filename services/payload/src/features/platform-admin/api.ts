@@ -133,6 +133,12 @@ export const platformAdminEndpoints: Endpoint[] = [
           const module = availableModules.find((item) => item.id === body.moduleId);
           if (!module || typeof body.enabled !== "boolean")
             throw new APIError("Módulo o estado no válido.", 400);
+          const enabledGrants=await req.payload.find({collection:'module-grants',where:{and:[{workspace:{equals:workspace.id}},{enabled:{equals:true}}]},depth:0,limit:100,overrideAccess:true,req});
+          const enabled=enabledGrants.docs.map(grant=>grant.moduleId);
+          if(body.enabled&&module.requires.some(id=>!enabled.includes(id)))
+            throw new APIError('Activa Agendamiento antes de activar Pacientes.',409);
+          const dependent=availableModules.find(item=>item.requires.includes(module.id)&&enabled.includes(item.id));
+          if(!body.enabled&&dependent)throw new APIError(`Desactiva ${dependent.name} antes de desactivar ${module.name}.`,409);
           const found = await req.payload.find({
             collection: "module-grants",
             where: { workspaceKey: { equals: workspace.id + ":" + module.id } },

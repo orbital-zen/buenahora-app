@@ -1,9 +1,6 @@
 import type { CollectionConfig, PayloadRequest } from "payload";
 
-export const availableModules = [
-  { id: "billing-cl", name: "Facturación propia · Chile", description: "Documentos tributarios y estados de emisión.", version: "0.3.0" },
-  { id: "reservations", name: "Agendamiento", description: "Servicios, profesionales y horas de atención del negocio.", version: "0.1.0" },
-] as const;
+export {availableModules} from '../../../../modules/registry.ts';
 
 export const ModuleGrants: CollectionConfig = {
   slug: "module-grants",

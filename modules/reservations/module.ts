@@ -1,0 +1,1 @@
+export const reservationsModule={id:'reservations',name:'Agendamiento',description:'Servicios, profesionales y horas de atención del negocio.',version:'0.1.0',requires:[] as readonly string[]} as const;

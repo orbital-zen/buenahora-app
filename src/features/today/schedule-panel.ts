@@ -138,3 +138,32 @@ export function composeSchedulePanel(grid:HTMLElement,summary:any,active:Schedul
   today.append(preview);
   grid.classList.add('schedule-layout');
 }
+
+/** Fit whole reservation rows to the viewport, reserving room for the panel controls. */
+export function installScheduleSizing(root:HTMLElement,onResize:(list:HTMLElement)=>void) {
+  let frame=0;
+  const resize=()=>{
+    frame=0;
+    const panel=root.querySelector<HTMLElement>('.schedule-panel');
+    if(!panel)return;
+    for(const list of panel.querySelectorAll<HTMLElement>('.day-appointments')){
+      if(!list.getClientRects().length)continue;
+      const view=list.closest<HTMLElement>('[role="tabpanel"]')!;
+      const footer=view.querySelector<HTMLElement>('.schedule-preview,:scope > .widget-actions');
+      const footerStyle=footer&&getComputedStyle(footer);
+      const footerHeight=footer?footer.getBoundingClientRect().height+(footer.matches('.schedule-preview')?parseFloat(footerStyle!.marginTop):0)+parseFloat(footerStyle!.marginBottom):0;
+      const rowHeight=parseFloat(getComputedStyle(list).getPropertyValue('--row-height'));
+      const chrome=list.getBoundingClientRect().top-panel.getBoundingClientRect().top+footerHeight+parseFloat(getComputedStyle(panel).paddingBottom);
+      const rows=Math.max(1,Math.min(8,Math.floor((window.innerHeight-48-chrome)/rowHeight)));
+      const value=String(rows);
+      if(list.style.getPropertyValue('--visible-bookings')!==value)list.style.setProperty('--visible-bookings',value);
+      onResize(list);
+    }
+  };
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(resize);};
+  new ResizeObserver(schedule).observe(root);
+  new MutationObserver(schedule).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','data-schedule-tab']});
+  window.addEventListener('resize',schedule);
+  window.visualViewport?.addEventListener('resize',schedule);
+  schedule();
+}

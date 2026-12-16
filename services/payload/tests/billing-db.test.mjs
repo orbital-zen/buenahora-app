@@ -31,9 +31,10 @@ test(
         "20261113_185307_initial.ts",
         "20261116_120000_modules.ts",
         "20261116_150000_billing.ts",
+        "20261117_180000_module_grants.ts",
       ]) {
         const source = readFileSync(
-          new URL("../src/migrations" + filename, import.meta.url),
+          new URL("../src/migrations/" + filename, import.meta.url),
           "utf8",
         );
         await pool.query(source.match(/sql`([\s\S]*?)`/)[1]);
@@ -41,6 +42,7 @@ test(
       await pool.query(
         "INSERT INTO workspaces(id,name) VALUES(1,'Test A'),(2,'Test B')",
       );
+      await pool.query("INSERT INTO module_grants(workspace_id,module_id,workspace_key,enabled,changed_by) VALUES(1,'billing-cl','1:billing-cl',true,'test-fixture')");
       const fixture = JSON.parse(
         execFileSync(
           process.env.PHP_BINARY,

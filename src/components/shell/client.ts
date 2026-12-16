@@ -1,7 +1,9 @@
-import {changeAgendaDay,stepAgendaDate,ensureAgendaDay,dayAgendaRows,installDayAgendaGestures,installAgendaScroll} from '@/features/today/day-agenda';
+import {installAvailabilityDates,styleAvailabilityChoices} from '@/features/appointments/date-picker';
+import {installBookingWizard} from '@/features/appointments/booking-wizard';
+import {changeAgendaDay,stepAgendaDate,ensureAgendaDay,dayAgendaRows,installDayAgendaGestures} from '@/features/today/day-agenda';
 import {appointmentRows} from "@/features/appointments/components/rows";
 import {installReorder} from "@/features/today/reorder";
-import {composeSchedulePanel,switchScheduleTab,groupedReservationLayout,arrangeScheduleCards,type ScheduleTab} from '@/features/today/schedule-panel';
+import {composeSchedulePanel,switchScheduleTab,groupedReservationLayout,arrangeScheduleCards,installScheduleSizing,type ScheduleTab} from '@/features/today/schedule-panel';
 import {changeAvailabilityDay,updateAvailabilitySlots} from '@/features/today/availability';
 import { WIDGET_PAGE_SIZE, renderTodayWidget, todayWidgetSubtitle } from '@/features/today/widgets';
 import Lenis from 'lenis';
@@ -32,13 +34,14 @@ function configureScroll() {
   smoothScroll?.destroy();
   smoothScroll = reducedMotion.matches ? undefined : new Lenis({
     autoRaf: true,
-    allowNestedScroll: true,
+    allowNestedScroll: 'smooth',
     stopInertiaOnNavigate: true,
     prevent: (element) => editing || !!element.closest("dialog, [data-lenis-prevent]"),
   });
 }
 reducedMotion.addEventListener("change", configureScroll);
 const authenticated = document.body.dataset.authenticated === "true";
+let bookingWizard:ReturnType<typeof installBookingWizard>|undefined;
 const visualExamples = import.meta.env.DEV && authenticated
   && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
   && new URLSearchParams(location.search).get("ejemplos") === "1";
@@ -124,8 +127,9 @@ function defaults() {
 }
 function layout() {
   const all = editing ? draft! : prefs;
-  const items = all.layouts[breakpoint as keyof typeof all.layouts].filter((w) => summary.available.includes(w.id));
-  if (visualExamples && !items.some(w => w.id === "billing")) {
+  const items = all.layouts[breakpoint as keyof typeof all.layouts].filter((w) => summary.available.includes(w.id)&&!['fichas','documents'].includes(w.id));
+  const billingVisible=summary.available.includes('billing');
+  if (billingVisible && !items.some(w => w.id === "billing")) {
     const index = items.findIndex(w => w.id === "fichas" || w.id === "insight");
     items.splice(index < 0 ? items.length : index, 0, { id: "billing", size: "medium" });
   }
@@ -317,6 +321,7 @@ $$("dialog").forEach((dialog) => {
   );
 });
 const widgetLabels: Record<string, string> = {
+  billing: "Facturación de hoy",
   documents: "Fichas",
   upcoming: "Próximas reservas",
   availability: "Horarios disponibles",
@@ -342,8 +347,11 @@ function bookingNavigation(today: boolean) {
 function updateRange(list: HTMLElement) {
   const nav = list.closest(".widget")?.querySelector<HTMLElement>(".upcoming-nav");
   if (!nav || !list.clientHeight) return;
-  const total = Number(nav.dataset.total), size = Number(nav.dataset.size);
-  const start = Math.max(0,Math.min(total - size, Math.round(list.scrollTop * size / list.clientHeight)));
+  const total = Number(nav.dataset.total);
+  const rowHeight = parseFloat(getComputedStyle(list).getPropertyValue("--row-height"));
+  const size = Math.max(1, Math.floor(list.clientHeight / rowHeight));
+  nav.dataset.size = String(size);
+  const start = Math.max(0,Math.min(total - size, Math.round(list.scrollTop / rowHeight)));
   const range = nav.querySelector("span");
   if (range) range.textContent = `${start + 1}–${start + size} de ${total}`;
   nav.querySelector("button")!.disabled = start === 0;
@@ -412,7 +420,7 @@ function showWidgetPage(navigation: HTMLElement, page: number) {
   navigation.querySelector('[data-pager-step="-1"]')!.setAttribute("aria-disabled", String(start === 0));
   navigation.querySelector('[data-pager-step="1"]')!.setAttribute("aria-disabled", String(end === total));
 }
-installAgendaScroll($("#bento-grid"));
+installScheduleSizing($("#bento-grid"), updateRange);
 installDayAgendaGestures($("#bento-grid"), () => ({summary,authenticated,render:renderGrid}));
 $("#bento-grid").addEventListener("click", async (event) => {
   const tab=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-schedule-tab]');
@@ -463,6 +471,10 @@ function decorateWidgetForOrdering(markup: string) {
 }
 
 function renderGrid() {
+  const visibleRows=new Map($$('#bento-grid .day-appointments').map(list=>[
+    list.closest<HTMLElement>('[data-widget]')!.dataset.widget,
+    list.style.getPropertyValue('--visible-bookings'),
+  ]));
   $("#bento-grid").classList.remove('schedule-layout');
   $("#bento-grid").setAttribute("aria-busy", String(loading));
   $<HTMLButtonElement>("#refresh-data").disabled = loading;
@@ -505,6 +517,13 @@ function renderGrid() {
       return decorateWidgetForOrdering(card + heading + renderWidget(w.id) + "</article>");
     })
     .join("");
+  const billingCard = $('#bento-grid [data-widget="billing"]');
+  const billingTitle = billingCard?.querySelector('.widget-top > div');
+  const documentCount = billingCard?.querySelector('.billing-document-pill');
+  if (billingTitle && documentCount) {
+    billingTitle.classList.add('billing-heading');
+    billingTitle.append(documentCount);
+  }
   const todayCard = $('#bento-grid [data-widget="appointments"]');
   const todayNavigation = todayCard?.querySelector<HTMLElement>(".upcoming-nav");
   const todayActions = todayCard?.querySelector<HTMLElement>(".widget-actions");
@@ -520,6 +539,10 @@ function renderGrid() {
   const upcomingActions=upcomingCard?.querySelector<HTMLElement>(".widget-actions");
   if(weekNavigation && upcomingActions) upcomingActions.append(weekNavigation);
   composeSchedulePanel($("#bento-grid"),summary,scheduleTab);
+  for(const list of $$('#bento-grid .day-appointments')){
+    const rows=visibleRows.get(list.closest<HTMLElement>('[data-widget]')!.dataset.widget);
+    if(rows)list.style.setProperty('--visible-bookings',rows);
+  }
   arrangeScheduleCards($("#bento-grid"));
   if (editing) {
     const panel=$('#bento-grid > .schedule-panel');
@@ -727,6 +750,8 @@ async function ensureConversation() {
   }
 }
 async function availabilityForm(booking = false) {
+  bookingWizard=undefined;
+  $('#detail-dialog').classList.remove('booking-flow-dialog');
   if (!authenticated) {
     showDetail({
       type: "ErrorCard",
@@ -744,13 +769,18 @@ async function availabilityForm(booking = false) {
   try {
     const services = await queryTool("getServices");
     $("#detail-content").innerHTML =
-      `<form id="availability-form" class="booking-form"><label>Servicio<select name="serviceId" required><option value="">Selecciona un servicio</option>${services.data.map((s: any) => `<option value="${Number(s.id)}">${escape(s.name)}</option>`).join("")}</select></label><label>Fecha<input type="date" name="day" value="${summary.today}" required/></label><button class="button primary" type="submit">Buscar horarios</button><div id="availability-result"></div><p class="muted">Para servicios con sucursal, extras o paquetes, utiliza la gestión avanzada.</p><a class="text-button" href="/app/agendamiento/gestion">Gestión avanzada</a></form>`;
-    $("#availability-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const form = e.target as HTMLFormElement;
+      `<form id="availability-form" class="booking-form"><label>Servicio<select name="serviceId" required>${services.data.length?services.data.map((s: any) => `<option value="${Number(s.id)}">${escape(s.name)}</option>`).join(""):'<option value="">No hay servicios disponibles</option>'}</select></label><fieldset class="availability-date-picker"><legend>Fecha</legend><input type="hidden" name="day" value="${summary.today}"/><div class="availability-date-browser"><div class="day-strip availability-date-strip" role="group" aria-label="Elegir fecha"></div><div class="availability-date-navigation"><button type="button" class="icon-button" data-date-page="-1" aria-label="Fechas anteriores">‹</button><button type="button" class="icon-button" data-date-page="1" aria-label="Fechas siguientes">›</button></div></div></fieldset><div id="availability-result"></div><p class="muted">Para servicios con sucursal, extras o paquetes, utiliza la gestión avanzada.</p><a class="text-button" href="/app/agendamiento/gestion">Gestión avanzada</a></form>`;
+    const availabilityForm=$<HTMLFormElement>('#availability-form');
+    installAvailabilityDates(availabilityForm,summary.today);
+    let availabilityRequest=0;
+    const searchAvailability=async()=>{
+      const form=availabilityForm;
+      if(!form.isConnected||!form.checkValidity())return;
       const data = new FormData(form);
-      const b = form.querySelector<HTMLButtonElement>("[type=submit]")!;
-      b.disabled = true;
+      const version=++availabilityRequest;
+      const host=form.querySelector<HTMLElement>('#availability-result')!;
+      host.setAttribute('aria-busy','true');
+      host.innerHTML='<p role="status">Consultando horarios…</p>';
       try {
         const result = await queryTool("getAvailability", {
           serviceId: Number(data.get("serviceId")),
@@ -759,16 +789,28 @@ async function availabilityForm(booking = false) {
             ? { professionalId: Number(data.get("professionalId")) }
             : {}),
         });
+        if(!form.isConnected||version!==availabilityRequest)return;
         summary.availabilityView = undefined;
         summary.lastAvailability = result;
         renderGrid();
         $("#availability-result").innerHTML = renderComponent(result);
+        styleAvailabilityChoices($("#availability-result"),result.data?.timezone||summary.timezone);
       } catch (error) {
-        $("#availability-result").textContent = (error as Error).message;
+        if(form.isConnected&&version===availabilityRequest)$("#availability-result").textContent = (error as Error).message;
       } finally {
-        b.disabled = false;
+        if(version===availabilityRequest)host.setAttribute('aria-busy','false');
       }
-    });
+    };
+    availabilityForm.addEventListener('change',()=>void searchAvailability());
+    availabilityForm.addEventListener('submit',event=>{event.preventDefault();void searchAvailability();});
+    if(booking){
+      bookingWizard=installBookingWizard({host:$('#detail-content'),dialog:$('#detail-dialog') as HTMLDialogElement,timezone:()=>summary.timezone,profession:()=>document.body.dataset.practitionerProfession||'',
+        prepare:async input=>{await ensureConversation();return queryTool('prepareAppointment',input);},
+        confirm:id=>api('confirm',{id}),dismiss:id=>api('dismiss',{id}),
+        completed:()=>{live('Reserva creada.');return Promise.allSettled([refresh(['reservations']),agenda.refresh()]);},
+      });
+    }
+    void searchAvailability();
   } catch (error) {
     $("#detail-content").textContent = (error as Error).message;
   }
@@ -943,26 +985,9 @@ document.addEventListener("click", async (e) => {
         startAt: b.dataset.slot,
         quantity: 1,
       };
-      $("#detail-title").textContent = "Preparar reserva";
-      $("#detail-content").innerHTML =
-        `<p>${escape(new Date(params.startAt!).toLocaleString("es-CL", { timeZone: summary.timezone, hour12: false }))} · ${escape(summary.timezone)}</p><form class="booking-form" id="booking-form"><label>Nombre del cliente<input name="customerName" autocomplete="name" maxlength="120" required/></label><label>Correo del cliente<input name="customerEmail" type="email" autocomplete="email" required/></label><button class="button primary">Revisar reserva</button><p class="muted">Todavía no se creará ninguna reserva.</p></form>`;
-      if (!($("#detail-dialog") as HTMLDialogElement).open)
-        showDialog("#detail-dialog");
-      $("#booking-form").addEventListener("submit", async (ev) => {
-        ev.preventDefault();
-        const form = ev.target as HTMLFormElement;
-        try {
-          await prepareOperation("prepareAppointment", {
-            ...params,
-            ...Object.fromEntries(new FormData(form)),
-          });
-        } catch (error) {
-          const p = document.createElement("p");
-          p.className = "error-message";
-          p.textContent = (error as Error).message;
-          form.append(p);
-        }
-      });
+      if(!bookingWizard?.connected)await availabilityForm(true);
+      bookingWizard?.selectSlot(params);
+      return;
     }
     if (b.hasAttribute("data-dismiss-confirm")) {
       const id = b
@@ -1284,7 +1309,6 @@ async function init() {
         sessionStorage.removeItem(conversationKey);
       }
   }
-  $("#ai-configuration").hidden = configured;
   await refresh();
   if (activeArea === "agenda") await agenda.refresh();
   renderMessages();

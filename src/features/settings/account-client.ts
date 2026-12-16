@@ -1,3 +1,4 @@
+import {professionLabel} from '../../../services/payload/src/features/profile/policy';
 import {renderProfile} from './profile';
 import {installPracticeSettings} from './practice';
 const sectionLabels:Record<string,string>={overview:'Hoy',profile:'Perfil',documents:'Documentos',invoices:'Facturación',calendar:'Agenda',files:'Archivos',integrations:'Integraciones',team:'Usuarios',settings:'Configuración'};
@@ -47,7 +48,7 @@ export async function installAccount(area:string,api:(path:string,init?:RequestI
  if(area==='profile'){
  const {user}=await api('profile');root.innerHTML=renderProfile(user);
  if(isAdmin(user)&&document.body.dataset.agendaEnabled==='true')void installPresentation(root,api,user.name||user.firstName||'');
- submit('profile-form',async d=>{let avatarData=user.avatarData||'';const file=d.get('avatar') as File;if(file?.size){if(file.size>250000)throw Error('La imagen debe pesar menos de 250 KB.');avatarData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});}if(d.has('removeAvatar'))avatarData='';await send('profile','PATCH',{firstName:d.get('firstName'),lastName:d.get('lastName'),phone:d.get('phone'),jobTitle:user.jobTitle||'',avatarData});});
+ submit('profile-form',async d=>{let avatarData=user.avatarData||'';const file=d.get('avatar') as File;if(file?.size){if(file.size>250000)throw Error('La imagen debe pesar menos de 250 KB.');avatarData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});}if(d.has('removeAvatar'))avatarData='';const jobTitle=String(d.get('jobTitle')||user.jobTitle||'');await send('profile','PATCH',{firstName:d.get('firstName'),lastName:d.get('lastName'),phone:d.get('phone'),jobTitle,avatarData});user.jobTitle=jobTitle;document.body.dataset.practitionerProfession=professionLabel(jobTitle);});
  submit('password-form',async(d,f)=>{await send('profile/password','POST',{currentPassword:d.get('currentPassword'),password:d.get('password')});f.reset();});
  }else if(area==='company'){
  const docs=await api('documents');const previous=docs.docs.find((d:any)=>d.key==='settings')?.value||{};

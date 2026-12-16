@@ -48,7 +48,7 @@ def audit(archive, inventory):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive', required=True)
-    parser.add_argument('--inventory', default='docs/INVENTARIO-MODULO-RESERVAS.json')
+    parser.add_argument('--inventory', default='docs/history/orbital/INVENTARIO-MODULO-RESERVAS.json')
     parser.add_argument('--output')
     args = parser.parse_args()
     result = audit(args.archive, json.loads(Path(args.inventory).read_text()))

@@ -3,6 +3,8 @@ import { bookingStatus } from "@/features/appointments/catalog/status";
 import { schedulingSections, type SchedulingSection } from "@/features/appointments/catalog/navigation";
 import { dashboardHTML, type SchedulingDashboard } from "../agenda/dashboard";
 import { uiIcon } from "@/components/ui/icons";
+import {appointmentInitials} from '@/features/appointments/components/rows';
+import {businessDay} from '@/lib/api/contracts';
 type Entry = { id: number; kind: string; hasImage?: boolean; copyImageFrom?: number; name: string; active: boolean; version: number; value: Record<string, any> };
 type Booking = {
   hold_expires_at: string | null;
@@ -12,12 +14,14 @@ type Booking = {
 type Data = { members: { id: number; name: string; email: string }[]; settings: any; catalog: Entry[]; bookings: Booking[]; total: number; page: number; canConfigure: boolean; canWrite: boolean; actorId: number };
 const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (char) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
-const names: Record<string, string> = { package: "Paquetes", extra: "Extras", category: "Categorías", service: "Servicios", professional: "Profesionales", location: "Sucursales", resource: "Recursos", customer: "Clientes" };
-const singular: Record<string, string> = { package: "paquete", extra: "extra", category: "categoría", service: "servicio", professional: "profesional", location: "sucursal", resource: "recurso", customer: "cliente" };
+const baseNames: Record<string, string> = { package: "Paquetes", extra: "Extras", category: "Categorías", service: "Servicios", professional: "Profesionales", location: "Sucursales", resource: "Recursos", customer: "Clientes" };
+const baseSingular: Record<string, string> = { package: "paquete", extra: "extra", category: "categoría", service: "servicio", professional: "profesional", location: "sucursal", resource: "recurso", customer: "cliente" };
 const statuses: Record<string, string> = { pending: "Por confirmar", confirmed: "Confirmada", canceled: "Cancelada", completed: "Realizada", no_show: "No asistió" };
 const paymentStates: Record<string, string> = { unpaid: "Pendiente de pago", paid: "Pagada", partially_paid: "Pago parcial", refunded: "Reembolsada", free: "Sin cobro" };
 const week = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-export function installReservations(ctx: { demo?:boolean; modal: (html: string) => void; close: () => void; notify: (message: string) => void; navigate: () => void }) {
+export function installReservations(ctx: { demo?:boolean;patients?:boolean; modal: (html: string) => void; close: () => void; notify: (message: string) => void; navigate: () => void }) {
+  const names:Record<string,string>={...baseNames,customer:ctx.patients?'Pacientes':'Clientes'};
+  const singular:Record<string,string>={...baseSingular,customer:ctx.patients?'paciente':'cliente'};
   const root = document.querySelector<HTMLElement>('[data-panel="reservations"]')!;
   const $ = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const dialogContent = () => document.querySelector<HTMLElement>("#dialog-content")!;
@@ -53,7 +57,8 @@ export function installReservations(ctx: { demo?:boolean; modal: (html: string) 
   }
   async function api(body?: unknown, query = "") {
     if(ctx.demo){if(body)throw Error('La demostración es de lectura. Inicia sesión para guardar cambios.');return schedulingDemo(query) as any;}
-    const response = await fetch("/api/saas/reservations" + query, body ? {
+    const directoryQuery=ctx.patients?`${query||'?'}${query&&query!=='?'?'&':''}directory=patients`:query;
+    const response = await fetch("/api/saas/reservations" + directoryQuery, body ? {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     } : {});
     const result = await response.json();
@@ -77,9 +82,10 @@ export function installReservations(ctx: { demo?:boolean; modal: (html: string) 
   }
   function message(value: string) { const status = $("#reservations-message"); status.textContent = value; status.hidden = !value; }
   function syncNavigation() {
+    root.dataset.schedulingView=tab;
     const current = schedulingSections.find((section) => section.id === tab)!;
-    $("#scheduling-title").textContent = current.label;
-    $("#scheduling-description").textContent = current.description;
+    $("#scheduling-title").textContent = ctx.patients?'Pacientes':current.label;
+    $("#scheduling-description").textContent = ctx.patients?'Administra los datos de contacto de tus pacientes.':current.description;
     document.querySelectorAll<HTMLElement>("[data-scheduling-section]").forEach((button) => {
       const active = !root.hidden && button.dataset.schedulingSection === tab;
       button.classList.toggle("active", active);
@@ -181,17 +187,30 @@ export function installReservations(ctx: { demo?:boolean; modal: (html: string) 
       return;
     }
     if (tab === "agenda") {
-      host.innerHTML = `<div class="reservations-toolbar"><p>${data.total} ${data.total === 1 ? "hora agendada" : "horas agendadas"}</p>
+      const grouped=new Map<string,Booking[]>();
+      for(const booking of [...data.bookings].sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at))){
+        const date=businessDay(new Date(booking.start_at),data.settings.timezone);
+        grouped.set(date,[...(grouped.get(date)||[]),booking]);
+      }
+      host.innerHTML = `<section class="management-agenda widget" aria-label="Reservas"><div class="reservations-toolbar"><p>${data.total} ${data.total === 1 ? "hora agendada" : "horas agendadas"}</p>
         <form id="reservation-search" class="heading-actions"><label>Buscar hora<span class="filter-search">${uiIcon("search", 16)}<input name="search" type="search" maxlength="160" placeholder="Cliente, correo o servicio" value="${esc(search)}"/></span></label><button class="button secondary" type="submit">Buscar</button></form>
         <div class="heading-actions"><label>Filtrar por fecha<input id="reservations-day" type="date" value="${esc(day)}"/></label>${day ? '<button class="button secondary" data-clear-day>Todas las fechas</button>' : ""}</div></div>
-        <div class="panel table-panel"><table class="business-table reservation-table"><thead><tr><th>Cliente</th><th>Servicio</th><th>Fecha y hora</th><th>Estado</th><th>Monto</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>
-        ${data.bookings.map((booking) => `<tr><td><strong>${esc(booking.customer_name)}</strong><small>${esc(booking.customer_email)}</small></td>
-          <td>${esc(booking.details.serviceName)}<small>${esc(booking.details.professionalName || "Sin profesional")} · ${booking.quantity} ${booking.quantity === 1 ? "asistente" : "asistentes"}</small></td>
-          <td>${esc(new Date(booking.start_at).toLocaleString("es-CL", { timeZone: data.settings.timezone, dateStyle: "medium", timeStyle: "short", hourCycle: "h23" }))}<small>${esc(booking.details.locationName || "Sin sucursal")}</small></td>
-          <td><span class="commerce-pill order-status-${bookingStatus(booking.status).commerce}">${bookingStatus(booking.status).label}</span>${holdDeadline(booking) ? `<small>Pago hasta ${esc(holdDeadline(booking))}</small>` : ""}</td><td>${amount(booking.amount_minor, booking.currency)}<small>${paymentStates[booking.payment_status]}</small></td>
-          <td><button class="button primary compact-table-action" data-booking-manage="${booking.id}" aria-label="Ver hora de ${esc(booking.customer_name)}">Ver hora ↗</button></td></tr>`).join("") || '<tr><td colspan="6"><p class="empty-state">Todavía no hay horas agendadas para esta selección.</p></td></tr>'}
-        </tbody></table></div>
-        <div class="directory-pagination"><button class="button secondary" data-bookings-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>Anterior</button><span>Página ${page}</span><button class="button secondary" data-bookings-page="${page + 1}" ${page * 100 >= data.total ? "disabled" : ""}>Siguiente</button></div>`;
+        ${[...grouped].sort(([a],[b])=>b.localeCompare(a)).map(([dateKey,bookings])=>`<section class="management-day" aria-labelledby="management-day-${dateKey}"><h2 id="management-day-${dateKey}">${esc(new Date(dateKey+'T12:00:00Z').toLocaleDateString('es-CL',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}))}<span>${bookings.length} ${bookings.length===1?'reserva':'reservas'}</span></h2><div class="management-bookings" role="group" aria-label="Horas agendadas del ${dateKey}">
+        ${bookings.map((booking) => {
+          const date=new Date(booking.start_at);
+          const localDate=date.toLocaleDateString('es-CL',{timeZone:data.settings.timezone,day:'numeric',month:'short',year:'numeric'});
+          const time=date.toLocaleTimeString('es-CL',{timeZone:data.settings.timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+          const service=[booking.details.serviceName,booking.details.professionalName].filter(Boolean).join(' · ');
+          const details=[booking.customer_email,booking.details.locationName,`${booking.quantity} ${booking.quantity===1?'asistente':'asistentes'}`].filter(Boolean).join(' · ');
+          return `<button type="button" class="list-button day-appointment management-booking" data-booking-manage="${booking.id}" aria-label="Ver hora de ${esc(booking.customer_name)}, ${esc(localDate)}, ${esc(time)}">
+            <span class="day-time"><strong>${esc(time)}</strong><span>${esc(localDate)}</span></span>
+            <span class="day-appointment-content"><span class="appointment-avatar" aria-hidden="true">${esc(appointmentInitials(booking.customer_name))}</span>
+              <span class="appointment-copy"><span class="appointment-name">${esc(booking.customer_name)}</span><span class="appointment-meta">${esc(service)}</span><span class="management-booking-contact">${esc(details)}</span></span>
+              <span class="management-booking-summary"><span class="status-label" data-status="${esc(booking.status)}">${bookingStatus(booking.status).label}</span><span>${amount(booking.amount_minor,booking.currency)}</span><small>${paymentStates[booking.payment_status]}</small>${holdDeadline(booking)?`<small>Pago hasta ${esc(holdDeadline(booking))}</small>`:''}</span>
+            </span></button>`;
+        }).join('')}
+        </div></section>`).join('') || '<p class="empty-state">Todavía no hay horas agendadas para esta selección.</p>'}
+        <div class="directory-pagination"><button class="button secondary" data-bookings-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>Anterior</button><span>Página ${page}</span><button class="button secondary" data-bookings-page="${page + 1}" ${page * 100 >= data.total ? "disabled" : ""}>Siguiente</button></div></section>`;
       $<HTMLFormElement>("#reservation-search").onsubmit = (event) => {
         event.preventDefault(); search = String(new FormData(event.currentTarget as HTMLFormElement).get("search") || "").trim();
         page = 1; void load();
@@ -290,13 +309,13 @@ export function installReservations(ctx: { demo?:boolean; modal: (html: string) 
       `<option value="${entry.id}" ${selected.includes(entry.id) ? "selected" : ""}>${esc(entry.name)}</option>`).join("")}</select></label>`;
   }
   function durationRow(option: { minutes: number; priceMinor: number }) {
-    return `<div class="service-duration-row" data-service-duration><label>Minutos<input data-duration-minutes type="number" min="5" max="1440" required value="${option.minutes}"/></label><label>Precio (${esc(data.settings.currency)})<input data-duration-price type="number" min="0" step="${10 ** -digits(data.settings.currency)}" required value="${option.priceMinor / 10 ** digits(data.settings.currency)}"/></label><button class="button secondary" type="button" data-duration-remove aria-label="Eliminar duración">${uiIcon("trash",16)}</button></div>`;
+    return `<div class="service-duration-row" data-service-duration><label>Minutos<input data-duration-minutes type="number" min="30" max="1440" required value="${option.minutes}"/></label><label>Precio (${esc(data.settings.currency)})<input data-duration-price type="number" min="0" step="${10 ** -digits(data.settings.currency)}" required value="${option.priceMinor / 10 ** digits(data.settings.currency)}"/></label><button class="button secondary" type="button" data-duration-remove aria-label="Eliminar duración">${uiIcon("trash",16)}</button></div>`;
   }
   const imageURL = (id: number) => "/api/saas/reservations?action=image&id=" + id;
   function catalogImage(entry: Entry) {
     return entry.hasImage ? `<div class="catalog-image-frame"><img src="${imageURL(entry.id)}" alt="" width="960" height="640" loading="lazy" decoding="async"/></div>` : `<div class="catalog-symbol" aria-hidden="true">${uiIcon(entry.kind === 'package'?'layers':entry.kind === 'extra'?'plus':'calendar',24)}</div>`;
   }
-  function customerTable(entries:Entry[]){return `<div class="panel table-panel"><table class="business-table scheduling-customers"><thead><tr><th>Cliente</th><th>Correo</th><th>Teléfono</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>${entries.map(entry=>`<tr><td><strong>${esc(entry.name)}</strong></td><td>${esc(entry.value.email||'—')}</td><td>${esc(entry.value.phone||'—')}</td><td><span class="catalog-status ${entry.active?'is-active':''}"><i></i>${entry.active?'Activo':'Inactivo'}</span></td><td>${data.canConfigure?`<button class="button secondary" data-entry-edit="${entry.id}">${uiIcon('pencil',14)}Editar</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="5">No hay clientes que coincidan con la búsqueda.</td></tr>'}</tbody></table></div>`;}
+  function customerTable(entries:Entry[]){return `<div class="panel table-panel"><table class="business-table scheduling-customers"><thead><tr><th>${ctx.patients?'Paciente':'Cliente'}</th><th>Correo</th><th>Teléfono</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>${entries.map(entry=>`<tr><td><strong>${esc(entry.name)}</strong></td><td>${esc(entry.value.email||'—')}</td><td>${esc(entry.value.phone||'—')}</td><td><span class="catalog-status ${entry.active?'is-active':''}"><i></i>${entry.active?'Activo':'Inactivo'}</span></td><td>${data.canConfigure?`<button class="button secondary" data-entry-edit="${entry.id}">${uiIcon('pencil',14)}Editar</button>`:'—'}</td></tr>`).join('')||`<tr><td colspan="5">No hay ${ctx.patients?'pacientes':'clientes'} que coincidan con la búsqueda.</td></tr>`}</tbody></table></div>`;}
   function categoryTree(entries:typeof data.catalog) {
     const selected=new Set(entries.map(e=>e.id));
     const children=(id:number)=>entries.filter(e=>Number(e.value.parentId)===id);
@@ -342,7 +361,7 @@ export function installReservations(ctx: { demo?:boolean; modal: (html: string) 
       ${kind === "package" ? `<div class="form-grid"><label>Precio de cobro (${esc(data.settings.currency)})<input name="price" type="number" min="0" step="${10 ** -digits(data.settings.currency)}" required value="${(value.priceMinor || 0) / 10 ** digits(data.settings.currency)}"/></label><label>Precio de referencia (${esc(data.settings.currency)}, opcional)<input name="referencePrice" type="number" min="0" step="${10 ** -digits(data.settings.currency)}" value="${value.referencePriceMinor === undefined || value.referencePriceMinor === null ? "" : value.referencePriceMinor / 10 ** digits(data.settings.currency)}"/></label><label>Visibilidad en catálogo<select name="visibility"><option value="public" ${value.visibility !== "internal" ? "selected" : ""}>Catálogo público</option><option value="internal" ${value.visibility === "internal" ? "selected" : ""}>Solo uso interno</option></select></label><label>Orden de aparición<input name="sortOrder" type="number" min="0" max="100000" required value="${value.sortOrder || 0}"/></label></div><fieldset class="package-sessions-editor"><legend>Sesiones incluidas</legend><p class="field-hint">Define cuántas sesiones de cada servicio incluye el paquete. Cada sesión conserva su duración y número de personas.</p><div data-package-lines>${(value.sessions || []).map(packageRow).join("")}</div><p data-package-summary class="field-hint" role="status"></p><button type="button" class="button secondary" data-package-add>${uiIcon("plus",16)}Agregar servicio</button></fieldset>` : ""}
       ${kind === "extra" ? `<div class="form-grid"><label>Precio por unidad (${esc(data.settings.currency)})<input name="price" type="number" min="0" step="${10 ** -digits(data.settings.currency)}" required value="${(value.priceMinor || 0) / 10 ** digits(data.settings.currency)}"/></label><label>Tiempo adicional por unidad (minutos)<input name="durationMinutes" type="number" min="0" max="1440" required value="${value.durationMinutes || 0}"/></label><label>Máximo de unidades por reserva<input name="maxQuantity" type="number" min="1" max="1000" required value="${value.maxQuantity || 1}"/></label></div><p class="field-hint">Asigna este extra a los servicios que lo ofrecen. El cargo se suma una vez por unidad, independiente del número de personas.</p>` : ""}
       ${kind === "category" ? `<label>Categoría superior<select name="parentId"><option value="">Sin categoría superior</option>${categoryOptions(value.parentId,entry?.id)}</select></label><label>Orden de aparición<input name="sortOrder" type="number" min="0" max="100000" value="${value.sortOrder || 0}"/></label><p class="field-hint">Desactivar una categoría no cancela las horas de sus servicios.</p>` : ""}
-      ${kind === "service" ? `<label>Categoría<select name="categoryId"><option value="">Sin categoría</option>${categoryOptions(value.categoryId)}</select></label><div class="form-grid"><label>Duración en minutos<input name="durationMinutes" type="number" min="5" max="1440" required value="${value.durationMinutes || 60}"/></label>
+      ${kind === "service" ? `<label>Categoría<select name="categoryId"><option value="">Sin categoría</option>${categoryOptions(value.categoryId)}</select></label><div class="form-grid"><label>Duración en minutos<input name="durationMinutes" type="number" min="30" max="1440" required value="${value.durationMinutes || 60}"/></label>
       <label>Precio de cobro (${esc(data.settings.currency)})<input name="price" type="number" min="0" step="${String(10 ** -digits(data.settings.currency))}" required value="${(value.priceMinor || 0) / 10 ** digits(data.settings.currency)}"/></label>
       <label>Precio de referencia (${esc(data.settings.currency)}, opcional)<input name="referencePrice" type="number" min="0" step="${10 ** -digits(data.settings.currency)}" value="${value.referencePriceMinor === undefined || value.referencePriceMinor === null ? "" : value.referencePriceMinor / 10 ** digits(data.settings.currency)}"/><small>Se muestra como referencia. La reserva se calcula con el precio de cobro y la duración elegida.</small></label>
       <label>Capacidad por horario<input name="capacity" type="number" min="1" max="1000" value="${value.capacity || 1}" required/></label>

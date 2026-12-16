@@ -1,6 +1,11 @@
 export {};
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id)! as T;
 const escape=(value:unknown)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+const slugFromName=(name:string)=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80).replace(/-$/,'');
+const profileForm=get<HTMLFormElement>('public-profile-form');
+profileForm?.querySelector<HTMLInputElement>('[name="name"]')?.addEventListener('input',()=>{
+  (profileForm.elements.namedItem('slug') as HTMLInputElement).value=slugFromName((profileForm.elements.namedItem('name') as HTMLInputElement).value);
+});
 async function request(body?:any){const res=await fetch('/api/reservas/configuracion',{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});const data=await res.json();if(!res.ok)throw new Error(data.error);return data;}
 async function load(){get('public-settings-error').textContent='';get('public-settings-message').textContent='Cargando configuración…';try{const data=await request();const form=get<HTMLFormElement>('public-profile-form');const profile=data.profile;if(!profile){const name=document.body.dataset.practitionerName||'';(form.elements.namedItem('name')as HTMLInputElement).value=name;(form.elements.namedItem('slug')as HTMLInputElement).value=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}if(profile){for(const [key,value]of Object.entries({name:profile.name,slug:profile.slug,description:profile.description,address:profile.address,cancellationHours:profile.cancellation_hours,privacyText:profile.privacy_text}))(form.elements.namedItem(key)as HTMLInputElement).value=String(value??'');(form.elements.namedItem('enabled')as HTMLInputElement).checked=profile.enabled;const link=get<HTMLAnchorElement>('public-profile-link');get('public-share-actions').hidden=!profile.enabled;get('public-page-status').textContent=profile.enabled?'Activa':'Desactivada';link.href='/reservar/'+encodeURIComponent(profile.slug);}
  get<HTMLDetailsElement>('public-page-details').open=!profile?.privacy_text;

@@ -9,9 +9,9 @@ export const WIDGET_PAGE_SIZE = 3;
 
 function billingModuleCard(amount:number,count:number,currencyCode:string,example=false) {
   return `<div class="billing-overview">
-    <p class="billing-period">${example?"Datos de ejemplo":"Facturado hoy"}</p>
+    ${example?'<p class="billing-period">Datos de ejemplo</p>':""}
     <div class="billing-metrics"><div class="widget-number">${escape(currency(amount,currencyCode))}</div>
-      <p class="billing-document-pill">${count} ${count===1?"documento":"documentos"} hoy</p>
+      <p class="billing-document-pill">${count} ${count===1?"doc.":"docs."} hoy</p>
     </div>
     <p class="billing-value">Boletas, facturas y sus estados en un solo lugar.</p>
   </div><div class="widget-actions"><a class="button primary" href="/app/facturacion">Abrir facturación</a></div>`;
@@ -126,7 +126,7 @@ function renderWidget(id: string) {
         <div class="widget-actions"><a class="button widget-button-white" href="/app/agendamiento">Abrir agenda</a></div>`;
     }
     const todayList = today.length ? `<div class="timeline booking-preview-list today-people day-appointments"
-      data-booking-list="today" data-lenis-prevent role="region" tabindex="0" aria-label="Lista de reservas de hoy">
+      data-booking-list="today" role="region" tabindex="0" aria-label="Lista de reservas de hoy">
       ${dayAgendaRows(today, summary.timezone)}
       ${authenticated && (s.hasMoreToday ?? today.length < Number(s.todayTotal)) ? '<button type="button" class="text-button" data-more-bookings>Ver más reservas</button>' : ""}
     </div>` : "";

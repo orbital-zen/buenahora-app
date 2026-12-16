@@ -116,6 +116,8 @@ test("database activation, isolation, idempotency and capacity survive concurren
     assert.equal(availability.status, 200);
     const slots = (await availability.json()).slots;
     assert.ok(slots.length > 0);
+    const offeredStart=time=>{const slot=slots.find(slot=>slot.time===time);assert.ok(slot,`Expected offered time ${time}`);return slot.start;};
+    assert.ok(slots.slice(1).every((slot,index)=>Date.parse(slot.start)-Date.parse(slots[index].start)>=60*60000));
     const base = { action: "create-booking", serviceId, professionalId: null, locationId: null,
       quantity: 1, startAt: slots[0].start, customerName: "Cliente", customerEmail: "client@example.test" };
     assert.equal((await call(owner,{...base,serviceId:packageEntry.body.entry.id,requestKey:'package-as-service-'+suffix})).status,404);
@@ -146,14 +148,22 @@ test("database activation, isolation, idempotency and capacity survive concurren
     assert.equal(movedAlternative.body.booking.amount_minor,9000);assert.equal(Date.parse(movedAlternative.body.booking.end_at)-Date.parse(movedAlternative.body.booking.start_at),1800000);
     const snapshotResponse = await reservationsGET(await req(owner));
     const snapshot = await snapshotResponse.json();
-    assert.equal(snapshot.catalog.filter((entry) => entry.kind === "customer" && entry.value.email === "client@example.test").length, 1);
+    // Booking history remains accessible while the optional patient directory is disabled.
+    assert.equal(snapshot.catalog.filter((entry) => entry.kind === "customer").length, 0);
+    assert.equal((await reservationsGET(await req(owner,null,"/api/orbita-reservations?directory=patients"))).status,403);
+    const patientGrant=enabled=>req(operator,{action:'module',workspace:workspace.id,moduleId:'patients',enabled},'/api/platform-admin').then(globalPOST);
+    assert.equal((await patientGrant(true)).status,200);
+    const patientsResponse=await reservationsGET(await req(owner,null,"/api/orbita-reservations?directory=patients"));
+    assert.equal(patientsResponse.status,200);
+    const patientsSnapshot=await patientsResponse.json();
+    assert.equal(patientsSnapshot.catalog.filter((entry) => entry.kind === "customer" && entry.value.email === "client@example.test").length,1);
     const current = snapshot.bookings.find((row) => row.status === "confirmed" && row.customer_email === "client@example.test");
-    const moved = await call(owner, { action: "reschedule-booking", id: current.id, version: current.version, startAt: slots[8].start, reason: "Cambio solicitado por el cliente" });
+    const moved = await call(owner, { action: "reschedule-booking", id: current.id, version: current.version, startAt: offeredStart('08:00'), reason: "Cambio solicitado por el cliente" });
     assert.equal(moved.status, 200, JSON.stringify(moved));
     assert.equal(moved.body.booking.amount_minor, current.amount_minor);
     assert.equal(moved.body.booking.payment_status, current.payment_status);
-    assert.equal(moved.body.booking.start_at, slots[8].start);
-    assert.equal((await call(owner, { action: "reschedule-booking", id: current.id, version: current.version, startAt: slots[9].start })).status, 409);
+    assert.equal(moved.body.booking.start_at, offeredStart('08:00'));
+    assert.equal((await call(owner, { action: "reschedule-booking", id: current.id, version: current.version, startAt: offeredStart('09:00') })).status, 409);
     assert.equal((await call(owner, { ...base, requestKey: "after-reschedule-" + suffix })).status, 200);
     const searched = await reservationsGET(await req(owner, null, "/api/orbital-reservations?search=client%40example.test"));
     assert.equal((await searched.json()).total, 3);
@@ -190,11 +200,11 @@ test("database activation, isolation, idempotency and capacity survive concurren
     const foreignDetails=await reservationsGET(await req(colleague,null,"/api/orbital-reservations?action=booking-details&id="+current.id));
     assert.equal(foreignDetails.status,404);
     assert.equal((await call(owner,{action:"save-settings",version:1,value:{...settings,maxFutureBookingsPerCustomer:1}})).status,200);
-    const quota=await Promise.all([20,24].map((index)=>call(owner,{...base,startAt:slots[index].start,customerEmail:"past@example.test",requestKey:"customer-quota-"+suffix+"-"+index})));
+    const quota=await Promise.all(["05:00","06:00"].map((time)=>call(owner,{...base,startAt:offeredStart(time),customerEmail:"past@example.test",requestKey:"customer-quota-"+suffix+"-"+time.replace(":","")})));
     assert.equal(quota.filter(result=>result.status===200).length,1,JSON.stringify(quota));
     assert.equal(quota.filter(result=>result.status===409).length,1,JSON.stringify(quota));
     const past=(await reservationPool.query("SELECT id,version FROM reservation_bookings WHERE workspace_id=$1 AND request_key=$2",[workspace.id,"dashboard-"+suffix])).rows[0];
-    assert.equal((await call(owner,{action:"reschedule-booking",id:past.id,version:past.version,startAt:slots[32].start})).status,409);
+    assert.equal((await call(owner,{action:"reschedule-booking",id:past.id,version:past.version,startAt:offeredStart('07:00')})).status,409);
     const extra=await call(owner,{action:"save-entry",kind:"extra",name:"Complemento",active:true,value:{priceMinor:2000,durationMinutes:15,maxQuantity:3},requestKey:"extra-create-"+suffix});
     assert.equal(extra.status,200,JSON.stringify(extra));
     const extraId=extra.body.entry.id;
@@ -230,6 +240,8 @@ test("database activation, isolation, idempotency and capacity survive concurren
     assert.equal(movedExtra.status,200,JSON.stringify(movedExtra));assert.equal(movedExtra.body.booking.amount_minor,20000);
     assert.equal(Date.parse(movedExtra.body.booking.end_at)-Date.parse(movedExtra.body.booking.start_at),2700000);
     assert.equal(movedExtra.body.booking.details.extras[0].name,'Complemento');
+    assert.equal((await grant(false)).status,409);
+    assert.equal((await patientGrant(false)).status,200);
     assert.equal((await grant(false)).status, 200);
     assert.equal((await reservationsGET(await req(owner,null,"/api/orbital-reservations?action=image&id="+copiedImage.body.entry.id))).status,403);
     assert.equal((await reservationsGET(await req(owner))).status, 403);
@@ -264,7 +276,10 @@ test("database activation, isolation, idempotency and capacity survive concurren
     assert.equal((await reservationPool.query('SELECT status FROM reservation_bookings WHERE workspace_id=$1 AND id=$2',[workspace.id,paidHold.body.booking.id])).rows[0].status,'pending');
     assert.equal((await reservationPool.query("SELECT count(*)::int AS count FROM reservation_audit WHERE workspace_id=$1 AND record_id=$2 AND action='payment-hold-expired'",[workspace.id,expiring.body.booking.id])).rows[0].count,1);
     const releasedResponse=await reservationsGET(await req(owner,null,`/api/orbital-reservations?action=availability&day=${day}&service=${serviceId}&quantity=1`));const releasedSlots=(await releasedResponse.json()).slots;
-    assert.ok(releasedSlots.some(slot=>slot.time==='17:00'));assert.ok(!releasedSlots.some(slot=>slot.time==='21:00'));
+    assert.ok(!releasedSlots.some(slot=>slot.time==='21:00'));
+    // Offered starts are spaced by service duration; prove the exact expired hold can be booked again.
+    assert.equal((await call(owner,{...base,startAt:day+'T17:00:00.000Z',customerEmail:'released-rebook@example.test',requestKey:'released-rebook-'+suffix})).status,200);
+    assert.equal((await call(owner,{...base,startAt:day+'T21:00:00.000Z',customerEmail:'still-held@example.test',requestKey:'still-held-'+suffix})).status,409);
 
   } finally {
     await reservationPool.end();

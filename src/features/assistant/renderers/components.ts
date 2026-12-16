@@ -1,3 +1,4 @@
+import {offeredSlots} from '@/lib/api/availability';
 import {escape} from '@/components/ui/html';
 import {validComponent,currency,statusLabels,type UIComponent} from '@/lib/api/contracts';
 import {appointmentRows} from '@/features/appointments/components/rows';
@@ -47,7 +48,7 @@ export function renderComponent(c: UIComponent,summary:any): string {
         "",
       )}</dl><a class="text-button" href="/app/tienda/facturas-y-boletas">Abrir facturación</a>`;
   else if (c.type === "AvailabilityPicker")
-    content = `<h3>Horarios del ${escape(c.period)}</h3><p class="widget-description">${Number(d.durationMinutes)} minutos · ${escape(d.timezone)}</p>${d.occupancy ? `<p class="widget-description">${d.occupancy.free} horarios libres de ${d.occupancy.candidates} ofrecibles${d.occupancy.percent !== null ? " · " + d.occupancy.percent + "% ocupados" : ""}</p>` : ""}<div class="slots">${d.slots.map((s: any) => `<button class="slot" data-slot="${escape(s.start)}" data-reschedule-booking="${d.bookingId ? Number(d.bookingId) : ""}" data-service="${Number(d.serviceId)}" data-professional="${Number(d.professionalId) || ""}" data-location="${Number(d.locationId) || ""}">${escape(s.time)}</button>`).join("") || "<p>No hay horarios disponibles para esta selección.</p>"}</div>`;
+    content = `<h3>Horarios del ${escape(c.period)}</h3><p class="widget-description">${Number(d.durationMinutes)} minutos · ${escape(d.timezone)}</p>${d.occupancy ? `<p class="widget-description">${d.occupancy.free} horarios libres de ${d.occupancy.candidates} ofrecibles${d.occupancy.percent !== null ? " · " + d.occupancy.percent + "% ocupados" : ""}</p>` : ""}<div class="slots">${offeredSlots(d.slots,Number(d.durationMinutes)).map((s: any) => `<button class="slot" data-slot="${escape(s.start)}" data-reschedule-booking="${d.bookingId ? Number(d.bookingId) : ""}" data-service="${Number(d.serviceId)}" data-professional="${Number(d.professionalId) || ""}" data-location="${Number(d.locationId) || ""}">${escape(s.time)}</button>`).join("") || "<p>No hay horarios disponibles para esta selección.</p>"}</div>`;
   else if (c.type === "RevenueChart" || c.type === "MetricCard") {
     const rows = d.rows || [],
       amounts = rows.map((r: any) => Number(r.amount)),

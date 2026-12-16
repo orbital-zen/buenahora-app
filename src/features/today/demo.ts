@@ -1,19 +1,22 @@
-import { shiftDay, time } from "@/lib/api/contracts";
+import { businessDay, shiftDay, time } from "@/lib/api/contracts";
 import { guide } from "@/features/assistant/guided";
 
 const timezone = "America/Santiago";
 const source = "Datos de ejemplo";
 const serviceName = "Sesión individual";
 function sampleDay(day: string) {
-  const rows = [
+  const expanded=day>businessDay(new Date(),timezone);
+  const names = [
     "Camila Rojas",
     "Matías Soto",
     "Francisca Díaz",
     "Antonia Vega",
-  ].map((customerName, i) => {
-    const startAt = day + "T" + [13, 15, 18, 20][i] + ":00:00Z";
+    "Javiera Torres", "Nicolás Pérez", "Daniela Muñoz", "Tomás Castro",
+  ];
+  const rows = names.slice(0,expanded?8:4).map((customerName, i) => {
+    const startAt = day + "T" + (expanded?[12,13,14,15,17,18,19,20]:[13,15,18,20])[i] + ":00:00Z";
     return {
-      id: i + 1,
+      id: Math.floor(Date.parse(day)/86400000)*100+i+1,
       customerName,
       startAt,
       serviceName,
@@ -37,14 +40,15 @@ function sampleDay(day: string) {
       timezone,
       serviceName,
       serviceId: 1,
-      durationMinutes: 50,
+      durationMinutes: 60,
     },
   };
 }
 export function demoSummary(today: string) {
   const current = sampleDay(today),
     next = sampleDay(shiftDay(today, 1));
-  const upcoming = [...current.rows, ...next.rows].filter(
+  const future=Array.from({length:28},(_,offset)=>sampleDay(shiftDay(today,offset+1)));
+  const upcoming = [...current.rows, ...future.flatMap(day=>day.rows)].filter(
     (r) => r.status !== "completed",
   );
   return {
@@ -62,6 +66,7 @@ export function demoSummary(today: string) {
           count: current.rows.length,
           pending: current.rows.filter((r) => r.status === "pending").length,
         },
+        ...future.map(day=>({day:businessDay(new Date(day.rows[0].startAt),timezone),count:day.rows.length,pending:day.rows.filter(row=>row.status==='pending').length})),
       ],
       availabilityPreview:
         current.availability.slots.length >= 2

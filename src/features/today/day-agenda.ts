@@ -1,6 +1,7 @@
 import {escape} from '@/components/ui/html';
 import {businessDay,shiftDay,time,statusLabels} from '@/lib/api/contracts';
 import {appointmentInitials} from '@/features/appointments/components/rows';
+import {installHorizontalDayNavigation} from '@/features/appointments/day-navigation';
 
 type DayView = {day:string; rows:any[]; loading:boolean; error:boolean; loaded:boolean};
 function view(summary:any):DayView {
@@ -32,7 +33,7 @@ export function renderDayAgenda(summary:any) {
   }).join('');
   const rows=dayAgendaRows(state.rows,summary.timezone);
   return `<div class="day-agenda" aria-busy="${state.loading}"><div class="day-agenda-heading"><p>${escape(label)}</p><div class="day-week-nav"><button type="button" data-agenda-step="-1" aria-label="Día anterior" ${state.day<=tomorrow?"disabled":""}>‹</button><button type="button" data-agenda-step="1" aria-label="Día siguiente">›</button></div></div><div class="day-week-picker" role="group" aria-label="Elegir semana">${weeks}</div><div class="day-strip" role="group" aria-label="Elegir día">${days}</div>
-  <div class="timeline booking-preview-list upcoming-list day-appointments" data-lenis-prevent role="region" tabindex="0" aria-label="Lista de próximas reservas" aria-live="polite">${state.loading?'<p class="day-empty">Cargando reservas…</p>':state.error?'<div class="day-empty"><p>No pudimos cargar este día.</p><button type="button" class="text-button" data-agenda-day="'+state.day+'">Reintentar</button></div>':rows || '<p class="day-empty">No hay reservas para este día.</p>'}</div></div>`;
+  <div class="timeline booking-preview-list upcoming-list day-appointments" role="region" tabindex="0" aria-label="Lista de próximas reservas" aria-live="polite">${state.loading?'<p class="day-empty">Cargando reservas…</p>':state.error?'<div class="day-empty"><p>No pudimos cargar este día.</p><button type="button" class="text-button" data-agenda-day="'+state.day+'">Reintentar</button></div>':rows || '<p class="day-empty">No hay reservas para este día.</p>'}</div></div>`;
 }
 let request:AbortController | undefined;
 export async function changeAgendaDay(day:string,summary:any,authenticated:boolean,render:()=>void) {
@@ -97,70 +98,8 @@ export function dayAgendaRows(rows:any[],timezone:string) {
 
 /** Horizontal gestures change one date; vertical gestures stay native for the time list. */
 export function installDayAgendaGestures(root:HTMLElement, options:()=>{summary:any;authenticated:boolean;render:()=>void}) {
-  let pointer:{id:number;x:number;y:number} | undefined;
-  let suppressClickUntil=0, wheelDistance=0, wheelLast=0, wheelLock=0;
-  const inAgenda=(target:EventTarget | null)=>target instanceof Element && !!target.closest('[data-widget="upcoming"] .day-agenda');
-  const step=(offset:number)=>{
-    suppressClickUntil=performance.now()+350;
+  installHorizontalDayNavigation(root,{within:target=>!!target.closest('[data-widget="upcoming"] .day-agenda'),step:offset=>{
     const current=options();
     void stepAgendaDate(offset,current.summary,current.authenticated,current.render);
-  };
-  root.addEventListener('pointerdown',event=>{
-    if(event.pointerType==='mouse'||!event.isPrimary||!inAgenda(event.target))return;
-    pointer={id:event.pointerId,x:event.clientX,y:event.clientY};
-  },{passive:true});
-  root.addEventListener('pointercancel',()=>{pointer=undefined;},{passive:true});
-  root.addEventListener('pointerup',event=>{
-    const start=pointer;pointer=undefined;
-    if(!start||event.pointerId!==start.id)return;
-    const x=event.clientX-start.x,y=event.clientY-start.y;
-    if(Math.abs(x)>=48 && Math.abs(x)>Math.abs(y)*1.4)step(x<0?1:-1);
-  },{passive:true});
-  root.addEventListener('click',event=>{
-    if(performance.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation();}
-  },true);
-  root.addEventListener('wheel',event=>{
-    if(event.ctrlKey||!inAgenda(event.target)||Math.abs(event.deltaX)<=Math.abs(event.deltaY)*1.4)return;
-    event.preventDefault();
-    const now=performance.now();
-    if(now<wheelLock)return;
-    if(now-wheelLast>180)wheelDistance=0;
-    wheelLast=now;
-    wheelDistance+=event.deltaX*(event.deltaMode===1?16:event.deltaMode===2?root.clientWidth:1);
-    if(Math.abs(wheelDistance)>=64){
-      step(wheelDistance>0?1:-1);wheelDistance=0;wheelLock=now+500;
-    }
-  },{passive:false});
-}
-
-
-export function installAgendaScroll(root:HTMLElement) {
-  const scrolling=new WeakMap<HTMLElement,{target:number;frame:number}>();
-  root.addEventListener('wheel',event=>{
-    if(event.ctrlKey||Math.abs(event.deltaX)>=Math.abs(event.deltaY)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const list=(event.target as Element)?.closest<HTMLElement>('.day-appointments');
-    if(!list||list.scrollHeight<=list.clientHeight)return;
-    const prior=scrolling.get(list);
-    const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?list.clientHeight:1);
-    const target=Math.max(0,Math.min(list.scrollHeight-list.clientHeight,(prior?.target ?? list.scrollTop)+delta));
-    if(!prior && Math.abs(target-list.scrollTop)<1)return;
-    event.preventDefault();
-    if(prior)cancelAnimationFrame(prior.frame);
-    const start=list.scrollTop,started=performance.now();
-    const motion={target,frame:0};
-    const tick=(now:number)=>{
-      if(!list.isConnected){scrolling.delete(list);return;}
-      const t=Math.min(1,(now-started)/450);
-      list.scrollTo({top:start+(target-start)*(1-Math.pow(1-t,3)),behavior:'instant'});
-      if(t<1)motion.frame=requestAnimationFrame(tick);
-      else scrolling.delete(list);
-    };
-    scrolling.set(list,motion);
-    motion.frame=requestAnimationFrame(tick);
-  },{passive:false});
-  root.addEventListener('pointerdown',event=>{
-    const list=(event.target as Element)?.closest<HTMLElement>('.day-appointments');
-    const prior=list&&scrolling.get(list);
-    if(list&&prior){cancelAnimationFrame(prior.frame);scrolling.delete(list);}
-  },{passive:true});
+  }});
 }

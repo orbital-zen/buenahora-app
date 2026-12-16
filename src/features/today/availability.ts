@@ -1,3 +1,4 @@
+import {offeredSlots} from '@/lib/api/availability';
 import {businessDay,shiftDay} from '@/lib/api/contracts';
 
 export function selectedAvailability(summary:any) {
@@ -5,7 +6,7 @@ export function selectedAvailability(summary:any) {
   const data=summary.availabilityView?.data ?? result?.data ?? summary.schedule?.availabilityPreview;
   if(!data)return null;
   const day=data.day ?? result?.period ?? (data.slots?.[0]?.start && businessDay(new Date(data.slots[0].start),summary.timezone)) ?? summary.today;
-  return {...data,day};
+  return {...data,day,slots:offeredSlots(data.slots || [],Number(data.durationMinutes))};
 }
 
 /** Query the existing availability tool one day at a time, preserving the service selection. */

@@ -9,6 +9,7 @@ import { widgetDefinitions } from "@/lib/api/contracts";
 import { payload, setting } from "@/lib/api/server";
 import { validLogo } from "@/lib/utils/formats";
 import { canView, canWrite } from "@/lib/permissions";
+import {professionLabel} from '../../../services/payload/src/features/profile/policy';
 import "@/styles/fonts.css";
 import "@/styles/native-tokens.css";
 import "@/styles/native-workspace.css";
@@ -71,6 +72,7 @@ const menu = availableNavigation(user, modules, preview);
     data-native-workspace
     data-practice-mode="solo"
     data-practitioner-name={user?.name||""}
+    data-practitioner-profession={professionLabel(user?.jobTitle||'professional')}
     data-agenda-enabled={!!user &&
       canView(user, "calendar") &&
       modules.includes("reservations")}
@@ -241,10 +243,6 @@ const menu = availableNavigation(user, modules, preview);
             Revisa horarios, prepara reservas y confirma los cambios antes de guardarlos.
           </p><div class="suggestions" id="suggestions"></div>
         </div>
-        <details id="ai-configuration" class="configuration-notice" hidden>
-          <summary>Modo guiado</summary>
-          <p>{user ? "Puedes consultar horarios y gestionar reservas. La IA generativa aún no está configurada." : "Estás usando datos de ejemplo. Inicia sesión para gestionar reservas."}</p>
-        </details>
         <div
           id="messages"
           class="messages"

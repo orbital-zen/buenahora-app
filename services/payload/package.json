@@ -13,7 +13,7 @@
     "generate:types": "payload generate:types",
     "migrate": "payload migrate",
     "migrate:create": "payload migrate:create",
-    "test": "node --experimental-strip-types --test tests/access.test.mjs tests/platform-admin.test.mjs tests/reservations.test.mjs tests/images.test.mjs tests/invitations.test.mjs tests/modules.test.mjs tests/billing.test.mjs",
+    "test": "node --experimental-strip-types --test tests/access.test.mjs tests/platform-admin.test.mjs tests/reservations.test.mjs tests/images.test.mjs tests/invitations.test.mjs tests/modules.test.mjs tests/billing.test.mjs tests/patients.test.mjs",
     "retention": "node --experimental-strip-types workers/retention.mjs",
     "test:modules": "node --experimental-strip-types --test tests/modules.test.mjs",
     "test:billing": "node --experimental-strip-types --test tests/billing.test.mjs",

@@ -9,24 +9,26 @@ import {checkShell} from './shell-layout.mjs';
 
 test('authenticated workspace navigation and scrolling through today’s reservations',async()=>{
   const host='127.0.0.1';
-  const user = {id:1,role:'owner',name:'Alex Reyes',workspace:1};
+  const user = {id:1,role:'owner',name:'Alex Reyes',jobTitle:'',workspace:1};
   const reservations = Array.from({length:41}, (_, index) => ({
     id: index + 1, customerName: ['Camila Rojas','Matías Soto','Francisca Díaz','Javiera Torres','Nicolás Pérez'][index] || 'Paciente de prueba ' + (index + 1),
     startAt: new Date(Date.parse('2026-12-12T13:00:00Z') + index*3600000).toISOString(), serviceName: 'Sesión individual', status: index === 0 ? 'completed' : index >= 37 ? 'pending' : 'confirmed',
   }));
   const legacyOrder = [{id:'upcoming',size:'expanded'}, {id:'appointments',size:'compact'}, {id:'attention',size:'medium'}, {id:'availability',size:'medium'}];
+  let billingEnabled=false,patientsEnabled=false;
   let practice={revision:0,presentation:null,published:false,slug:"fixture"};
   const fixture=createServer((req,res)=>{
     const url = new URL(req.url, 'http://localhost');
     const action = url.searchParams.get('action');
     const dataSummary = {
-      available: ['appointments','upcoming','attention','availability','fichas','insight'],
+      available: ['appointments','upcoming','attention','availability','fichas','insight',...(billingEnabled?['billing']:[])],
       today: '2026-12-12', timezone: 'America/Santiago', currency: 'CLP',
-      sources: {reservations:'ready',billing:'unavailable'},
+      billingToday:{total:60000,count:2}, documents:[],
+      sources: {reservations:'ready',billing:billingEnabled?'ready':'unavailable'},
       schedule: {today: reservations.slice(0,40), todayTotal: 41, upcoming: reservations.slice(1,5), upcomingTotal: 4,
         pendingToday: reservations.slice(37), daily: [{day:'2026-12-12',count:41,completed:1,pending:4}],
-        availabilityPreview:{day:'2026-12-12',serviceId:7,serviceName:'Sesión individual',professionalId:9,locationId:11,
-          slots:Array.from({length:6},(_,i)=>({start:`2026-12-12T${String(14+i).padStart(2,'0')}:00:00Z`,time:`${11+i}:00`}))}},
+        availabilityPreview:{day:'2026-12-12',serviceId:7,serviceName:'Sesión individual',professionalId:9,locationId:11,durationMinutes:45,
+          slots:Array.from({length:16},(_,i)=>{const minute=660+i*15;const time=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');return{start:`2026-12-12T${time}:00-03:00`,time};})}},
     };
     if (url.pathname === '/api/practice-profile' && req.method === 'POST') {
       let text='';
@@ -41,7 +43,7 @@ test('authenticated workspace navigation and scrolling through today’s reserva
       '/api/practice-profile':practice,
       '/api/users/me':{user},
       '/api/users/login':{user,token:'layout-fixture'},
-      '/api/orbita-module-access':{modules:['reservations']},
+      '/api/orbita-module-access':{modules:['reservations',...(billingEnabled?['billing-cl']:[]),...(patientsEnabled?['patients']:[])]},
     };
     res.setHeader('Content-Type','application/json');
     if (url.pathname === '/api/native-workspace' && action === 'preferences') {
@@ -93,6 +95,7 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     assert.equal(await page.locator('body').getAttribute('data-authenticated'), 'true');
     const today = page.getByRole('region', {name:'Lista de reservas de hoy'});
     await today.waitFor();
+    assert.equal(await page.locator('[data-widget="billing"], .fichas-preview').count(),0);
     const availabilityRequests=[];
     let failAvailability=true;
     await page.route('**/api/workspace/native',async route=>{
@@ -106,6 +109,8 @@ test('authenticated workspace navigation and scrolling through today’s reserva
         slots:day==='2026-12-14'?[]:Array.from({length:5},(_,i)=>({start:`${day}T${String(14+i).padStart(2,'0')}:00:00Z`,time:`${11+i}:00`}))}}});
     });
     assert.equal(await page.locator('#availability-times .slot:visible').count(),6);
+    const homeStarts=await page.locator('#availability-times .slot').evaluateAll(buttons=>buttons.map(button=>Date.parse(button.dataset.slot)));
+    assert.ok(homeStarts.slice(1).every((start,index)=>start-homeStarts[index]===45*60000));
     const previousAvailability=page.getByRole('button',{name:'Día anterior de disponibilidad',exact:true});
     const nextAvailability=page.getByRole('button',{name:'Día siguiente de disponibilidad',exact:true});
     assert.ok(await previousAvailability.isDisabled());
@@ -199,10 +204,28 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     page.setDefaultTimeout(6000);
     const errors=[];
     page.on('pageerror',err=>errors.push(err.message));
+    let preparedCount=0,confirmedCount=0,discardedCount=0;
     await page.route('**/api/workspace/native',async route=>{
       const request=route.request();
       const body=request.method()==='POST'?request.postDataJSON():null;
+      if(body?.action==='new-conversation')return route.fulfill({json:{id:'10000000-0000-4000-8000-000000000001'}});
+      if(body?.action==='tool'&&body.name==='prepareAppointment'){
+        if(body.input.customerEmail==='sin-cupo@example.test')return route.fulfill({status:409,json:{error:'Ese horario ya no está disponible. Consulta otros horarios.'}});
+        preparedCount++;
+        assert.equal(body.conversation,'10000000-0000-4000-8000-000000000001');
+        return route.fulfill({json:{type:'ConfirmationCard',source:'Revisión simulada',data:{id:`20000000-0000-4000-8000-${String(preparedCount).padStart(12,'0')}`,tool:'prepareAppointment',parameters:{...body.input},preview:{service:'Sesión individual',professional:'Alex Reyes',customer:body.input.customerName,startAt:body.input.startAt,timezone:'America/Santiago',amount:30000,currency:'CLP'}}}});
+      }
+      if(body?.action==='dismiss'){discardedCount++;return route.fulfill({json:{ok:true}});}
+      if(body?.action==='confirm'){
+        confirmedCount++;
+        await new Promise(resolve=>setTimeout(resolve,100));
+        if(confirmedCount===1)return route.fulfill({status:409,json:{error:'El horario dejó de estar disponible. Vuelve a revisar la reserva.'}});
+        return route.fulfill({json:{type:'ActionResult',source:'Reservas simuladas',data:{ok:true,booking:{id:999,customerName:'Persona de prueba'},message:'Reserva creada'}}});
+      }
       if(body?.action==='tool'&&body.name==='getProfessionals')return route.fulfill({json:{data:[]}});
+      if(body?.action==='tool'&&body.name==='getServices')return route.fulfill({json:{data:[{id:7,name:'Sesión individual'},{id:8,name:'Evaluación'}]}});
+      if(body?.action==='tool'&&body.name==='getAvailability')return route.fulfill({json:{type:'AvailabilityPicker',source:'Disponibilidad',period:body.input.day,data:{serviceId:body.input.serviceId,timezone:'America/Santiago',durationMinutes:body.input.serviceId===8?60:45,slots:Array.from({length:25},(_,index)=>{const minute=540+index*15;const time=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');return{start:body.input.day+'T'+time+':00-03:00',time};})}}});
+
       if(body?.action==='tool'&&body.name==='getAppointments'){
         const rows=reservations.filter(row=>body.input.period==='week'||new Date(row.startAt).toLocaleDateString('sv-SE',{timeZone:'America/Santiago'})===body.input.day).map(row=>({...row,endAt:new Date(Date.parse(row.startAt)+3600000).toISOString()}));
         return route.fulfill({json:{type:'AppointmentList',source:'Reservas',data:{rows,total:rows.length,timezone:'America/Santiago'}}});
@@ -230,12 +253,236 @@ test('authenticated workspace navigation and scrolling through today’s reserva
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       if(process.env.UX_CAPTURE)await page.screenshot({path:`/tmp/agenda-panel-reservas-${width}.png`,fullPage:true});
     }
-    await page.locator('[data-agenda-view="week"]').click();
-    await page.locator('.agenda-week-board').waitFor();
-    assert.equal(await page.locator('.agenda-week-day').count(),7);
-    await page.locator('[data-agenda-view="day"]').click();
+    await page.goto(base+'/app/agendamiento?fecha=2026-12-12&vista=semana');
     await page.locator('.agenda-person-content').first().waitFor();
+    assert.equal(new URL(page.url()).searchParams.has('vista'),false);
+    assert.equal(await page.locator('[data-agenda-view],.agenda-week-board').count(),0);
+    assert.equal(await page.locator('#pane-agenda a[href="/app/agendamiento/gestion"]').count(),0);
+    assert.equal(await page.locator('#agenda-list-title').textContent(),'Reservas del día');
+    const selectedDay='2026-12-13';
+    await page.locator(`#agenda-week [data-agenda-day="${selectedDay}"]`).click();
+    await page.locator('.agenda-person-content').first().waitFor();
+    assert.equal(await page.locator('#agenda-date-picker').inputValue(),selectedDay);
+    const expectedDay=reservations.filter(row=>new Date(row.startAt).toLocaleDateString('sv-SE',{timeZone:'America/Santiago'})===selectedDay);
+    assert.deepEqual(await page.locator('.agenda-person-content').evaluateAll(cards=>cards.map(card=>Number(card.dataset.booking))),expectedDay.map(row=>row.id));
+    await page.locator('#agenda-week [aria-pressed="true"]').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(()=>document.querySelector('#agenda-date-picker').value==='2026-12-14');
+    await page.waitForFunction(()=>document.activeElement?.matches('#agenda-week [aria-pressed="true"]'));
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(()=>document.querySelector('#agenda-date-picker').value==='2026-12-13');
+    await page.locator('#agenda-search').fill('Matías');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await page.locator('#agenda-date-picker').inputValue(),'2026-12-13');
+    await page.locator('#agenda-search').fill('');
+    await page.locator('#agenda-week').scrollIntoViewIfNeeded();
+    const weekBox=await page.locator('#agenda-week').boundingBox();
+    const agendaTouch=await page.context().newCDPSession(page);
+    const touchY=weekBox.y+weekBox.height/2;
+    await agendaTouch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:weekBox.x+weekBox.width-16,y:touchY}]});
+    for(let part=1;part<=8;part++)await agendaTouch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:weekBox.x+weekBox.width-16-(weekBox.width-32)*part/8,y:touchY}]});
+    await agendaTouch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await agendaTouch.detach();
+    await page.waitForFunction(()=>document.querySelector('#agenda-date-picker').value==='2026-12-14');
+    await page.waitForTimeout(400);
+
+    await page.locator('.agenda-panel-footer [data-action="booking-form"]').click();
+    const availabilityForm=page.locator('#availability-form');
+    assert.equal(await availabilityForm.locator('select').inputValue(),'7');
+    assert.equal(await availabilityForm.locator('.availability-date-range').count(),0);
+    assert.equal(await availabilityForm.locator('[name="day"]').getAttribute('type'),'hidden');
+    assert.equal(await availabilityForm.locator('button[type="submit"]').count(),0);
+    await availabilityForm.locator('#availability-result .slot').first().waitFor();
+    await availabilityForm.locator('select').selectOption('8');
+    await page.waitForFunction(()=>document.querySelectorAll('#availability-result .slot').length===7&&document.querySelector('#availability-result .slot').dataset.service==='8');
+    await availabilityForm.locator('select').selectOption('7');
+    await page.waitForFunction(()=>document.querySelectorAll('#availability-result .slot').length===9&&document.querySelector('#availability-result .slot').dataset.service==='7');
+    for(const width of [1017,390,320]){
+      await page.setViewportSize({width,height:919});
+      const dates=availabilityForm.locator('[data-availability-day]');
+      await page.waitForTimeout(120);
+      assert.ok(await page.locator('#detail-dialog').evaluate(dialog=>dialog.getBoundingClientRect().width<=660));
+      assert.ok(await page.locator('.booking-wizard-steps').evaluate(list=>{
+        const buttons=[...list.querySelectorAll('button')];return buttons.every(button=>Math.abs(button.getBoundingClientRect()[innerWidth>680?'x':'y']-buttons[0].getBoundingClientRect()[innerWidth>680?'x':'y'])<1);
+      }));
+      assert.ok(await availabilityForm.locator('.availability-date-browser').evaluate(browser=>{
+        const strip=browser.querySelector('.availability-date-strip').getBoundingClientRect();
+        const buttons=[...browser.querySelectorAll('.availability-date-navigation button')].map(button=>button.getBoundingClientRect());
+        return getComputedStyle(browser,'::after').backgroundImage.includes('linear-gradient')&&buttons.every(button=>Math.abs(button.width-button.height)<1&&button.right<=strip.right+1&&button.top>=strip.top-1&&button.bottom<=strip.bottom+1)&&buttons[1].top>buttons[0].top;
+      }));
+      const count=await dates.count();
+      const first=await dates.first().getAttribute('data-availability-day');
+      await dates.first().focus();
+      await page.keyboard.press('End');
+      assert.equal(await dates.last().getAttribute('aria-pressed'),'true');
+      await page.keyboard.press('ArrowRight');
+      const keyboardNext=await dates.first().getAttribute('data-availability-day');
+      assert.equal((Date.parse(keyboardNext)-Date.parse(first))/86400000,count);
+      assert.ok(await dates.first().evaluate(button=>document.activeElement===button));
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(await dates.first().getAttribute('data-availability-day'),first);
+      assert.ok(await dates.last().evaluate(button=>document.activeElement===button));
+      await page.keyboard.press('Home');
+      assert.equal(await availabilityForm.locator('[name="day"]').inputValue(),first);
+      await availabilityForm.getByRole('button',{name:'Fechas siguientes',exact:true}).click();
+      const next=await dates.first().getAttribute('data-availability-day');
+      assert.equal((Date.parse(next)-Date.parse(first))/86400000,count);
+      await availabilityForm.getByRole('button',{name:'Fechas anteriores',exact:true}).click();
+      assert.equal(await dates.first().getAttribute('data-availability-day'),first);
+      const box=await availabilityForm.locator('.availability-date-strip').boundingBox();
+      if(width===390){
+        const touch=await page.context().newCDPSession(page);
+        const y=box.y+box.height/2;
+        await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width-56,y}]});
+        for(let step=1;step<=8;step++)await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:box.x+box.width-56-(box.width-68)*step/8,y}]});
+        await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        await touch.detach();
+      }else{
+        await page.mouse.move(box.x+box.width-56,box.y+box.height/2);
+        await page.mouse.down();await page.mouse.move(box.x+12,box.y+box.height/2,{steps:8});await page.mouse.up();
+      }
+      await page.waitForTimeout(450);
+      assert.equal(await dates.first().getAttribute('data-availability-day'),next);
+      await dates.nth(1).click();
+      const selected=await dates.nth(1).getAttribute('data-availability-day');
+      assert.equal(await availabilityForm.locator('[name="day"]').inputValue(),selected);
+      const slots=availabilityForm.locator('#availability-result .slot');await slots.first().waitFor();
+      await page.waitForFunction(day=>document.querySelector('#availability-result .slot')?.dataset.slot.startsWith(day),selected);
+      assert.equal(await slots.count(),9);
+      const offered=await slots.evaluateAll(buttons=>buttons.map(button=>Date.parse(button.dataset.slot)));
+      assert.ok(offered.slice(1).every((start,index)=>start-offered[index]===45*60000));
+      assert.equal(await slots.first().locator('.slot-date').count(),1);
+      assert.equal(await slots.first().locator('.slot-hour').textContent(),'09:00');
+      assert.equal(await slots.first().getAttribute('type'),'button');
+      assert.ok(await availabilityForm.locator('.availability-modal-slots').evaluate(el=>{
+        const buttons=[...el.querySelectorAll('button')];
+        const columns=getComputedStyle(el).gridTemplateColumns.split(' ').length;
+        return buttons[0].offsetTop===buttons[columns-1].offsetTop&&buttons[columns].offsetTop>buttons[0].offsetTop;
+      }));
+      assert.equal(await availabilityForm.locator('.availability-modal-slots').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),width===1017?5:width===390?3:2);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(process.env.UX_CAPTURE)await page.locator('#detail-dialog').screenshot({path:`/tmp/availability-modal-${width}.png`});
+      await dates.nth(2).click();
+      const changedDay=await dates.nth(2).getAttribute('data-availability-day');
+      await page.waitForFunction(day=>document.querySelector('#availability-result .slot')?.dataset.slot.startsWith(day),changedDay);
+    }
+    const modalBounds=await page.locator('#detail-dialog').evaluate(dialog=>{const box=dialog.getBoundingClientRect();return{height:box.height,y:box.y};});
+    const assertStableModal=async()=>{
+      const box=await page.locator('#detail-dialog').boundingBox();
+      assert.ok(Math.abs(box.height-modalBounds.height)<1);
+      assert.ok(Math.abs(box.y-modalBounds.y)<1);
+    };
+    await page.evaluate(()=>{
+      window.wizardMotion=[];
+      const animate=Element.prototype.animate;
+      Element.prototype.animate=function(frames,options){if(this.matches('.booking-wizard-stage,.booking-wizard-schedule'))window.wizardMotion.push(options.duration);return animate.call(this,frames,options);};
+    });
+    await page.locator('#availability-result .slot').first().click();
+    await page.locator('#booking-form').waitFor();
+    await assertStableModal();
+    assert.ok((await page.evaluate(()=>window.wizardMotion)).includes(300));
+    assert.equal(confirmedCount,0);
+    const wizardURL=page.url();
+    await page.locator('#booking-form [name="customerName"]').fill('Persona de prueba');
+    await page.locator('#booking-form [name="customerEmail"]').fill('sin-cupo@example.test');
+    await page.locator('#booking-form [type="submit"]').click();
+    await page.getByText('Ese horario ya no está disponible. Consulta otros horarios.',{exact:true}).waitFor();
+    assert.equal(confirmedCount,0);
+    assert.equal(await page.locator('#booking-form [name="customerName"]').inputValue(),'Persona de prueba');
+    await page.locator('#booking-form [name="customerEmail"]').fill('persona@example.test');
+    for(const width of [1017,390,320]){
+      await page.setViewportSize({width,height:919});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(process.env.UX_CAPTURE)await page.locator('#detail-dialog').screenshot({path:`/tmp/booking-wizard-data-${width}.png`});
+    }
+    await page.locator('#booking-form [type="submit"]').click();
+    await page.locator('[data-wizard-confirm]').waitFor();
+    assert.equal(await page.locator('.booking-wizard-review dt').filter({hasText:/^Nombre$/}).count(),1);
+    assert.equal(await page.locator('.profession-pill').textContent(),'Psicólogo(a)');
+    assert.ok(await page.locator('.booking-wizard-review dt').evaluateAll(items=>items.every(el=>Number(getComputedStyle(el).fontWeight)>=600)));
+    await assertStableModal();
+    assert.equal(confirmedCount,0);
+    assert.equal(page.url(),wizardURL);
+    assert.ok(await page.locator('#detail-dialog').evaluate(dialog=>dialog.open));
+    for(const width of [1017,390,320]){
+      await page.setViewportSize({width,height:919});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(process.env.UX_CAPTURE)await page.locator('#detail-dialog').screenshot({path:`/tmp/booking-wizard-review-${width}.png`});
+    }
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const motionCount=await page.evaluate(()=>window.wizardMotion.length);
+    await page.locator('.booking-wizard-actions [data-wizard-step="1"]').click();
+    await assertStableModal();
+    assert.equal(await page.evaluate(()=>window.wizardMotion.length),motionCount);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    assert.equal(await page.locator('#booking-form [name="customerName"]').inputValue(),'Persona de prueba');
+    assert.equal(await page.locator('#booking-form [name="customerEmail"]').inputValue(),'persona@example.test');
+    await page.locator('#booking-form [type="submit"]').click();
+    await page.locator('[data-wizard-confirm]').click();
+    await page.getByText('El horario dejó de estar disponible. Vuelve a revisar la reserva.',{exact:true}).waitFor();
+    assert.ok(await page.locator('#detail-dialog').evaluate(dialog=>dialog.open));
+    await page.locator('.booking-wizard-actions [data-wizard-step="1"]').click();
+    await page.locator('#booking-form [type="submit"]').click();
+    await page.locator('[data-wizard-confirm]').evaluate(button=>{if(button instanceof HTMLButtonElement){button.click();button.click();}});
+    await page.locator('.booking-wizard-success h3').waitFor();
+    await assertStableModal();
+    assert.equal(confirmedCount,2);
+    assert.equal(preparedCount,3);
+    assert.ok(discardedCount>=2);
+    assert.equal(page.url(),wizardURL);
+    assert.equal(await page.locator('#tab-assistant').getAttribute('aria-selected'),'false');
+    if(process.env.UX_CAPTURE)await page.locator('#detail-dialog').screenshot({path:'/tmp/booking-wizard-success.png'});
+    await page.locator('[data-wizard-close]').click();
     await page.unroute('**/api/workspace/native');
+    const managementBookings=reservations.slice(0,4).map((booking,index)=>({
+      id:booking.id,version:1,service_id:7,professional_id:null,location_id:null,
+      customer_name:booking.customerName,customer_email:'cliente@example.test',
+      start_at:new Date(Date.parse(booking.startAt)+(index>=2?86400000:0)).toISOString(),end_at:new Date(Date.parse(booking.startAt)+(index>=2?86400000:0)+45*60000).toISOString(),
+      quantity:1,amount_minor:30000,currency:'CLP',status:booking.status,payment_status:'unpaid',hold_expires_at:null,
+      details:{serviceName:booking.serviceName,professionalName:'Alex Reyes',locationName:'Consulta'},
+    }));
+    const managementQueries=[];
+    await page.route('**/api/saas/reservations**',route=>{
+      assert.equal(route.request().method(),'GET');
+      const query=new URL(route.request().url()).searchParams;managementQueries.push(query);
+      if(query.get('action')==='booking-details')return route.fulfill({json:{history:[]}});
+      const bookings=managementBookings.filter(booking=>(!query.get('search')||booking.customer_name.includes(query.get('search')))&&(!query.get('day')||booking.start_at.startsWith(query.get('day'))));
+      return route.fulfill({json:{settings:{timezone:'America/Santiago',currency:'CLP',allowPayLater:true},catalog:[],members:[],bookings,total:bookings.length,page:1,canWrite:true,canConfigure:true,actorId:1}});
+    });
+    await page.goto(base+'/app/agendamiento/gestion');
+    await page.locator('.management-booking').first().waitFor();
+    assert.equal(await page.locator('.management-booking').count(),4);
+    assert.equal(await page.locator('.management-day').count(),2);
+    assert.deepEqual(await page.locator('.management-day .management-booking').evaluateAll(cards=>cards.map(card=>card.closest('.management-day').querySelector('h2').id)),['management-day-2026-12-13','management-day-2026-12-13','management-day-2026-12-12','management-day-2026-12-12']);
+    assert.equal(await page.locator('.reservation-table').count(),0);
+    for(const width of [1017,390,320]){
+      await page.setViewportSize({width,height:919});
+      assert.equal(await page.locator('.management-agenda').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(254, 241, 184)');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      assert.ok(await page.locator('.management-booking').evaluateAll(cards=>cards.every(card=>card.querySelector('.appointment-avatar').getBoundingClientRect().width===32)));
+      if(process.env.UX_CAPTURE)await page.screenshot({path:`/tmp/management-home-${width}.png`,fullPage:true});
+    }
+    await page.locator('.management-booking').first().click();
+    await page.locator('#reservation-state-form').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#reservation-search input').fill('Camila');
+    await page.locator('#reservation-search button').click();
+    await page.waitForFunction(()=>document.querySelectorAll('.management-booking').length===1);
+    await page.locator('#reservations-day').fill('2026-12-12');
+    await page.waitForFunction(()=>document.querySelector('[data-clear-day]'));
+    assert.ok(managementQueries.some(query=>query.get('search')==='Camila'&&query.get('day')==='2026-12-12'));
+    await page.unroute('**/api/saas/reservations**');
+    await page.route('**/api/reservas/configuracion',route=>{
+      assert.equal(route.request().method(),'GET');
+      return route.fulfill({json:{profile:{name:'Consulta anterior',slug:'enlace-guardado',enabled:false,service_ids:[],cancellation_hours:2,privacy_text:'Condiciones de ejemplo'},services:[],waiting:[],whatsapp:{phoneNumberId:'',dailyLimit:100,enabled:false,configured:false,templates:{},language:'es_CL',states:{}}}});
+    });
+    await page.goto(base+'/app/agendamiento/reservas-publicas');
+    await page.waitForFunction(()=>document.querySelector('#public-booking-slug')?.value==='enlace-guardado');
+    await page.locator('#public-profile-form [name="name"]').fill('Cristián Dinamarca & Atención');
+    assert.equal(await page.locator('#public-booking-slug').inputValue(),'cristian-dinamarca-atencion');
+    await page.locator('#public-booking-slug').fill('personalizado');
+    await page.locator('#public-profile-form [name="name"]').fill('Clínica María');
+    assert.equal(await page.locator('#public-booking-slug').inputValue(),'clinica-maria');
+    await page.unroute('**/api/reservas/configuracion');
     await checkShell(page,base,process.env.SHELL_EVIDENCE ? (p,w)=>p.screenshot({path:process.env.SHELL_EVIDENCE+'/menu-'+w+'.png'}):undefined);
     await page.goto(base + '/app/agendamiento');
     await page.locator('#agenda-search').fill('prueba');
@@ -268,6 +515,20 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     assert.equal(saves, 1);
     await page.setViewportSize({width:1190,height:950});
     await page.goto(base+'/app/perfil');
+    const profession=page.locator('#profile-form [name=jobTitle]');
+    await profession.waitFor();
+    assert.equal(await profession.locator('option:enabled').count(),1);
+    assert.equal(await profession.locator('option:enabled').textContent(),'Psicólogo(a)');
+    let profileSaved=false;
+    await page.route('**/api/saas/profile',async route=>{
+      if(route.request().method()!=='PATCH')return route.continue();
+      const body=route.request().postDataJSON();
+      assert.equal(body.jobTitle,'professional');profileSaved=true;user.jobTitle=body.jobTitle;
+      return route.fulfill({json:{user}});
+    });
+    await page.locator('#profile-form [type=submit]').click();
+    await page.waitForFunction(()=>document.querySelector('#profile-form [data-form-status]')?.dataset.state==='saved');
+    assert.ok(profileSaved);
     const editor=page.locator('#practice-form');
     await editor.waitFor({timeout:5000});
     await editor.locator('[name=name]').fill('Alex Reyes');
@@ -291,7 +552,26 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     assert.equal(practice.published,true);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     if(process.env.UX_CAPTURE)await page.locator('#practice').screenshot({path:'/tmp/perfil320.png'});
+    await page.goto(base+'/app/pacientes');
+    assert.equal(await page.locator('[data-management]').getAttribute('data-allowed'),'false');
+    patientsEnabled=true;
+    await page.route('**/api/saas/reservations**',async route=>{
+      if(new URL(route.request().url()).searchParams.get('directory')!=='patients')return route.continue();
+      return route.fulfill({json:{settings:{timezone:'America/Santiago',currency:'CLP'},members:[],bookings:[],total:0,page:1,canWrite:true,canConfigure:true,actorId:1,catalog:[{id:700,kind:'customer',name:'Paciente de prueba',active:true,version:1,value:{email:'paciente@example.test',phone:'+56912345678'}}]}});
+    });
+    await page.goto(base+'/app/pacientes');
+    await page.getByRole('heading',{name:'Pacientes',exact:true}).waitFor();
+    await page.getByRole('cell',{name:'Paciente de prueba',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Editar',exact:true}).click();
+    await page.locator('#editor-dialog[open]').waitFor();
+    assert.equal(await page.locator('#editor-dialog [name=name]').inputValue(),'Paciente de prueba');
+    await page.getByRole('button',{name:'Cerrar ventana',exact:true}).click();
+    await page.unroute('**/api/saas/reservations**');
+    billingEnabled=true;
     await page.goto(base+'/app');
+    await page.locator('.billing-document-pill').waitFor();
+    assert.equal(await page.locator('.billing-document-pill').textContent(),'2 docs. hoy');
+    assert.equal(await page.locator('.fichas-preview').count(),0);
     await page.locator('#pane-today .today-progress').waitFor({timeout:5000});
     assert.deepEqual(errors,[]);
   } finally {

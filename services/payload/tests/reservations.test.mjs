@@ -187,3 +187,28 @@ test('button palette additions preserve saved five-color palettes and validate o
  assert.ok(validBusinessPalette(legacy));const completed=completePalette(legacy);assert.equal(completed.light.accent,legacy.light.accent);assert.equal(completed.light.secondary,defaultPalette.light.secondary);
  for(const key of ['secondary','outline']){const invalid=structuredClone(defaultPalette);invalid.light[key]='javascript:bad';assert.equal(validBusinessPalette(invalid),false);}
 });
+
+
+test('offered starts use 30, 45, 60 or longer custom service durations, never a fifteen-minute cadence', async()=>{
+  const {offeredSlots,availabilityPrecision}=await import('../src/features/appointments/offered-slots.ts');
+  const grid=Array.from({length:37},(_,index)=>({start:new Date(Date.parse('2027-01-04T09:00:00Z')+index*15*60000).toISOString(),id:index}));
+  const source=structuredClone(grid);
+  for(const duration of [30,45,60,75,90,120]){
+    const result=offeredSlots(grid,duration);
+    assert.equal(result[0],grid[0]);
+    for(let index=1;index<result.length;index++)assert.equal(Date.parse(result[index].start)-Date.parse(result[index-1].start),duration*60000);
+  }
+  assert.equal(offeredSlots(grid,15)[1].id,2);
+  const busy=grid.filter(slot=>![0,3,4,8].includes(slot.id));
+  const result=offeredSlots(busy.reverse(),45);
+  assert.ok(result.every(slot=>busy.includes(slot)));
+  for(let index=1;index<result.length;index++)assert.ok(Date.parse(result[index].start)-Date.parse(result[index-1].start)>=45*60000);
+  assert.deepEqual(grid,source);
+  assert.deepEqual(offeredSlots([],60),[]);
+  assert.deepEqual(offeredSlots([{start:'invalid'}],60),[]);
+  const custom={...service,value:{...service.value,durationMinutes:70}};
+  assert.equal(availabilityPrecision(15,70),5);
+  assert.equal(available({service:custom,start:new Date('2027-01-04T10:10:00Z')}),true);
+  for(const durationMinutes of [15,20,29])assert.throws(()=>validateEntry('service','Consulta',{durationMinutes,priceMinor:0},true));
+  assert.throws(()=>validateEntry('service','Consulta',{durationMinutes:60,priceMinor:0,durations:[{minutes:15,priceMinor:0}]},true));
+});

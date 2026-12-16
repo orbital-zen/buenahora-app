@@ -1,3 +1,4 @@
+import {availabilityPrecision} from "./offered-slots.ts";
 import { ModuleError } from "../../modules/security.ts";
 
 export type CatalogKind = "service" | "professional" | "location" | "resource" | "customer" | "category" | "extra" | "package";
@@ -86,14 +87,14 @@ export function validateEntry(kind: unknown, name: unknown, input: any, active: 
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new ModuleError("Datos no válidos.");
   const value: Record<string, any> = {};
   if (kind === "service") {
-    value.durationMinutes = integer(input.durationMinutes, 5, 1440, "la duración");
+    value.durationMinutes = integer(input.durationMinutes, 30, 1440, "la duración");
     value.priceMinor = integer(input.priceMinor, 0, 100000000000, "el precio");
     value.referencePriceMinor = input.referencePriceMinor === undefined || input.referencePriceMinor === null ? null : integer(input.referencePriceMinor, 0, 100000000000, "el precio de referencia");
     value.categoryId = input.categoryId ? integer(input.categoryId, 1, 2147483647, "la categoría") : null;
     if (!Array.isArray(input.durations ?? []) || (input.durations?.length || 0) > 12) throw new ModuleError("Puedes configurar hasta 12 duraciones alternativas.");
     const seenDurations = new Set<number>([value.durationMinutes]);
     value.durations = (input.durations || []).map((option: any) => {
-      const minutes = integer(option?.minutes, 5, 1440, "la duración alternativa");
+      const minutes = integer(option?.minutes, 30, 1440, "la duración alternativa");
       if (seenDurations.has(minutes)) throw new ModuleError("Cada duración debe ser distinta, incluida la principal.");
       seenDurations.add(minutes);
       return { minutes, priceMinor: integer(option?.priceMinor, 0, 100000000000, "el precio de la duración") };
@@ -266,7 +267,7 @@ export function slotAvailable(input: {
   const local = localParts(start, settings.timezone);
   const startMinutes = minutes(local.time);
   if (start.getUTCSeconds() !== 0 || start.getUTCMilliseconds() !== 0 ||
-      startMinutes % settings.intervalMinutes !== 0) return false;
+      startMinutes % availabilityPrecision(settings.intervalMinutes, service.value.durationMinutes) !== 0) return false;
   const duration = service.value.durationMinutes;
   const end = new Date(start.getTime() + duration * 60000);
   const endLocal = localParts(end, settings.timezone);

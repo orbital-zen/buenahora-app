@@ -27,10 +27,12 @@ test('public demo button, drop feedback, local persistence and guided results',{
     const recordAvailabilityMotion=()=>{
       window.availabilityMotion=[];
       window.scheduleMotion=[];
+      window.agendaMotion=[];
       const animate=Element.prototype.animate;
       Element.prototype.animate=function(frames,options){
         if(this.matches('#availability-times .slot'))window.availabilityMotion.push({delay:options.delay,duration:options.duration});
         if(this.matches('#schedule-today,#schedule-upcoming'))window.scheduleMotion.push(options.duration);
+        if(this.matches('.day-agenda'))window.agendaMotion.push(options.duration);
         return animate.call(this,frames,options);
       };
     };
@@ -78,8 +80,8 @@ test('public demo button, drop feedback, local persistence and guided results',{
       const list=page.getByRole('region',{name:'Lista de próximas reservas'});
       await list.waitFor();
       assert.ok(await todayList.isHidden());
-      assert.equal(await list.locator('.appointment-card').count(),4);
-      assert.equal(await list.locator('.appointment-avatar').count(),4);
+      assert.equal(await list.locator('.appointment-card').count(),8);
+      assert.equal(await list.locator('.appointment-avatar').count(),8);
       await page.emulateMedia({reducedMotion:'reduce'});
       const hoverDay=page.locator('.day-strip button[aria-pressed="false"]').first();
       await hoverDay.hover();
@@ -87,7 +89,7 @@ test('public demo button, drop feedback, local persistence and guided results',{
       await page.emulateMedia({reducedMotion:'no-preference'});
       assert.equal(await page.locator('.day-agenda .day-strip').evaluate(el=>getComputedStyle(el).gap),'8px');
       assert.equal(await page.getByRole('link',{name:'Abrir facturación',exact:true}).getAttribute('href'),'/app/facturacion');
-      assert.equal(await page.locator('.billing-document-pill').textContent(),'2 documentos hoy');
+      assert.equal(await page.locator('.billing-document-pill').textContent(),'2 docs. hoy');
       const times=page.locator('#availability-times .slot');
       assert.match(await times.first().locator('.slot-date').textContent(),/^\d{2} [a-záéíóúñ]+$/);
       assert.equal(await page.locator('[data-widget="availability"] .widget-subtitle').textContent(),'Sesión individual');
@@ -133,10 +135,12 @@ test('public demo button, drop feedback, local persistence and guided results',{
       assert.equal(fourWeeks[3],new Date(Date.parse(selectedDay+'T12:00:00Z')+21*86400000).toISOString().slice(0,10));
       await page.locator('.day-week-picker button').nth(3).click();
       assert.equal(await page.locator('.day-strip [aria-pressed="true"]').getAttribute('data-agenda-day'),fourWeeks[3]);
+      assert.equal(await list.locator('.appointment-card').count(),8);
       await page.locator('.day-agenda .day-strip button').last().click();
       assert.equal(await page.getByRole('button',{name:'Día siguiente',exact:true}).isDisabled(),false);
       await page.getByRole('button',{name:'Día siguiente',exact:true}).click();
       assert.equal(await page.locator('.day-strip [aria-pressed="true"]').getAttribute('data-agenda-day'),new Date(Date.parse(selectedDay+'T12:00:00Z')+28*86400000).toISOString().slice(0,10));
+      await page.getByText('No hay reservas para este día.',{exact:true}).waitFor();
       await page.locator('.day-week-picker button').last().click();
       assert.ok(await page.locator('.day-strip [aria-pressed="true"]').getAttribute('data-agenda-day') > fourWeeks[3]);
       await page.getByRole('button',{name:'Restablecer fecha',exact:true}).click();
@@ -153,17 +157,18 @@ test('public demo button, drop feedback, local persistence and guided results',{
       assert.equal(dayChoices.length,7);
       assert.equal(await page.getByRole('button',{name:'Día anterior',exact:true}).isDisabled(),true);
 
+      await page.evaluate(()=>{window.agendaMotion=[];});
       await page.getByRole('button',{name:'Día siguiente',exact:true}).click();
-      assert.ok(await page.locator('.day-agenda').evaluate(el=>el.getAnimations().some(animation=>animation.effect.getTiming().duration===450)));
+      assert.ok((await page.evaluate(()=>window.agendaMotion)).includes(450));
 
-      await page.getByText('No hay reservas para este día.',{exact:true}).waitFor();
+      assert.equal(await list.locator('.appointment-card').count(),8);
       assert.equal(await page.locator('.day-strip [aria-pressed="true"]').getAttribute('data-agenda-day'),new Date(Date.parse(selectedDay+'T12:00:00Z')+86400000).toISOString().slice(0,10));
       await page.getByRole('button',{name:'Día anterior',exact:true}).click();
       assert.equal(await page.locator('.day-strip [aria-pressed="true"]').getAttribute('data-agenda-day'),selectedDay);
-      assert.equal(await list.locator('.day-time').count(),4);
+      assert.equal(await list.locator('.day-time').count(),8);
 
       assert.equal(await page.locator('.hero-widget').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(254, 241, 184)');
-      assert.equal(await page.locator('[data-widget="billing"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(245, 245, 248)');
+      assert.equal(await page.locator('[data-widget="billing"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 223, 255)');
       const swipeDay=await page.locator('.day-strip [aria-pressed="true"]').getAttribute('data-agenda-day');
       const agenda=page.locator('.day-agenda');
       await agenda.scrollIntoViewIfNeeded();
@@ -196,7 +201,7 @@ test('public demo button, drop feedback, local persistence and guided results',{
       assert.deepEqual(duringOrdering,beforeOrdering);
       assert.ok(await page.locator('.schedule-panel .schedule-tabs').isVisible());
       assert.equal(await page.locator('#bento-grid [data-widget="appointments"] .today-progress').count(), 1);
-      assert.equal(await page.locator('#bento-grid [data-widget="upcoming"] .appointment-card:visible').count(), 4);
+      assert.equal(await page.locator('#bento-grid [data-widget="upcoming"] .appointment-card:visible').count(), 8);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       assert.ok(await page.locator('#bento-grid .day-appointments').evaluateAll(lists=>lists.every(list=>{
         const rows=[...list.querySelectorAll('.day-appointment')];
@@ -206,7 +211,7 @@ test('public demo button, drop feedback, local persistence and guided results',{
           return pill.bottom<=card.bottom+1&&(!rows[index+1]||card.bottom<=rows[index+1].getBoundingClientRect().top+1);
         });
       })));
-      assert.ok(await page.locator('#bento-grid .fichas-preview-content').isVisible());
+      assert.equal(await page.locator('#bento-grid .fichas-preview-content').count(),0);
       assert.equal(await page.locator('#bento-grid .widget :is(button,a):not([inert],[data-step],[data-pager-step],[data-more-bookings],[data-agenda-day],[data-agenda-step],[data-schedule-tab])').count(), 0);
       assert.equal(await page.locator('#editor-toolbar').count(), 0);
       const first=page.locator('#bento-grid > [data-order-id]').first();

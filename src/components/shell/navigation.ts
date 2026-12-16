@@ -25,6 +25,7 @@ export const workspaceNavigation = [
         module: "reservations",
         icon: "page",
       },
+      {name:'Pacientes',href:'/app/pacientes',permission:'calendar',module:'patients',requires:'reservations',icon:'user',admin:true},
       {
         name: "Servicios",
         href: "/app/agendamiento/servicios",
@@ -82,7 +83,7 @@ export function availableNavigation(
         preview
           ? !("href" in item) || item.href === "/app/agendamiento"
           : canView(user, item.permission) && (!("admin" in item) || isAdmin(user)) &&
-            (!("module" in item) || modules.includes(item.module)),
+            (!("module" in item) || modules.includes(item.module))&&(!('requires' in item)||modules.includes(item.requires)),
       ),
     }))
     .filter((g) => g.items.length);

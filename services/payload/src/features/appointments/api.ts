@@ -1,3 +1,4 @@
+import {availabilityPrecision,offeredSlots} from "./offered-slots.ts";
 import { expirePaymentHolds } from "./holds.ts";
 import { prepareCatalogImage } from "./images.ts";
 import { shiftDay } from "../assistant/contracts.ts";
@@ -75,6 +76,8 @@ export async function reservationsGET(req: PayloadRequest, delegation?: symbol) 
     await guard(req, false, delegation);
     const workspace = workspaceID(req);
     const url = new URL(req.url!);
+    if(url.searchParams.get('directory')==='patients'&&(!isAdmin(req.user)||!await moduleGranted(req,'patients')))
+      throw new ModuleError('Pacientes no está habilitado para este negocio o no tienes permiso.',403);
     if (url.searchParams.get("action") === "image") {
       const image = (await reservationPool.query("SELECT bytes FROM reservation_catalog_images WHERE workspace_id=$1 AND catalog_id=$2", [workspace,numericID(url.searchParams.get("id"))])).rows[0];
       if (!image) throw new ModuleError("Imagen no disponible.",404);
@@ -122,17 +125,19 @@ export async function reservationsGET(req: PayloadRequest, delegation?: symbol) 
         "SELECT * FROM reservation_bookings WHERE workspace_id=$1 AND start_at >= $2::date - interval '3 days' AND start_at < $2::date + interval '3 days'",
         [workspace, day],
       )).rows;
-      const slots = [];
-      let candidateSlots = 0;
-      for (let minute = 0; minute < 1440; minute += settings.intervalMinutes) {
+      const freeSlots = [];
+      const candidates = [];
+      for (let minute = 0; minute < 1440; minute += availabilityPrecision(settings.intervalMinutes,service.value.durationMinutes)) {
         const time = String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
         try {
           const start = localInstant(day, time, settings.timezone);
-          if (slotAvailable({ start, service, professionalId, locationId, quantity, catalog: entries, bookings: [], settings, excludeId: rescheduling?.id })) candidateSlots++;
+          if (slotAvailable({ start, service, professionalId, locationId, quantity, catalog: entries, bookings: [], settings, excludeId: rescheduling?.id })) candidates.push({start:start.toISOString()});
           if (slotAvailable({ start, service, professionalId, locationId, quantity, catalog: entries, bookings, settings, excludeId: rescheduling?.id }))
-            slots.push({ start: start.toISOString(), time });
+            freeSlots.push({ start: start.toISOString(), time });
         } catch (error) { if (!(error instanceof ModuleError)) throw error; }
       }
+      const slots=offeredSlots(freeSlots,service.value.durationMinutes);
+      const candidateSlots=offeredSlots(candidates,service.value.durationMinutes).length;
       return json({ slots, professionalId, occupancy: { candidates: candidateSlots, free: slots.length, blocked: Math.max(0,candidateSlots-slots.length), percent: candidateSlots ? Math.round((1-slots.length/candidateSlots)*100) : null, basis: "Horarios ofrecibles para el servicio, profesional y fecha seleccionados; no representa la ocupación total del negocio." }, durationMinutes: service.value.durationMinutes, timezone: settings.timezone, amountMinor: changedExtras ? changedExtras.amountMinor : rescheduling ? Number(rescheduling.amount_minor) : quote(service, quantity), currency: settings.currency });
     }
     if (url.searchParams.get("action") === "booking-details") {
@@ -247,8 +252,9 @@ export async function reservationsGET(req: PayloadRequest, delegation?: symbol) 
         hasNext = !!result.hasNextPage;
       }
     }
+    const patientDirectory=isAdmin(req.user)&&await moduleGranted(req,'patients');
     return json({
-      settings, members, catalog: entries.filter((entry) => isAdmin(req.user) || entry.kind !== "customer"),
+      settings, members, catalog: entries.filter((entry) => entry.kind !== 'customer'||patientDirectory),
       bookings: rows.rows.map(publicBooking), total: total.rows[0].count, page,
       canConfigure: isAdmin(req.user), canWrite: canWrite(req.user, "calendar"),
       actorId: req.user!.id,
@@ -264,6 +270,8 @@ export async function reservationsPOST(req: PayloadRequest, delegation?: symbol)
     const body = await req.json?.();
     if (!body || typeof body !== "object" || Array.isArray(body) || JSON.stringify({ ...body, image: undefined }).length > 50000)
       throw new ModuleError("Solicitud no válida.");
+    if(body.action==='save-entry'&&body.kind==='customer'&&!await moduleGranted(req,'patients'))
+      throw new ModuleError('El dueño del SaaS debe activar Pacientes para este negocio.',403);
     if (body.image !== undefined && (body.action !== "save-entry" || !["service","extra","package"].includes(body.kind))) throw new ModuleError("La imagen solo puede asignarse a servicios, extras y paquetes.");
     if (body.copyImageFrom !== undefined && (body.action !== "save-entry" || !["service","extra","package"].includes(body.kind) || body.id || body.image !== undefined)) throw new ModuleError("Copia de imagen no válida.");
     if (["save-entry", "save-settings"].includes(body.action) && !isAdmin(req.user)) throw new ModuleError("Solo los administradores del negocio pueden configurar Agendamiento.", 403);

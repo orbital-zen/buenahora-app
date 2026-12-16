@@ -22,11 +22,13 @@ test('workspace browser regression: shell, focus, responsive, editing, persisten
  await page.getByRole('tab',{name:'Hoy',exact:true}).click();await page.getByRole('button',{name:'Personalizar inicio'}).click();await page.getByLabel('Tamaño de Reservas de hoy',{exact:true}).selectOption('compact');await page.getByRole('button',{name:'Guardar cambios'}).click();await page.locator('#editor-toolbar').waitFor({state:'hidden'});await page.reload();await page.locator('#bento-grid[aria-busy="false"]').waitFor();assert.equal(await page.locator('[data-widget=appointments]').getAttribute('data-size'),'compact');
  await page.getByRole('button',{name:'Nueva reserva',exact:true}).click();
  await page.locator('#availability-form select[name=serviceId]').selectOption({label:'Consulta de prueba'});
- await page.locator('#availability-form input[name=day]').fill(new Date(Date.now()+2*86400000).toISOString().slice(0,10));
- await page.getByRole('button',{name:'Buscar horarios',exact:true}).click();await page.locator('#availability-result [data-slot]').first().click();
+ const bookingDay=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
+ await page.locator(`#availability-form [data-availability-day="${bookingDay}"]`).click();
+ await page.waitForFunction(day=>document.querySelector('#availability-result [data-slot]')?.dataset.slot.startsWith(day),bookingDay);
+ await page.locator('#availability-result [data-slot]').first().click();
  const customer='TEST Playwright '+Date.now();await page.getByLabel('Nombre del cliente',{exact:true}).fill(customer);await page.getByLabel('Correo del cliente',{exact:true}).fill('playwright@example.test');
- await page.getByRole('button',{name:'Revisar reserva',exact:true}).click();await page.getByRole('button',{name:'Confirmar',exact:true}).click();await page.getByRole('heading',{name:'Cambio confirmado',exact:true}).waitFor();
- await page.getByRole('tab',{name:'Hoy',exact:true}).click();await page.getByText(customer,{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Revisar reserva',exact:true}).click();await page.getByRole('button',{name:'Confirmar reserva',exact:true}).click();await page.getByRole('heading',{name:'Reserva creada',exact:true}).waitFor();
+ await page.getByRole('link',{name:'Ver en Agenda',exact:true}).click();await page.locator('.agenda-person-name').getByText(customer,{exact:true}).waitFor();
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });

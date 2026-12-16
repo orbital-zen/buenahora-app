@@ -1,3 +1,5 @@
+export const professions = [{value:'professional',label:'Psicólogo(a)'}] as const;
+export const professionLabel=(value:unknown)=>professions.find(option=>option.value===value)?.label||'';
 export const jobTitles = [
   { value: "professional", label: "Profesional" },
   { value: "reception", label: "Recepción" },

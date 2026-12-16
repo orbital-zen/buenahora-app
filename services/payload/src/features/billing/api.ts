@@ -20,7 +20,7 @@ import {
 } from "./ledger.ts";
 export const billingManifest = {
   id: "billing-cl",
-  name: "Facturación propia · Chile",
+  name: "Facturación",
   version: "0.3.0",
   description:
     "Documentos tributarios del negocio; adaptadores históricos de pagos conservados.",
