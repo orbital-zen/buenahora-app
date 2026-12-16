@@ -36,3 +36,7 @@ La demo pública `/app?demo=1` permite revisar el resumen con datos ficticios, i
 Los scripts `local-owner-setup.mjs` y `seed-local-reservations.mjs` son utilidades locales con guardas de base/host y opt-in explícito. No forman parte del inicio del producto ni se usan contra producción.
 
 `check:structure` verifica los 81 movimientos documentados, las importaciones locales y las rutas copiadas en ambas imágenes Docker. El informe de auditoría actualizado está en [STRUCTURE-AUDIT-20261216.md](../quality/STRUCTURE-AUDIT-20261216.md).
+
+## Checks automáticos en GitHub
+
+`.github/workflows/ci.yml` se ejecuta en cada push, pull request y ejecución manual. Comprueba unitarias y tipos web/API, estructura, proveedor simulado, compilaciones Astro/Next, PostgreSQL 17 desechable (aislamiento, concurrencia, módulos y fiscalidad con fixtures) y Chrome para los flujos simulados de Administración, demo y reserva pública. Usa Node 24 y PHP 8.2. No necesita secretos del negocio ni despliega, envía mensajes o emite documentos reales. Los pushes posteriores cancelan la ejecución anterior de la misma rama.

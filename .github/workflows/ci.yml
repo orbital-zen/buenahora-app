@@ -1,0 +1,162 @@
+name: BuenaHora CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buenahora-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  ASTRO_TELEMETRY_DISABLED: '1'
+  PAYLOAD_SECRET: ci-synthetic-payload-secret-at-least-32-characters
+  INTEGRATIONS_SECRET: ci-synthetic-integration-secret-at-least-32-characters
+  SAAS_PUBLIC_URL: https://workspace.example.test
+
+jobs:
+  web:
+    name: Web · pruebas, tipos y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            services/payload/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix services/payload
+      - run: npm test
+      - run: npm run check:structure
+      - run: npm run check:workspace
+      - run: npm run check:modules
+      - run: npm run test:workspace-provider
+      - run: npm run build
+
+  backend:
+    name: API · pruebas, tipos y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/payload
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: services/payload/package-lock.json
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
+        with:
+          php-version: '8.2'
+          extensions: dom, xml, mbstring, curl, bcmath, sodium, openssl
+          coverage: none
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - run: npm run check:billing-extension
+      - run: npm run build
+
+  database:
+    name: PostgreSQL · aislamiento y concurrencia
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: buenahora_ci_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d buenahora_ci_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:ci-test-only@127.0.0.1:5432/buenahora_ci_test
+      NATIVE_TEST_DATABASE_URL: postgresql://postgres:ci-test-only@127.0.0.1:5432/buenahora_ci_test
+      RESERVATIONS_TEST_DATABASE_URL: postgresql://postgres:ci-test-only@127.0.0.1:5432/buenahora_ci_test
+      BILLING_TEST_DATABASE_URL: postgresql://postgres:ci-test-only@127.0.0.1:5432/orbital_billing_test_ci_test
+      NODE_ENV: production
+    defaults:
+      run:
+        working-directory: services/payload
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: services/payload/package-lock.json
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
+        with:
+          php-version: '8.2'
+          extensions: dom, xml, mbstring, curl, bcmath, sodium, openssl
+          coverage: none
+      - run: npm ci --include=dev
+      - name: Preparar solo bases desechables
+        run: |
+          node --import tsx --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {getPayload} from 'payload';
+          import pg from 'pg';
+          import config from './src/payload.config.ts';
+          const url=new URL(process.env.DATABASE_URL);
+          assert.equal(url.hostname,'127.0.0.1');
+          assert.ok(url.pathname.endsWith('_test'));
+          const payload=await getPayload({config});
+          await payload.db.migrate();
+          await payload.destroy();
+          const pool=new pg.Pool({connectionString:process.env.DATABASE_URL});
+          await pool.query('CREATE DATABASE orbital_billing_test_ci_test');
+          await pool.end();
+          JS
+      - name: Reservas, módulos, aislamiento y confirmaciones
+        run: node --import tsx --test --test-concurrency=1 --test-force-exit tests/reservations-db.test.mjs tests/public-reservations-db.test.mjs tests/native-workspace-db.test.mjs
+      - name: Libro fiscal con certificados y transportes simulados
+        run: npm run test:billing-db
+
+  browser:
+    name: Navegador · reserva y administración
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chrome
+      - run: npm run build
+      - name: Sesión y Administración con backend simulado
+        run: node --test tests/shell-layout.e2e.mjs
+      - name: Demo y reserva pública con solicitudes interceptadas
+        env:
+          WORKSPACE_E2E_URL: http://127.0.0.1:4388
+          HOST: 127.0.0.1
+          PORT: '4388'
+        run: |
+          node dist/server/entry.mjs > /tmp/buenahora-ci-web.log 2>&1 &
+          web_pid=$!
+          trap 'kill "$web_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "$WORKSPACE_E2E_URL/acceso" > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent "$WORKSPACE_E2E_URL/acceso" > /dev/null
+          node --test --test-concurrency=1 tests/demo-layout.e2e.mjs tests/booking-journey.e2e.mjs
