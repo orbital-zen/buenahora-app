@@ -170,7 +170,10 @@ function selectTab(tab: "today" | "assistant") {
     button.tabIndex = t === tab ? 0 : -1;
   }
 }
+let workspaceMotion:Animation|undefined;
 function setTab(tab: "today" | "assistant", navigate = true) {
+  const previousTab=activeTab,previousArea=activeArea;
+  workspaceMotion?.cancel();
   const management=document.querySelector<HTMLElement>("#pane-management");if(management)management.hidden=true;
   if (navigate) userNavigated = true;
   if (activeArea === "workspace") scrollPositions[activeTab] = window.scrollY;
@@ -181,6 +184,12 @@ function setTab(tab: "today" | "assistant", navigate = true) {
   selectTab(tab);
   $("#pane-today").hidden = tab !== "today";
   $("#pane-assistant").hidden = tab !== "assistant";
+  if(previousArea==='workspace'&&previousTab!==tab&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    workspaceMotion=$('#pane-'+tab).animate([
+      {opacity:0,transform:`translateX(${tab==='assistant'?48:-48}px)`},
+      {opacity:1,transform:'translateX(0)'},
+    ],{duration:450,easing:'cubic-bezier(.22,1,.36,1)'});
+  }
   if (tab === "assistant") syncComposer();
   document.title = (tab === "today" ? "Hoy" : "Asistente") + " · BuenaHora";
   if (navigate) {
@@ -411,17 +420,35 @@ $("#bento-grid").addEventListener("scroll", (event) => {
   const more = list.querySelector<HTMLButtonElement>("[data-more-bookings]");
   if (more) void loadMoreBookings(more);
 }, true);
-function showWidgetPage(navigation: HTMLElement, page: number) {
+function showWidgetPage(navigation: HTMLElement, page: number, animate = false) {
   const total = Number(navigation.dataset.total);
   const start = page * WIDGET_PAGE_SIZE;
   if (start < 0 || start >= total) return;
   const end = Math.min(start + WIDGET_PAGE_SIZE, total);
-  for (const entry of navigation.closest<HTMLElement>("[data-paged-widget]")!.querySelectorAll<HTMLElement>("[data-page-index]")) {
+  const direction = Math.sign(page - Number(navigation.dataset.page));
+  const list = navigation.closest<HTMLElement>("[data-paged-widget]")!.querySelector<HTMLElement>("#pending-people")!;
+  const shouldAnimate = animate && direction !== 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const previousHeight = shouldAnimate ? list.getBoundingClientRect().height : 0;
+  list.getAnimations().forEach(animation => animation.cancel());
+  for (const entry of list.querySelectorAll<HTMLElement>("[data-page-index]")) {
+    entry.getAnimations().forEach(animation => animation.cancel());
     entry.hidden = Number(entry.dataset.pageIndex) !== page;
+    if (shouldAnimate && !entry.hidden) {
+      entry.animate(
+        [{ opacity: 0, transform: `translateX(${direction * 8}px)` }, { opacity: 1, transform: "translateX(0)" }],
+        { duration: 280, easing: "cubic-bezier(.22,1,.36,1)" },
+      );
+    }
+  }
+  const nextHeight = shouldAnimate ? list.getBoundingClientRect().height : 0;
+  if (shouldAnimate && Math.abs(previousHeight - nextHeight) > 1) {
+    list.animate(
+      [{ height: `${previousHeight}px`, overflow: "clip" }, { height: `${nextHeight}px`, overflow: "clip" }],
+      { duration: 280, easing: "cubic-bezier(.22,1,.36,1)" },
+    );
   }
   navigation.dataset.page = String(page);
-  const range = navigation.querySelector("span");
-  if (range) range.textContent = `${start + 1}–${end} de ${total}`;
+  navigation.querySelector(".pending-page-count")!.textContent = `${end} de ${navigation.dataset.peopleCount} personas`;
   navigation.querySelector('[data-pager-step="-1"]')!.setAttribute("aria-disabled", String(start === 0));
   navigation.querySelector('[data-pager-step="1"]')!.setAttribute("aria-disabled", String(end === total));
 }
@@ -448,8 +475,8 @@ $("#bento-grid").addEventListener("click", async (event) => {
   const pageStep = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-pager-step]");
   if (pageStep) {
     if (pageStep.getAttribute("aria-disabled") === "true") return;
-    const navigation = pageStep.parentElement!;
-    showWidgetPage(navigation, Number(navigation.dataset.page) + Number(pageStep.dataset.pagerStep));
+    const navigation = pageStep.closest<HTMLElement>(".widget-pager")!;
+    showWidgetPage(navigation, Number(navigation.dataset.page) + Number(pageStep.dataset.pagerStep), true);
     return;
   }
   const step = (event.target as HTMLElement).closest<HTMLButtonElement>(".upcoming-nav button");
@@ -714,10 +741,9 @@ async function refresh(sources: string[] = ["reservations", "billing"]) {
   $("#data-freshness").textContent = summary.updatedAt
     ? "Última consulta a las " + time(summary.updatedAt, summary.timezone)
     : "No hay una consulta confirmada.";
-  $("#sync-status").textContent = Object.values(summary.sources).includes(
-    "error",
-  )
-    ? "No pudimos actualizar una de las fuentes. La información previa puede estar desactualizada."
+  const failedSources=Object.entries(summary.sources).filter(([,state])=>state==='error').map(([source])=>source==='billing'?'Facturación':'Reservas');
+  $("#sync-status").textContent = failedSources.length
+    ? `No pudimos actualizar ${failedSources.join(' y ')}. La información previa puede estar desactualizada.`
     : "";
   $("#business-date").textContent = new Intl.DateTimeFormat("es-CL", {
     timeZone: summary.timezone,
@@ -754,7 +780,9 @@ async function ensureConversation() {
     pendingConversation = null;
   }
 }
+let openingAvailability=false;
 async function availabilityForm(booking = false) {
+  if(openingAvailability)return;
   bookingWizard=undefined;
   $('#detail-dialog').classList.remove('booking-flow-dialog');
   if (!authenticated) {
@@ -765,10 +793,9 @@ async function availabilityForm(booking = false) {
     });
     return;
   }
-  showDetail(
-    { type: "Summary", source: "Catálogo", data: {} },
-    booking ? "Nueva reserva" : "Consultar disponibilidad",
-  );
+  openingAvailability=true;
+  const detailDialog=$<HTMLDialogElement>('#detail-dialog');
+  $('#detail-title').textContent=booking?'Nueva reserva':'Consultar disponibilidad';
   $("#detail-content").innerHTML =
     '<p role="status">Cargando servicios…</p>';
   try {
@@ -795,9 +822,11 @@ async function availabilityForm(booking = false) {
             : {}),
         });
         if(!form.isConnected||version!==availabilityRequest)return;
-        summary.availabilityView = undefined;
-        summary.lastAvailability = result;
-        renderGrid();
+        if(!booking){
+          summary.availabilityView=undefined;
+          summary.lastAvailability=result;
+          renderGrid();
+        }
         $("#availability-result").innerHTML = renderComponent(result);
         styleAvailabilityChoices($("#availability-result"),result.data?.timezone||summary.timezone);
       } catch (error) {
@@ -815,9 +844,21 @@ async function availabilityForm(booking = false) {
         completed:()=>{live('Reserva creada.');return Promise.allSettled([refresh(['reservations']),agenda.refresh()]);},
       });
     }
-    void searchAvailability();
+    // Assemble the first complete state before presenting the modal. Loading and
+    // date-strip measurement must not become separate visible opening frames.
+    await searchAvailability();
+    detailDialog.style.visibility='hidden';
+    if(!detailDialog.open)showDialog('#detail-dialog');
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    bookingWizard?.reveal();
+    detailDialog.style.removeProperty('visibility');
+    detailDialog.querySelector<HTMLElement>('select')?.focus({preventScroll:true});
   } catch (error) {
     $("#detail-content").textContent = (error as Error).message;
+    if(!detailDialog.open)showDialog('#detail-dialog');
+  } finally {
+    openingAvailability=false;
+    detailDialog.style.removeProperty('visibility');
   }
 }
 function renderMessages() {

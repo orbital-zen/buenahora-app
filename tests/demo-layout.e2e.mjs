@@ -53,7 +53,9 @@ test('public demo button, drop feedback, local persistence and guided results',{
       assert.equal(await todayList.locator('.day-appointment-content').first().evaluate(el=>getComputedStyle(el).paddingTop),'10px');
       assert.equal(await page.locator('#schedule-today .day-strip').count(),0);
       assert.equal(await page.locator('#schedule-today .widget-top a').count(),0);
-      assert.deepEqual(await page.locator('.schedule-preview').evaluate(el=>{const style=getComputedStyle(el);return [style.marginTop,style.paddingTop];}),['20px','20px']);
+      assert.ok(await page.locator('.schedule-preview').evaluate(preview =>
+        Math.abs(preview.getBoundingClientRect().bottom-preview.parentElement.getBoundingClientRect().bottom)<1
+        && getComputedStyle(preview).paddingTop==='20px'));
       assert.equal(await page.locator('.schedule-panel-header a').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
       assert.equal(await page.locator('.schedule-preview-person').count(),2);
       assert.ok(await panel.getByRole('button',{name:'Nueva reserva',exact:true}).isVisible());
@@ -88,7 +90,7 @@ test('public demo button, drop feedback, local persistence and guided results',{
       assert.equal(await hoverDay.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(225, 220, 242)');
       await page.emulateMedia({reducedMotion:'no-preference'});
       assert.equal(await page.locator('.day-agenda .day-strip').evaluate(el=>getComputedStyle(el).gap),'8px');
-      assert.equal(await page.getByRole('link',{name:'Abrir facturación',exact:true}).getAttribute('href'),'/app/facturacion');
+      assert.equal(await page.getByRole('link',{name:'Ver facturación',exact:true}).getAttribute('href'),'/app/facturacion');
       assert.equal(await page.locator('.billing-document-pill').textContent(),'2 docs. hoy');
       const times=page.locator('#availability-times .slot');
       assert.match(await times.first().locator('.slot-date').textContent(),/^\d{2} [a-záéíóúñ]+$/);

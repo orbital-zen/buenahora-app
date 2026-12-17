@@ -7,7 +7,7 @@ export function installAvailabilityDates(form:HTMLFormElement,today:string) {
   const picker=form.querySelector<HTMLElement>('.availability-date-picker')!;
   const strip=picker.querySelector<HTMLElement>('.availability-date-strip')!;
   const previous=picker.querySelector<HTMLButtonElement>('[data-date-page="-1"]')!;
-  let first=today,count=7,gesture:{x:number;y:number;pointer:number}|undefined;
+  let first=today,count=5,gesture:{x:number;y:number;pointer:number}|undefined;
   let suppressClick=0,wheelLock=0,wheelTotal=0,lastWheel=0;
   const format=(day:string,options:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat('es-CL',{timeZone:'UTC',...options}).format(new Date(day+'T12:00:00Z')).replaceAll('.','');
   const render=()=>{
@@ -85,7 +85,8 @@ export function installAvailabilityDates(form:HTMLFormElement,today:string) {
   const resize=()=>{
     const style=getComputedStyle(strip);
     const width=strip.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
-    const next=Math.max(1,Math.min(7,Math.floor((width+8)/64)));
+    if(width<=0)return;
+    const next=Math.max(1,Math.min(5,Math.floor((width+8)/64)));
     if(next!==count){count=next;render();}
   };
   const observer=new ResizeObserver(resize);observer.observe(strip);

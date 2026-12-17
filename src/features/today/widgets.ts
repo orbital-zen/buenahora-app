@@ -5,26 +5,28 @@ import {currency,statusLabels,time} from '@/lib/api/contracts';
 import {appointmentRows} from '@/features/appointments/components/rows';
 import {documentTable} from '@/features/billing/components/table';
 import {selectedAvailability,availabilityDayNavigation} from './availability';
-export const WIDGET_PAGE_SIZE = 3;
+export const WIDGET_PAGE_SIZE = 2;
 
 function billingModuleCard(amount:number,count:number,currencyCode:string,example=false) {
-  return `<div class="billing-overview">
+  return `<div class="billing-overview widget-module-body">
     ${example?'<p class="billing-period">Datos de ejemplo</p>':""}
     <div class="billing-metrics"><div class="widget-number">${escape(currency(amount,currencyCode))}</div>
       <p class="billing-document-pill">${count} ${count===1?"doc.":"docs."} hoy</p>
     </div>
-    <p class="billing-value">Boletas, facturas y sus estados en un solo lugar.</p>
-  </div><div class="widget-actions"><a class="button primary" href="/app/facturacion">Abrir facturación</a></div>`;
+    <div class="widget-module-footer"><p class="billing-value">Boletas, facturas y sus estados en un solo lugar.</p><a class="button primary" href="/app/facturacion">Ver facturación</a></div>
+  </div>`;
 
 }
 
 
-function widgetPager(id: string, total: number, previous: string, next: string, showRange = true) {
+function widgetPager(id: string, total: number, peopleCount: number, previous: string, next: string) {
   if (total <= WIDGET_PAGE_SIZE) return "";
-  return `<div class="widget-pager" data-page="0" data-total="${total}">
-    <button type="button" data-pager-step="-1" aria-label="${previous}" aria-controls="${id}" aria-disabled="true">‹</button>
-    ${showRange ? `<span aria-live="polite">1–${WIDGET_PAGE_SIZE} de ${total}</span>` : ""}
-    <button type="button" data-pager-step="1" aria-label="${next}" aria-controls="${id}" aria-disabled="false">›</button>
+  return `<div class="widget-pager" data-page="0" data-total="${total}" data-people-count="${peopleCount}">
+    <span class="pending-page-count" aria-live="polite">${WIDGET_PAGE_SIZE} de ${peopleCount} personas</span>
+    <div class="pending-page-arrows">
+      <button type="button" data-pager-step="-1" aria-label="${previous}" aria-controls="${id}" aria-disabled="true">‹</button>
+      <button type="button" data-pager-step="1" aria-label="${next}" aria-controls="${id}" aria-disabled="false">›</button>
+    </div>
   </div>`;
 }
 
@@ -58,7 +60,9 @@ function stateCard(source: string, id: string) {
     : authenticated
       ? "El módulo no está habilitado o tu cuenta no tiene acceso."
       : subject[1] + " Inicia sesión para ver los datos.";
-  return `<div class="widget-empty"><span class="empty-mark">${icon(id === "billing" || id === "documents" ? "billing" : id === "availability" ? "availability" : "calendar")}</span><strong>${error ? "No se pudo cargar la información" : subject[0]}</strong><p>${description}</p></div>`;
+  const billing=id==='billing'||id==='documents';
+  if(billing)return `<div class="widget-module-body"><strong>${error?'No se pudo cargar la información':subject[0]}</strong><div class="widget-module-footer"><p>${description}</p><a class="button primary" href="/app/facturacion">Ver facturación</a></div></div>`;
+  return `<div class="widget-empty"><span class="empty-mark">${icon(id === "availability" ? "availability" : "calendar")}</span><strong>${error ? "No se pudo cargar la información" : subject[0]}</strong><p>${description}</p></div>`;
 }
 function pendingItems() {
   const s = summary.schedule?.daily?.find(
@@ -104,8 +108,9 @@ function renderWidget(id: string) {
   }
   if (
     loading &&
-    (!source ||
-      !["ready", "error", "unavailable"].includes(summary.sources[source]))
+    (source
+      ? !["ready", "error", "unavailable"].includes(summary.sources[source])
+      : !s && !d)
   )
     return '<div class="skeleton-line"></div><div class="skeleton-block"></div><p class="widget-source">Consultando datos…</p>';
   if (id === "appointments") {
@@ -154,7 +159,7 @@ function renderWidget(id: string) {
   }
   if (id === "attention") {
     const ready =
-      summary.sources.reservations === "ready" ||
+      !!s || summary.sources.reservations === "ready" ||
       summary.sources.billing === "ready";
     if (!ready)
       return (
@@ -175,7 +180,7 @@ function renderWidget(id: string) {
                       ${appointmentRows(people.slice(page * WIDGET_PAGE_SIZE, (page + 1) * WIDGET_PAGE_SIZE), summary.timezone, false, true)}
                     </div>`).join("")}
                 </div>
-                ${widgetPager("pending-people", people.length, "Pendientes anteriores", "Pendientes siguientes")}
+                ${widgetPager("pending-people", people.length, Math.max(people.length, item.count), "Pendientes anteriores", "Pendientes siguientes")}
               </div>
               ${item.count > people.length ? '<button class="text-button" data-tool="getPendingAppointments">Ver todos los pendientes</button>' : ""}
             </div>`;

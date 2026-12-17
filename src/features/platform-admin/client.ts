@@ -135,7 +135,7 @@ function peopleView() {
 }
 function subscriptionView(workspace: Business) {
   return `<section class="billing-panel" aria-label="Suscripción del negocio">
-    <div class="section-heading"><div><h3>Suscripción del negocio</h3><p>El plan y la fecha de pago corresponden al propietario actual. Estos datos se actualizan manualmente.</p></div>
+    <div class="section-heading"><div><h3>Suscripción del negocio</h3><p>El plan y la fecha de pago corresponden al propietario actual. Estos datos se actualizan manualmente. El valor de un nuevo plan corresponde al próximo pago, conservando el período ya pagado. Los cobros todavía se gestionan manualmente.</p></div>
       <button id="edit-subscription" type="button" data-edit-subscription>${uiIcon("pencil", 15)}Editar suscripción</button>
     </div>
     <dl class="billing-details">
@@ -146,17 +146,31 @@ function subscriptionView(workspace: Business) {
     </dl>
   </section>`;
 }
+function moduleCard(module:ModuleAccess,child=false) {
+  const heading=child?'h4':'h3';
+  return `<article class="module-access-card" data-module-card="${esc(module.id)}">
+    <div class="module-access-heading"><${heading}>${esc(module.name)}</${heading}><span class="status-pill" data-status="${module.enabled ? "active" : "disabled"}">${module.enabled ? "Activo" : "Inactivo"}</span></div>
+    <p>${esc(module.description)}</p>
+    <div class="module-access-footer"><small>Versión ${esc(module.version)}</small>
+      <button id="module-${esc(module.id)}" data-module-access="${esc(module.id)}" class="${module.enabled ? "" : "primary"}">${module.enabled ? "Desactivar" : "Activar"}</button></div>
+    ${module.updatedAt ? `<small>Último cambio ${date(module.updatedAt)}${module.changedBy ? ` · ${module.changedBy === "migration" ? "Instalación anterior" : "Administrador #" + esc(module.changedBy)}` : ""}</small>` : ""}
+  </article>`;
+}
 function modulesView() {
+  const modules=directory.modules||[];
+  const scheduling=modules.find(module=>module.id==='reservations');
+  const children=modules.filter(module=>['patients','clinical-records'].includes(module.id));
+  const others=modules.filter(module=>!['reservations','patients','clinical-records'].includes(module.id));
   return `<section class="module-access-panel" aria-label="Módulos del negocio">
     <div class="section-heading"><div><h3>Módulos del negocio</h3><p>Activa las herramientas que podrá utilizar este negocio desde su espacio.</p></div></div>
-    <div class="module-access-grid">${(directory.modules || []).map((module) => `
-      <article class="module-access-card">
-        <div class="module-access-heading"><h3>${esc(module.name)}</h3><span class="status-pill" data-status="${module.enabled ? "active" : "disabled"}">${module.enabled ? "Activo" : "Inactivo"}</span></div>
-        <p>${esc(module.description)}</p>
-        <div class="module-access-footer"><small>Versión ${esc(module.version)}</small>
-          <button id="module-${esc(module.id)}" data-module-access="${esc(module.id)}" class="${module.enabled ? "" : "primary"}">${module.enabled ? "Desactivar" : "Activar"}</button></div>
-        ${module.updatedAt ? `<small>Último cambio ${date(module.updatedAt)}${module.changedBy ? ` · ${module.changedBy === "migration" ? "Instalación anterior" : "Administrador #" + esc(module.changedBy)}` : ""}</small>` : ""}
-      </article>`).join("") || '<p>No hay módulos disponibles.</p>'}</div>
+    ${scheduling||children.length?`<section class="module-family" aria-label="Agendamiento y sus módulos" data-module-family="reservations">
+      ${scheduling?moduleCard(scheduling):'<h3>Agendamiento</h3>'}
+      ${children.length?`<div class="module-family-children"><p class="module-family-label">Módulos de Agendamiento</p><p class="module-family-description">Pacientes y Fichas forman parte de Agendamiento. Puedes activarlos por separado.</p>
+        <div class="module-access-grid">${children.map(module=>moduleCard(module,true)).join('')}</div>
+      </div>`:''}
+    </section>`:''}
+    ${others.length?`<div class="module-access-grid">${others.map(module=>moduleCard(module)).join('')}</div>`:''}
+    ${!modules.length?'<p>No hay módulos disponibles.</p>':''}
   </section>`;
 }
 function editModuleAccess(id: string) {
@@ -310,6 +324,7 @@ function editSubscription() {
   openDialog("Editar suscripción", `
     <p class="dialog-intro">${esc(workspace.name)}</p>
     <label>Plan<select name="plan">${["starter", "pro"].map((plan) => `<option value="${plan}" ${plan === workspace.plan ? "selected" : ""}>${planName(plan)}</option>`).join("")}</select></label>
+    <p class="dialog-intro">El nuevo valor se aplica desde la próxima fecha de pago; no modifica el período ya pagado. Los módulos se activan por separado. Guardar no realiza un cobro automático.</p>
     <label>Estado de suscripción<select name="billingStatus">${Object.entries(statuses).map(([key, label]) => `<option value="${key}" ${key === workspace.billingStatus ? "selected" : ""}>${label}</option>`).join("")}</select></label>
     <label>Próximo pago del propietario<input name="nextPaymentAt" type="date" value="${esc(workspace.nextPaymentAt?.slice(0, 10) || "")}"/></label>
   `, "Guardar suscripción");

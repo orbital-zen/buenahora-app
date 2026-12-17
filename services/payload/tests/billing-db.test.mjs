@@ -43,6 +43,15 @@ test(
         "INSERT INTO workspaces(id,name) VALUES(1,'Test A'),(2,'Test B')",
       );
       await pool.query("INSERT INTO module_grants(workspace_id,module_id,workspace_key,enabled,changed_by) VALUES(1,'billing-cl','1:billing-cl',true,'test-fixture')");
+      await t.test('an enabled business can read its empty ledger without fiscal installation or store',async()=>{
+        const req={headers:new Headers({Authorization:'JWT test'}),user:{id:1,role:'owner',workspace:1},payload:{find:async args=>({docs:args.collection==='module-grants'?(await pool.query('SELECT id FROM module_grants WHERE workspace_id=$1 AND module_id=$2 AND enabled=true',[args.where.and[0].workspace.equals,args.where.and[1].moduleId.equals])).rows:[]})}};
+        const history=await billingEndpoint(req,{action:'history'});
+        assert.equal(history.status,200);assert.deepEqual(await history.json(),[]);
+        const input={action:'workspace-summary',period:'today',from:'2026-12-16',to:'2026-12-16',timezone:'America/Santiago'};
+        const summary=await billingEndpoint(req,input);assert.equal(summary.status,200);assert.equal(Number((await summary.json()).total),0);
+        const foreign=await billingEndpoint({...req,user:{id:2,role:'owner',workspace:2}},input);assert.equal(foreign.status,403);
+        const denied=await billingEndpoint({...req,user:{id:3,role:'member',workspace:1}},input);assert.equal(denied.status,403);
+      });
       const fixture = JSON.parse(
         execFileSync(
           process.env.PHP_BINARY,

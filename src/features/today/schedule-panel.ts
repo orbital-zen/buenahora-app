@@ -136,6 +136,8 @@ export function composeSchedulePanel(grid:HTMLElement,summary:any,active:Schedul
     }).join('') || `<p class="widget-subtitle">${summary.schedule?'Sin próximas reservas':summary.sources?.reservations==='error'?'No pudimos consultar las reservas':'Consultando reservas…'}</p>`}</div>
     <div class="schedule-preview-actions"><button type="button" class="button primary" data-action="booking-form">Nueva reserva</button></div>`;
   today.append(preview);
+  const todayNavigation=today.querySelector('.upcoming-nav');
+  if(todayNavigation)preview.querySelector('.schedule-preview-actions')?.prepend(todayNavigation);
   grid.classList.add('schedule-layout');
 }
 
@@ -151,7 +153,7 @@ export function installScheduleSizing(root:HTMLElement,onResize:(list:HTMLElemen
       const view=list.closest<HTMLElement>('[role="tabpanel"]')!;
       const footer=view.querySelector<HTMLElement>('.schedule-preview,:scope > .widget-actions');
       const footerStyle=footer&&getComputedStyle(footer);
-      const footerHeight=footer?footer.getBoundingClientRect().height+(footer.matches('.schedule-preview')?parseFloat(footerStyle!.marginTop):0)+parseFloat(footerStyle!.marginBottom):0;
+      const footerHeight=footer?footer.getBoundingClientRect().height+(parseFloat(footerStyle!.marginBottom)||0):0;
       const rowHeight=parseFloat(getComputedStyle(list).getPropertyValue('--row-height'));
       const chrome=list.getBoundingClientRect().top-panel.getBoundingClientRect().top+footerHeight+parseFloat(getComputedStyle(panel).paddingBottom);
       const rows=Math.max(1,Math.min(8,Math.floor((window.innerHeight-48-chrome)/rowHeight)));

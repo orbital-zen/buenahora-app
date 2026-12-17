@@ -175,12 +175,8 @@ const menu = availableNavigation(user, modules, preview);
           <div>
             <p class="eyebrow" id="business-date"></p>
           </div><div class="home-heading-actions">
-            <a
-              class="button home-agenda-link"
-              href={workspaceHref("/app/agendamiento")}
-              ><Icon name="calendar" size={17} />Abrir agenda</a
-            ><button class="text-button customize-trigger" id="customize"
-              ><Icon name="settings" size={16} />Ordenar tarjetas</button>
+            <button class="text-button customize-trigger" id="customize"
+              ><Icon name="settings" size={16} />Ordenar</button>
             <span id="order-actions" class="home-heading-actions" hidden>
               <button type="button" class="text-button" id="cancel-layout">Cancelar</button>
               <button type="button" class="button primary" id="save-layout">Listo</button>
@@ -304,13 +300,8 @@ const menu = availableNavigation(user, modules, preview);
         <div class="widget-top">
           <h2 class="widget-title" id="fichas-preview-title">Fichas</h2>
         </div>
-        <div class="fichas-preview-content">
-          <div>
-            <h3>Fichas de pacientes</h3>
-            </div>
-        </div>
-        <div class="widget-actions">
-          <a class="button primary" href="/app/fichas"><Icon name="page" size={18} />Abrir fichas</a>
+        <div class="widget-module-body">
+          <div class="widget-module-footer"><p>Accede al espacio de fichas de tus pacientes.</p><a class="button primary" href="/app/fichas"><Icon name="page" size={18} />Ver fichas</a></div>
         </div>
       </article>
     </template>
@@ -393,7 +384,7 @@ const menu = availableNavigation(user, modules, preview);
         <h2 id="detail-title">Detalle</h2><button
           class="icon-button"
           data-close-dialog
-          aria-label="Cerrar detalle">×</button
+          aria-label="Cerrar detalle"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button
         >
       </div><div id="detail-content"></div>
     </dialog>

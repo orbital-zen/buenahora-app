@@ -18,7 +18,7 @@ await client.query("UPDATE reservation_bookings SET professional_id=$2,details=j
 const services=[];for(const [name,duration,price]of [['Consulta inicial · prueba',45,30000],['Sesión de seguimiento · prueba',30,20000],['Evaluación · prueba',30,25000]])services.push(await catalog('service',name,{durationMinutes:duration,priceMinor:price,professionalIds:pros.map(p=>p.id)}));
 const people=['Camila Rojas','Matías Soto','Francisca Díaz','Nicolás Pérez','Javiera Torres','Sebastián Ruiz','Antonia Vega','Tomás Castro'];
 const parts=new Intl.DateTimeFormat('en-CA',{timeZone:settings.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=t=>parts.find(p=>p.type===t).value;const today=`${v('year')}-${v('month')}-${v('day')}`;
-const days=[today];for(let delta=1;days.length<4;delta++){const day=new Date(Date.parse(today+'T12:00:00Z')+delta*86400000).toISOString().slice(0,10);if(settings.schedule.some(p=>p.weekday===new Date(day+'T12:00:00Z').getUTCDay()))days.push(day);}
+const days=[today];for(let delta=1;delta<=21;delta++){const day=new Date(Date.parse(today+'T12:00:00Z')+delta*86400000).toISOString().slice(0,10);if(settings.schedule.some(p=>p.weekday===new Date(day+'T12:00:00Z').getUTCDay()))days.push(day);}
 // Visual examples may appear on a day off. Keep the business schedule and real availability unchanged.
 const todaySettings = {
   ...settings,

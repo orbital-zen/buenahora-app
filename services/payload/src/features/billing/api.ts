@@ -101,11 +101,12 @@ export async function billingEndpoint(req: PayloadRequest, body: any) {
     ).docs[0];
     if (body.action === "disable")
       throw new ModuleError("La activación de módulos se gestiona en Administración SaaS.", 403);
-    if (!["history", "file"].includes(body.action) && !(await moduleGranted(req, "billing-cl")))
+    const granted=await moduleGranted(req,"billing-cl");
+    if (!["history", "file"].includes(body.action) && !granted)
       throw new ModuleError("El dueño del SaaS debe activar Facturación para este negocio.", 403);
-    if(row && body.action === "workspace-summary")return json(await workspaceBillingSummary(tenant,body));
+    if((row||granted) && body.action === "workspace-summary")return json(await workspaceBillingSummary(tenant,body));
     if(body.action==='history' && body.documentId!==undefined && (!Number.isSafeInteger(body.documentId)||body.documentId<1))throw new ModuleError('Documento no válido.');
-    if (row && body.action === "history")
+    if ((row||granted) && body.action === "history")
       return json(
         (
           await pool.query(

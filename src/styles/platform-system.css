@@ -84,3 +84,14 @@ html.theme-dark .primary:hover {background:#d2ff7a;border-color:#d2ff7a;}
 #business-directory[popover] .business-renewal {display:none;}
 @media(min-width:1500px){.directory-home #businesses {grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(max-width:800px){.platform-sidebar{position:static;width:auto;flex-direction:row;align-items:center;padding:1rem;gap:1rem;}.platform-sidebar-label,.platform-sidebar-workspace{display:none;}.platform-sidebar .platform-brand{font-size:1.25rem;}.platform-sidebar nav{margin-left:auto;}.platform-sidebar nav a{padding:.5rem .75rem;}.platform-header{margin-left:0;padding-inline:1rem;}.platform-layout{margin-left:0;padding-inline:1rem;}.directory-home #businesses{grid-template-columns:1fr;}}
+
+/* Modules stay independently controlled within their product family. */
+.module-family {margin-bottom:1.5rem;border:1px solid var(--line);border-radius:1.25rem;padding:1.25rem;}
+.module-family > .module-access-card {padding:0 0 1.25rem;border-radius:0;}
+.module-family-children {border-left:2px solid var(--line);padding-left:1.25rem;}
+.module-family-label {margin:0 0 .375rem;font-weight:600;color:var(--text);}
+.module-family-description {margin:0 0 1rem;color:var(--muted);line-height:1.6;}
+.module-family-children .module-access-card {background:var(--surface-hover);border-radius:1rem;}
+.module-family .module-access-heading :is(h3,h4) {margin:0;}
+.module-family .module-access-footer {flex-wrap:wrap;}
+@media(max-width:600px){.module-family{padding:1rem;}.module-family-children{padding-left:.75rem;}.module-family-children .module-access-card{padding:1rem;}.module-family .module-access-heading{gap:.75rem;flex-wrap:wrap;}}

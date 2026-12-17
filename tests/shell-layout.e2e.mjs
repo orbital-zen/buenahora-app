@@ -16,7 +16,7 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     startAt: new Date(Date.parse('2026-12-12T13:00:00Z') + index*3600000).toISOString(), serviceName: 'Sesión individual', status: index === 0 ? 'completed' : index >= 37 ? 'pending' : 'confirmed',
   }));
   const legacyOrder = [{id:'upcoming',size:'expanded'}, {id:'appointments',size:'compact'}, {id:'attention',size:'medium'}, {id:'availability',size:'medium'}];
-  let billingEnabled=false,patientsEnabled=false,clinicalRecordsEnabled=false;
+  let billingEnabled=false,billingError=false,delaySummary=false,patientsEnabled=false,clinicalRecordsEnabled=false;
   let businessSearch="";
   let practice={revision:0,presentation:null,published:false,slug:"fixture"};
   const fixture=createServer((req,res)=>{
@@ -25,8 +25,8 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     const dataSummary = {
       available: ['appointments','upcoming','attention','availability','insight',...(clinicalRecordsEnabled?['fichas']:[]),...(billingEnabled?['billing']:[])],
       today: '2026-12-12', timezone: 'America/Santiago', currency: 'CLP',
-      billingToday:{total:60000,count:2}, documents:[],
-      sources: {reservations:'ready',billing:billingEnabled?'ready':'unavailable'},
+      billingToday:billingError?null:{total:60000,count:2}, documents:billingError?null:[],
+      sources: {reservations:'ready',billing:billingEnabled?(billingError?'error':'ready'):'unavailable'},
       schedule: {today: reservations.slice(0,40), todayTotal: 41, upcoming: reservations.slice(1,5), upcomingTotal: 4,
         pendingToday: reservations.slice(37), daily: [{day:'2026-12-12',count:41,completed:1,pending:4}],
         availabilityPreview:{day:'2026-12-12',serviceId:7,serviceName:'Sesión individual',professionalId:9,locationId:11,durationMinutes:45,
@@ -68,6 +68,7 @@ test('authenticated workspace navigation and scrolling through today’s reserva
         layouts:{desktop:legacyOrder,tablet:legacyOrder,mobile:legacyOrder}}}));
     }
     if (url.pathname === '/api/native-workspace' && action === 'summary') {
+      if(delaySummary){setTimeout(()=>res.end(JSON.stringify(dataSummary)),300);return;}
       return res.end(JSON.stringify(dataSummary));
     }
     if (url.pathname === '/api/orbita-reservations' && url.searchParams.has('day') && action !== 'today-bookings') {
@@ -111,6 +112,8 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     await page.goto(base+'/app');
     assert.equal(page.url(), base + '/app');
     assert.equal(await page.locator('body').getAttribute('data-authenticated'), 'true');
+    assert.equal(await page.locator('.home-agenda-link').count(),0);
+    assert.equal(await page.locator('#customize').textContent().then(text=>text.trim()),'Ordenar');
     const today = page.getByRole('region', {name:'Lista de reservas de hoy'});
     await today.waitFor();
     assert.equal(await page.locator('[data-widget="billing"], .fichas-preview').count(),0);
@@ -189,7 +192,7 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     const attention = page.getByRole('region',{name:'Reservas pendientes de hoy'});
     await attention.getByText('Paciente de prueba 38').waitFor();
     await page.setViewportSize({width:1054,height:919});
-    assert.equal(await attention.locator('.appointment-card:visible').count(), 3);
+    assert.equal(await attention.locator('.appointment-card:visible').count(), 2);
     const sharedStyles=await page.locator('#bento-grid').evaluate(grid=>{
       const pending=grid.querySelector('.attention-people:not([hidden]) .appointment-card');
       const today=grid.querySelector('.today-people .day-appointment-content');
@@ -203,14 +206,51 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     assert.ok(sharedStyles.widths.every(width=>width===104));
 
     assert.ok(await attention.locator('.appointment-card:visible').evaluateAll(cards =>
-      cards.every(card => card.getBoundingClientRect().right <= card.closest('.widget').getBoundingClientRect().right)));
+      cards.every(card => {
+        const badge = card.querySelector('.status-label');
+        const bounds = card.getBoundingClientRect();
+        const status = badge.getBoundingClientRect();
+        return bounds.right <= card.closest('.widget').getBoundingClientRect().right
+          && getComputedStyle(badge).position === 'absolute'
+          && status.top > bounds.top && status.right < bounds.right
+          && status.bottom <= card.querySelector('.appointment-copy').getBoundingClientRect().top;
+      })));
+    const pendingPager=page.locator('.pending-browser > .widget-pager');
+    const pendingCount=pendingPager.locator('.pending-page-count');
+    assert.equal(await pendingCount.textContent(),'2 de 4 personas');
+    await page.evaluate(()=>{
+      window.pendingTransitions=[];
+      const animate=Element.prototype.animate;
+      Element.prototype.animate=function(frames,options){
+        if(this.matches('.attention-people'))window.pendingTransitions.push(options.duration);
+        return animate.call(this,frames,options);
+      };
+    });
     await page.getByRole('button',{name:'Pendientes siguientes'}).click();
     await attention.getByText('Paciente de prueba 41').waitFor({state:'visible'});
-    assert.equal(await attention.locator('.appointment-card:visible').count(), 1);
+    assert.equal(await attention.locator('.appointment-card:visible').count(), 2);
+    assert.equal(await page.getByRole('button',{name:'Pendientes siguientes'}).getAttribute('aria-disabled'),'true');
+    assert.equal(await pendingCount.textContent(),'4 de 4 personas');
+    assert.deepEqual(await page.evaluate(()=>window.pendingTransitions),[280]);
+    await page.emulateMedia({reducedMotion:'reduce'});
     await page.getByRole('button',{name:'Pendientes anteriores'}).click();
-    assert.equal(await attention.locator('.appointment-card:visible').count(), 3);
+    assert.deepEqual(await page.evaluate(()=>window.pendingTransitions),[280]);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    assert.equal(await attention.locator('.appointment-card:visible').count(), 2);
+    assert.equal(await pendingCount.textContent(),'2 de 4 personas');
+    assert.ok(await pendingPager.evaluate(pager=>{
+      const widget=pager.closest('[data-widget="attention"]');
+      const cards=widget.querySelector('.attention-people:not([hidden])').getBoundingClientRect();
+      const controls=pager.getBoundingClientRect();
+      const count=pager.querySelector('.pending-page-count').getBoundingClientRect();
+      const arrows=pager.querySelector('.pending-page-arrows').getBoundingClientRect();
+      const footer=widget.getBoundingClientRect().bottom-parseFloat(getComputedStyle(widget).paddingBottom);
+      return Math.abs(cards.left-count.left)<1 && Math.abs(cards.right-arrows.right)<1
+        && Math.abs(count.top+count.height/2-arrows.top-arrows.height/2)<1
+        && Math.abs(footer-controls.bottom)<1 && controls.top>=cards.bottom+7;
+    }));
     assert.equal(await page.locator('.hero-widget .upcoming-nav span').count(), 0);
-    assert.equal(await page.locator('.hero-widget .widget-actions .upcoming-nav').count(), 1);
+    assert.equal(await page.locator('#schedule-today .schedule-preview-actions .upcoming-nav').count(), 1);
     await page.getByRole('button',{name:'Reservas siguientes de hoy'}).click();
     await page.waitForFunction(()=>document.querySelector('[data-booking-list="today"]')?.scrollTop > 0, null, {timeout:4000});
     await today.press('End');
@@ -303,8 +343,22 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     await page.waitForFunction(()=>document.querySelector('#agenda-date-picker').value==='2026-12-14');
     await page.waitForTimeout(400);
 
+    await page.evaluate(()=>{
+      window.openingFrames=[];
+      const observe=()=>{
+        const dialog=document.querySelector('#detail-dialog');
+        if(dialog.open&&getComputedStyle(dialog).visibility!=='hidden')window.openingFrames.push({height:dialog.getBoundingClientRect().height,ready:dialog.hasAttribute('data-wizard-sized'),loading:dialog.textContent.includes('Consultando horarios')||dialog.textContent.includes('Cargando servicios')});
+        window.openingFrame=requestAnimationFrame(observe);
+      };observe();
+    });
     await page.locator('.agenda-panel-footer [data-action="booking-form"]').click();
+    await page.locator('#detail-dialog').waitFor({state:'visible'});
+    await page.waitForFunction(()=>window.openingFrames.length>2);
+    const opening=await page.evaluate(()=>{cancelAnimationFrame(window.openingFrame);return window.openingFrames;});
+    assert.ok(opening.every(frame=>frame.ready&&!frame.loading));
+    assert.ok(Math.max(...opening.map(frame=>frame.height))-Math.min(...opening.map(frame=>frame.height))<1,'Initial visible modal frames keep their measured height');
     const availabilityForm=page.locator('#availability-form');
+    const homeAvailability=await page.locator('[data-widget="availability"]').innerHTML();
     assert.equal(await availabilityForm.locator('select').inputValue(),'7');
     assert.equal(await availabilityForm.locator('.availability-date-range').count(),0);
     assert.equal(await availabilityForm.locator('[name="day"]').getAttribute('type'),'hidden');
@@ -318,14 +372,24 @@ test('authenticated workspace navigation and scrolling through today’s reserva
       await page.setViewportSize({width,height:919});
       const dates=availabilityForm.locator('[data-availability-day]');
       await page.waitForTimeout(120);
-      assert.ok(await page.locator('#detail-dialog').evaluate(dialog=>dialog.getBoundingClientRect().width<=660));
+      assert.ok(await page.locator('#detail-dialog').evaluate(dialog=>dialog.getBoundingClientRect().width<=760));
+      if(width===1017)assert.equal(await dates.count(),5);
+      assert.ok(await page.locator('#detail-dialog [data-close-dialog]').evaluate(button=>{
+        const circle=button.getBoundingClientRect(),glyph=button.querySelector('svg').getBoundingClientRect();
+        return Math.abs(circle.x+circle.width/2-glyph.x-glyph.width/2)<1&&Math.abs(circle.y+circle.height/2-glyph.y-glyph.height/2)<1;
+      }));
+      assert.ok(await availabilityForm.locator('select').evaluate(select=>parseFloat(getComputedStyle(select).paddingRight)>=48));
+      assert.ok(await page.locator('.booking-wizard-body').evaluate(el=>{
+        const style=getComputedStyle(el);return style.backgroundColor==='rgba(0, 0, 0, 0)'&&style.paddingTop==='0px'&&style.paddingRight==='0px';
+      }));
+      assert.ok(await page.locator('#detail-dialog [data-close-dialog]').evaluate(el=>{const rect=el.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth&&rect.top>=0;}));
       assert.ok(await page.locator('.booking-wizard-steps').evaluate(list=>{
         const buttons=[...list.querySelectorAll('button')];return buttons.every(button=>Math.abs(button.getBoundingClientRect()[innerWidth>680?'x':'y']-buttons[0].getBoundingClientRect()[innerWidth>680?'x':'y'])<1);
       }));
       assert.ok(await availabilityForm.locator('.availability-date-browser').evaluate(browser=>{
         const strip=browser.querySelector('.availability-date-strip').getBoundingClientRect();
         const buttons=[...browser.querySelectorAll('.availability-date-navigation button')].map(button=>button.getBoundingClientRect());
-        return getComputedStyle(browser,'::after').backgroundImage.includes('linear-gradient')&&buttons.every(button=>Math.abs(button.width-button.height)<1&&button.right<=strip.right+1&&button.top>=strip.top-1&&button.bottom<=strip.bottom+1)&&buttons[1].top>buttons[0].top;
+        return buttons.every(button=>Math.abs(button.width-button.height)<1&&button.right<=strip.right+1&&button.top>strip.bottom)&&Math.abs(buttons[1].top-buttons[0].top)<1&&buttons[1].left>buttons[0].right;
       }));
       const count=await dates.count();
       const first=await dates.first().getAttribute('data-availability-day');
@@ -382,27 +446,36 @@ test('authenticated workspace navigation and scrolling through today’s reserva
       await dates.nth(2).click();
       const changedDay=await dates.nth(2).getAttribute('data-availability-day');
       await page.waitForFunction(day=>document.querySelector('#availability-result .slot')?.dataset.slot.startsWith(day),changedDay);
+      assert.equal(await page.locator('[data-widget="availability"]').innerHTML(),homeAvailability,'Modal dates and services do not change home availability');
     }
-    const modalBounds=await page.locator('#detail-dialog').evaluate(dialog=>{const box=dialog.getBoundingClientRect();return{height:box.height,y:box.y};});
-    const assertStableModal=async()=>{
+    const modalHeights=[];
+    const assertAdaptiveModal=async()=>{
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      await page.waitForFunction(()=>{
+        const dialog=document.querySelector('#detail-dialog');
+        return Math.abs(dialog.getBoundingClientRect().height-parseFloat(dialog.style.height))<1;
+      });
       const box=await page.locator('#detail-dialog').boundingBox();
-      assert.ok(Math.abs(box.height-modalBounds.height)<1);
-      assert.ok(Math.abs(box.y-modalBounds.y)<1);
+      assert.ok(box.height<=919-80+1);
+      assert.ok(box.y>=20);
+      modalHeights.push(box.height);
     };
     await page.evaluate(()=>{
-      window.wizardMotion=[];
+      window.wizardMotion=[];window.wizardResizes=[];
+      document.querySelector('#detail-dialog').addEventListener('transitionrun',event=>{if(event.propertyName==='height')window.wizardResizes.push('height');});
       const animate=Element.prototype.animate;
       Element.prototype.animate=function(frames,options){if(this.matches('.booking-wizard-stage,.booking-wizard-schedule'))window.wizardMotion.push(options.duration);return animate.call(this,frames,options);};
     });
     await page.locator('#availability-result .slot').first().click();
     await page.locator('#booking-form').waitFor();
-    await assertStableModal();
+    assert.ok(await page.locator('.booking-wizard-body').evaluate(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(el).paddingTop==='0px'));
+    await assertAdaptiveModal();
     assert.ok((await page.evaluate(()=>window.wizardMotion)).includes(300));
     assert.equal(confirmedCount,0);
     const wizardURL=page.url();
     await page.locator('#booking-form [name="customerName"]').fill('Persona de prueba');
     await page.locator('#booking-form [name="customerEmail"]').fill('sin-cupo@example.test');
-    await page.locator('#booking-form [type="submit"]').click();
+    await page.locator('[form="booking-form"][type="submit"]').click();
     await page.getByText('Ese horario ya no está disponible. Consulta otros horarios.',{exact:true}).waitFor();
     assert.equal(confirmedCount,0);
     assert.equal(await page.locator('#booking-form [name="customerName"]').inputValue(),'Persona de prueba');
@@ -412,12 +485,14 @@ test('authenticated workspace navigation and scrolling through today’s reserva
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       if(process.env.UX_CAPTURE)await page.locator('#detail-dialog').screenshot({path:`/tmp/booking-wizard-data-${width}.png`});
     }
-    await page.locator('#booking-form [type="submit"]').click();
+    await page.locator('[form="booking-form"][type="submit"]').click();
     await page.locator('[data-wizard-confirm]').waitFor();
+    assert.ok(await page.locator('.booking-wizard-body').evaluate(el=>getComputedStyle(el).backgroundColor!=='rgba(0, 0, 0, 0)'&&parseFloat(getComputedStyle(el).paddingTop)>0));
+    assert.ok(await page.locator('.booking-wizard-footer').evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.booking-wizard-body').getBoundingClientRect().bottom));
     assert.equal(await page.locator('.booking-wizard-review dt').filter({hasText:/^Nombre$/}).count(),1);
     assert.equal(await page.locator('.profession-pill').textContent(),'Psicólogo(a)');
     assert.ok(await page.locator('.booking-wizard-review dt').evaluateAll(items=>items.every(el=>Number(getComputedStyle(el).fontWeight)>=600)));
-    await assertStableModal();
+    await assertAdaptiveModal();
     assert.equal(confirmedCount,0);
     assert.equal(page.url(),wizardURL);
     assert.ok(await page.locator('#detail-dialog').evaluate(dialog=>dialog.open));
@@ -427,22 +502,26 @@ test('authenticated workspace navigation and scrolling through today’s reserva
       if(process.env.UX_CAPTURE)await page.locator('#detail-dialog').screenshot({path:`/tmp/booking-wizard-review-${width}.png`});
     }
     await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await page.locator('#detail-dialog').evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
     const motionCount=await page.evaluate(()=>window.wizardMotion.length);
     await page.locator('.booking-wizard-actions [data-wizard-step="1"]').click();
-    await assertStableModal();
+    await assertAdaptiveModal();
     assert.equal(await page.evaluate(()=>window.wizardMotion.length),motionCount);
     await page.emulateMedia({reducedMotion:'no-preference'});
     assert.equal(await page.locator('#booking-form [name="customerName"]').inputValue(),'Persona de prueba');
     assert.equal(await page.locator('#booking-form [name="customerEmail"]').inputValue(),'persona@example.test');
-    await page.locator('#booking-form [type="submit"]').click();
+    await page.locator('[form="booking-form"][type="submit"]').click();
     await page.locator('[data-wizard-confirm]').click();
     await page.getByText('El horario dejó de estar disponible. Vuelve a revisar la reserva.',{exact:true}).waitFor();
     assert.ok(await page.locator('#detail-dialog').evaluate(dialog=>dialog.open));
     await page.locator('.booking-wizard-actions [data-wizard-step="1"]').click();
-    await page.locator('#booking-form [type="submit"]').click();
+    await page.locator('[form="booking-form"][type="submit"]').click();
     await page.locator('[data-wizard-confirm]').evaluate(button=>{if(button instanceof HTMLButtonElement){button.click();button.click();}});
     await page.locator('.booking-wizard-success h3').waitFor();
-    await assertStableModal();
+    await assertAdaptiveModal();
+    assert.ok(modalHeights.some((height,index)=>index>0&&height>modalHeights[index-1]+1),'Modal grows for longer steps');
+    assert.ok(modalHeights.some((height,index)=>index>0&&height<modalHeights[index-1]-1),'Modal shrinks for shorter steps');
+    assert.ok((await page.evaluate(()=>window.wizardResizes.length))>0,'Height changes animate');
     assert.equal(confirmedCount,2);
     assert.equal(preparedCount,3);
     assert.ok(discardedCount>=2);
@@ -450,6 +529,27 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     assert.equal(await page.locator('#tab-assistant').getAttribute('aria-selected'),'false');
     if(process.env.UX_CAPTURE)await page.locator('#detail-dialog').screenshot({path:'/tmp/booking-wizard-success.png'});
     await page.locator('[data-wizard-close]').click();
+    await page.locator('#tab-today').click();
+    await page.setViewportSize({width:1119,height:919});
+    await page.waitForTimeout(450);
+    const actions=await page.locator('#schedule-today [data-action="booking-form"], [data-widget="availability"] [data-action="availability-form"]').evaluateAll(buttons=>buttons.map(button=>button.getBoundingClientRect().bottom));
+    assert.equal(actions.length,2);assert.ok(Math.abs(actions[0]-actions[1])<2,'New booking and change date align at the bottom of their cards');
+    await page.evaluate(()=>{
+      window.workspaceSwipes=[];
+      const animate=Element.prototype.animate;
+      Element.prototype.animate=function(frames,options){if(this.matches('#pane-today,#pane-assistant'))window.workspaceSwipes.push({id:this.id,frames,duration:options.duration});return animate.call(this,frames,options);};
+    });
+    await page.locator('#tab-assistant').click();
+    await page.locator('#pane-assistant').waitFor({state:'visible'});
+    await page.locator('#tab-today').click();
+    const swipes=await page.evaluate(()=>window.workspaceSwipes);
+    assert.deepEqual(swipes.map(swipe=>swipe.id),['pane-assistant','pane-today']);
+    assert.ok(swipes.every(swipe=>swipe.duration===450&&swipe.frames[0].transform.includes('translateX')));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.locator('#tab-assistant').click();
+    assert.equal(await page.evaluate(()=>window.workspaceSwipes.length),2);
+    await page.locator('#tab-today').click();
+    await page.emulateMedia({reducedMotion:'no-preference'});
     await page.unroute('**/api/workspace/native');
     const managementBookings=reservations.slice(0,4).map((booking,index)=>({
       id:booking.id,version:1,service_id:7,professional_id:null,location_id:null,
@@ -589,6 +689,26 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     await page.goto(base+'/app');
     await page.locator('.billing-document-pill').waitFor();
     assert.equal(await page.locator('.billing-document-pill').textContent(),'2 docs. hoy');
+    assert.ok(await page.locator('[data-widget="billing"]').evaluate(card => {
+      const icon = card.querySelector('.widget-top > svg').getBoundingClientRect();
+      const button = card.querySelector('.widget-module-footer > a').getBoundingClientRect();
+      return Math.abs(button.right-icon.right)<1 && button.top>icon.bottom;
+    }));
+    billingError=true;
+    delaySummary=true;
+    await page.locator('#refresh-data').click();
+    await page.locator('#bento-grid[aria-busy="true"]').waitFor();
+    assert.equal(await page.locator('[data-widget="attention"] .attention-bookings').count(),1,'Keep loaded pending reservations during refresh');
+    await page.locator('#bento-grid[aria-busy="false"]').waitFor();
+    assert.match(await page.locator('#sync-status').textContent(),/Facturación/);
+    delaySummary=false;
+    await page.reload();
+    await page.locator('[data-widget="billing"] .widget-module-body strong').waitFor();
+    assert.equal(await page.locator('[data-widget="billing"] .widget-module-body .empty-mark').count(),0);
+    assert.equal(await page.locator('[data-widget="billing"] .widget-module-body strong').textContent(),'No se pudo cargar la información');
+    assert.equal(await page.locator('[data-widget="billing"] .widget-module-footer p').textContent(),'No pudimos cargar los datos. Intenta nuevamente.');
+    assert.equal(await page.locator('[data-widget="billing"] .widget-module-footer a').textContent(),'Ver facturación');
+    billingError=false;
     assert.equal(await page.locator('.fichas-preview').count(),0);
     const blocked=await page.goto(base+'/app/fichas');
     assert.equal(blocked.status(),403);
@@ -596,13 +716,25 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     await page.goto(base+'/administracion?workspace=1&tab=modules');
     await page.locator('#module-clinical-records').waitFor();
     assert.equal(await page.locator('#module-clinical-records').textContent(),'Activar');
+    const family=page.getByRole('region',{name:'Agendamiento y sus módulos'});
+    assert.equal(await family.locator('[data-module-card]').count(),3);
+    assert.equal(await family.getByRole('heading',{name:'Pacientes',exact:true}).count(),1);
+    assert.equal(await family.getByRole('heading',{name:'Fichas',exact:true}).count(),1);
+    assert.equal(await family.locator('[data-module-card="billing-cl"]').count(),0);
+    for(const width of [1087,390]){
+      await page.setViewportSize({width,height:919});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(process.env.UX_CAPTURE)await family.screenshot({path:`/tmp/module-family-${width}.png`});
+    }
+
     await page.locator('#module-clinical-records').click();
     await page.getByRole('button',{name:'Activar módulo',exact:true}).click();
-    await page.locator('#module-clinical-records').filter({hasText:'Desactivar'}).waitFor();
+    await page.locator('#module-clinical-records').filter({hasText:/^Desactivar$/}).waitFor();
     assert.equal(clinicalRecordsEnabled,true);
     await page.goto(base+'/app');
     await page.locator('[data-widget=fichas] a').waitFor();
-    await page.getByRole('link',{name:'Abrir fichas',exact:true}).click();
+    assert.equal(await page.locator('.fichas-preview h3').count(),0);
+    await page.getByRole('link',{name:'Ver fichas',exact:true}).click();
     await page.locator('[data-clinical-records]').waitFor();
     assert.equal(await page.locator('[data-clinical-records]').textContent().then(text=>text.trim()),'Fichas');
     assert.equal(await page.locator('[data-clinical-records] :is(input,textarea,form,table)').count(),0);
@@ -611,9 +743,9 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     assert.equal(restricted.status(),403);
     user.role='owner';
     await page.goto(base+'/administracion?workspace=1&tab=modules');
-    await page.locator('#module-clinical-records').filter({hasText:'Desactivar'}).click();
+    await page.locator('#module-clinical-records').filter({hasText:/^Desactivar$/}).click();
     await page.getByRole('button',{name:'Desactivar módulo',exact:true}).click();
-    await page.locator('#module-clinical-records').filter({hasText:'Activar'}).waitFor();
+    await page.locator('#module-clinical-records').filter({hasText:/^Activar$/}).waitFor();
     assert.equal(clinicalRecordsEnabled,false);
     await page.locator('#toggle-businesses').click();
     const businessQuery=page.getByRole('searchbox',{name:'Buscar por nombre, correo o negocio'});
