@@ -12,7 +12,8 @@ test('authenticated workspace navigation and scrolling through today’s reserva
   const host='127.0.0.1';
   const user = {id:1,role:'owner',name:'Alex Reyes',jobTitle:'',workspace:1};
   const reservations = Array.from({length:41}, (_, index) => ({
-    id: index + 1, customerName: ['Camila Rojas','Matías Soto','Francisca Díaz','Javiera Torres','Nicolás Pérez'][index] || 'Paciente de prueba ' + (index + 1),
+    id: index + 1, customerName: index === 38 ? 'María Fernanda del Carmen González Sepúlveda' : index === 39 ? 'Ana Ríos'
+      : ['Camila Rojas','Matías Soto','Francisca Díaz','Javiera Torres','Nicolás Pérez'][index] || 'Paciente de prueba ' + (index + 1),
     startAt: new Date(Date.parse('2026-12-12T13:00:00Z') + index*3600000).toISOString(), serviceName: 'Sesión individual', status: index === 0 ? 'completed' : index >= 37 ? 'pending' : 'confirmed',
   }));
   const legacyOrder = [{id:'upcoming',size:'expanded'}, {id:'appointments',size:'compact'}, {id:'attention',size:'medium'}, {id:'availability',size:'medium'}];
@@ -122,6 +123,10 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     await page.route('**/api/workspace/native',async route=>{
       const request=route.request();
       const body=request.method()==='POST'?request.postDataJSON():null;
+      if(body?.action==='tool'&&body.name==='getAppointmentDetails'){
+        const booking=reservations.find(row=>row.id===body.input.id);
+        return route.fulfill({json:{type:'AppointmentCard',source:'Reservas',data:{...booking,professionalName:'Alex Reyes'}}});
+      }
       if(body?.action!=='tool'||body.name!=='getAvailability')return route.continue();
       availabilityRequests.push(body.input);
       if(failAvailability){failAvailability=false;await new Promise(resolve=>setTimeout(resolve,250));return route.fulfill({status:503,json:{error:'Fallo de prueba'}});}
@@ -130,6 +135,24 @@ test('authenticated workspace navigation and scrolling through today’s reserva
         slots:day==='2026-12-14'?[]:Array.from({length:5},(_,i)=>({start:`${day}T${String(14+i).padStart(2,'0')}:00:00Z`,time:`${11+i}:00`}))}}});
     });
     assert.equal(await page.locator('#availability-times .slot:visible').count(),6);
+    await page.locator('#pending-people .appointment-card:visible').first().click();
+    const bookingDetail=page.locator('#detail-dialog[open] [data-component="AppointmentCard"]');
+    await bookingDetail.waitFor();
+    assert.deepEqual(await bookingDetail.evaluate(card=>{
+      const cardStyle=getComputedStyle(card);
+      const reschedule=getComputedStyle(card.querySelector('[data-reschedule]'));
+      const cancel=getComputedStyle(card.querySelector('[data-cancel]'));
+      return [cardStyle.padding,cardStyle.borderRadius,reschedule.backgroundColor,reschedule.color,cancel.backgroundColor,cancel.borderTopWidth,cancel.borderTopColor];
+    }),['0px','0px','rgb(37, 37, 39)','rgb(255, 255, 255)','rgb(255, 255, 255)','1px','rgb(215, 211, 223)']);
+    const originalViewport=page.viewportSize();
+    for (const [width,columns] of [[685,2],[320,1]]) {
+      await page.setViewportSize({width,height:919});
+      assert.equal(await bookingDetail.locator('.detail-grid').evaluate(grid=>
+        getComputedStyle(grid).gridTemplateColumns.split(' ').length
+      ),columns);
+    }
+    await page.setViewportSize(originalViewport);
+    await page.getByRole('button',{name:'Cerrar detalle',exact:true}).click();
     const homeStarts=await page.locator('#availability-times .slot').evaluateAll(buttons=>buttons.map(button=>Date.parse(button.dataset.slot)));
     assert.ok(homeStarts.slice(1).every((start,index)=>start-homeStarts[index]===45*60000));
     const previousAvailability=page.getByRole('button',{name:'Día anterior de disponibilidad',exact:true});
@@ -191,13 +214,61 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     }
     const attention = page.getByRole('region',{name:'Reservas pendientes de hoy'});
     await attention.getByText('Paciente de prueba 38').waitFor();
+    for(const width of [1302,945,880,879,629,598,595,575,568,567,390,320]){
+      await page.setViewportSize({width,height:1080});
+      const orderButtonRightGap=await page.locator('#customize').evaluate(button=>
+        button.closest('.today-heading').getBoundingClientRect().right-button.getBoundingClientRect().right
+      );
+      assert.ok(Math.abs(orderButtonRightGap)<1, `Order button right alignment at ${width}px`);
+      const twoColumns=width>=568&&width<880;
+      const desktopLayout=width>1100||twoColumns;
+      await page.waitForFunction(()=>document.querySelectorAll('#pending-people .appointment-card:not([hidden])').length===4);
+      await page.waitForFunction(paired=>document.querySelector('#pending-people .attention-people')?.classList.contains('pending-two-columns')===paired,twoColumns);
+      await page.waitForFunction(desktop=>document.querySelector('#pending-people [data-booking="39"]')
+        ?.classList.contains('pending-status-above')===desktop,width>1100);
+      assert.ok(await attention.locator('.appointment-card').evaluateAll((cards,paired)=>{
+        const [first,second,third]=cards.map(card=>card.getBoundingClientRect());
+        return paired
+          ? Math.abs(first.top-second.top)<1 && first.right<second.left && third.top>first.bottom
+          : first.bottom<second.top;
+      },twoColumns), `Pending card columns at ${width}px`);
+      assert.ok(await attention.locator('[data-booking="39"], [data-booking="40"]').evaluateAll((cards,{desktopLayout,twoColumns})=>cards.every(card=>{
+        const name=card.querySelector('.appointment-name');
+        const avatar=card.querySelector('.appointment-avatar').getBoundingClientRect();
+        const badge=card.querySelector('.status-label').getBoundingClientRect();
+        const hours=card.querySelector('.appointment-meta').getBoundingClientRect();
+        const title=name.getBoundingClientRect();
+        const textCenter=(title.top+(twoColumns?hours.bottom:title.bottom))/2;
+        const statusFits=desktopLayout
+          ? card.classList.contains('pending-status-above')
+            ? badge.bottom<Math.min(title.top,avatar.top)
+            : badge.left>=title.right && Math.abs((badge.top+badge.bottom)/2-textCenter)<1
+          : badge.top>=Math.max(hours.bottom,avatar.bottom) && Math.abs(badge.left-avatar.left)<1;
+        const avatarAligned=!twoColumns||Math.abs((avatar.top+avatar.bottom)/2-textCenter)<1;
+        const timeGap=hours.top-title.bottom;
+        return statusFits && avatarAligned && title.left>avatar.right && timeGap>=0
+          && (!twoColumns||timeGap<=2) && name.scrollWidth<=name.clientWidth;
+      }),{desktopLayout,twoColumns}), `Pending card alignment at ${width}px`);
+    }
     await page.setViewportSize({width:1054,height:919});
-    assert.equal(await attention.locator('.appointment-card:visible').count(), 2);
+    await page.waitForFunction(()=>document.querySelectorAll('#pending-people .appointment-card:not([hidden])').length===4);
+    const compactHeight=await attention.evaluate(region=>{
+      const widget=region.closest('.widget');
+      const list=region.querySelector('.attention-people');
+      const cards=[...list.querySelectorAll('.appointment-card')];
+      const grid=document.querySelector('#bento-grid');
+      const top=Math.min(widget.getBoundingClientRect().top,grid.getBoundingClientRect().top)
+        +window.scrollY+list.getBoundingClientRect().top-widget.getBoundingClientRect().top;
+      return Math.ceil(top+parseFloat(getComputedStyle(widget).paddingBottom)
+        +cards[0].offsetHeight+cards[1].offsetHeight+2*parseFloat(getComputedStyle(list).rowGap)+42);
+    });
+    await page.setViewportSize({width:1054,height:compactHeight});
+    await page.waitForFunction(()=>document.querySelectorAll('#pending-people .appointment-card:not([hidden])').length===2);
     const sharedStyles=await page.locator('#bento-grid').evaluate(grid=>{
       const pending=grid.querySelector('.attention-people:not([hidden]) .appointment-card');
       const today=grid.querySelector('.today-people .day-appointment-content');
       const padding=el=>['paddingTop','paddingRight','paddingBottom','paddingLeft'].map(key=>getComputedStyle(el)[key]);
-      const pills=[...grid.querySelectorAll('.today-people .status-label, .upcoming-list .status-label, .attention-people:not([hidden]) .status-label')];
+      const pills=[...grid.querySelectorAll('.today-people .status-label, .upcoming-list .status-label')];
       return {pending:padding(pending),today:padding(today),widths:pills.filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect().width)};
     });
     assert.deepEqual([sharedStyles.pending[1],sharedStyles.pending[3]],[sharedStyles.today[1],sharedStyles.today[3]]);
@@ -210,10 +281,13 @@ test('authenticated workspace navigation and scrolling through today’s reserva
         const badge = card.querySelector('.status-label');
         const bounds = card.getBoundingClientRect();
         const status = badge.getBoundingClientRect();
+        const title = card.querySelector('.appointment-name');
+        const avatar = card.querySelector('.appointment-avatar').getBoundingClientRect();
+        const hours = card.querySelector('.appointment-meta').getBoundingClientRect();
         return bounds.right <= card.closest('.widget').getBoundingClientRect().right
-          && getComputedStyle(badge).position === 'absolute'
-          && status.top > bounds.top && status.right < bounds.right
-          && status.bottom <= card.querySelector('.appointment-copy').getBoundingClientRect().top;
+          && status.top >= hours.bottom && status.right < bounds.right
+          && title.scrollWidth<=title.clientWidth
+          && Math.abs(status.left-avatar.left)<1;
       })));
     const pendingPager=page.locator('.pending-browser > .widget-pager');
     const pendingCount=pendingPager.locator('.pending-page-count');
@@ -249,6 +323,7 @@ test('authenticated workspace navigation and scrolling through today’s reserva
         && Math.abs(count.top+count.height/2-arrows.top-arrows.height/2)<1
         && Math.abs(footer-controls.bottom)<1 && controls.top>=cards.bottom+7;
     }));
+    await page.setViewportSize({width:1054,height:919});
     assert.equal(await page.locator('.hero-widget .upcoming-nav span').count(), 0);
     assert.equal(await page.locator('#schedule-today .schedule-preview-actions .upcoming-nav').count(), 1);
     await page.getByRole('button',{name:'Reservas siguientes de hoy'}).click();

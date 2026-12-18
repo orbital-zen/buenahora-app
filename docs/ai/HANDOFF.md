@@ -257,3 +257,19 @@ Las tarjetas de Hoy usan «Ver facturación» y «Ver fichas». El borde derecho
 El paginador de Pendientes queda al pie de la tarjeta, alineado con el borde derecho de las reservas, incluso al quedar espacio libre debajo de la lista.
 
 El pie de Pendientes muestra el avance a la izquierda, con el formato «2 de 4 personas», y las flechas a la derecha. Al cambiar de página, las tarjetas entran con un desplazamiento corto y un fundido de 280 ms. La altura también se anima si cambia y se respeta la preferencia de movimiento reducido.
+
+El avatar de cada reserva pendiente queda a la izquierda, con el nombre y la hora al lado. En escritorio el estado comparte la fila del nombre y pasa arriba si el nombre se cortaría. En la disposición apilada de Hoy, con al menos 480 px de ancho interior, se muestran dos tarjetas por fila. Dentro de ellas se alinean el avatar, el nombre y el estado, y el nombre puede ocupar varias líneas. En los demás casos de tablet y móvil, el estado va debajo de la información y se alinea con el borde izquierdo del avatar. En estas tarjetas se oculta la marca «· prueba» de los nombres ficticios. La paginación toma en cuenta la altura de cada fila y el pie aparece cuando la lista necesita más de una página.
+
+Próximas reservas conserva 20 px de margen por encima y el cálculo de filas de Hoy reserva el espacio de ese pie. La tarjeta de horarios adapta su cuadrícula al ancho disponible, con hasta cuatro columnas y un máximo de tres en móvil. En el detalle de una reserva se quita el relleno de la tarjeta interna, se muestra Reagendar en negro y Cancelar reserva en blanco con borde.
+
+El contenedor interno del detalle de reserva tiene esquinas rectas y el botón Cancelar reserva usa un borde suave. Los datos se organizan en dos columnas a partir de 26 rem de ancho interior y en una columna por debajo.
+
+Cuando se muestran dos tarjetas de Pendientes por fila, la hora queda justo debajo del nombre y el avatar y el estado se centran respecto al bloque de texto. Ordenar queda al borde derecho de la cabecera de Hoy en todos los anchos.
+
+## Flujo de caja pendiente de revisión
+
+El usuario pidió pausar la integración. El [PR #1](https://github.com/orbital-zen/buenahora-app/pull/1) queda abierto contra `main`, con la revisión en el commit `3b91d22`. La copia de trabajo está en `/Users/cristiandinamarca/.codex/worktrees/cash-flow-review/buenahora-app`, rama `codex/cash-flow-review`. Los cambios se publicaron en la rama del PR.
+
+El módulo registra ingresos y egresos por fecha efectiva, calcula el saldo hasta el día local del negocio, reintenta altas sin duplicarlas y pagina y filtra movimientos en el servidor. Pasaron las pruebas locales de tipos, compilación y PostgreSQL desechable. En Chrome se comprobó la paginación y un reintento tras perder la respuesta. La importación desde Agenda depende de contar con un registro confiable de la fecha y el importe efectivos del cobro.
+
+Al retomar, preparar una vista previa separada con datos ficticios para revisar la pantalla y el flujo de registro. La integración queda pendiente de decisión. Si se integra, el despliegue requiere las migraciones `20261218_120000_cash_flow` y `20261218_130000_cash_flow_request_keys`. Revisar checks de GitHub solo si el usuario lo solicita.

@@ -9,10 +9,11 @@ export function appointmentRows(
   rows: any[],
   timezone = "America/Santiago",
   showDate = false,
-  card = false,
+  card: boolean | "pending" = false,
 ) {
   return rows.map((booking) => {
-    const name = booking.customerName || "Paciente";
+    const pending = card === "pending";
+    const name = (pending ? booking.customerName?.replace(/\s*·\s*prueba\s*$/i, "") : booking.customerName) || "Paciente";
     const hours = time(booking.startAt, timezone);
     const date = showDate
       ? new Date(booking.startAt).toLocaleDateString("es-CL", {
@@ -26,7 +27,7 @@ export function appointmentRows(
     const title = `<p class="appointment-name" title="${escape(name)}">${escape(name)}</p>`;
     if (card) {
       const initials = appointmentInitials(name);
-      const meta = [date, hours, service].filter(Boolean).join(" · ");
+      const meta = pending ? hours : [date, hours, service].filter(Boolean).join(" · ");
       return `<button type="button" ${action}><div class="appointment-row">
         <span class="appointment-avatar" aria-hidden="true">${escape(initials)}</span>
         <div class="appointment-copy">${title}<p class="appointment-meta" title="${escape(meta)}">${escape(meta)}</p></div>

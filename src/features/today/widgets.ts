@@ -5,7 +5,6 @@ import {currency,statusLabels,time} from '@/lib/api/contracts';
 import {appointmentRows} from '@/features/appointments/components/rows';
 import {documentTable} from '@/features/billing/components/table';
 import {selectedAvailability,availabilityDayNavigation} from './availability';
-export const WIDGET_PAGE_SIZE = 2;
 
 function billingModuleCard(amount:number,count:number,currencyCode:string,example=false) {
   return `<div class="billing-overview widget-module-body">
@@ -20,9 +19,8 @@ function billingModuleCard(amount:number,count:number,currencyCode:string,exampl
 
 
 function widgetPager(id: string, total: number, peopleCount: number, previous: string, next: string) {
-  if (total <= WIDGET_PAGE_SIZE) return "";
-  return `<div class="widget-pager" data-page="0" data-total="${total}" data-people-count="${peopleCount}">
-    <span class="pending-page-count" aria-live="polite">${WIDGET_PAGE_SIZE} de ${peopleCount} personas</span>
+  return `<div class="widget-pager" data-page="0" data-total="${total}" data-people-count="${peopleCount}" hidden>
+    <span class="pending-page-count" aria-live="polite"></span>
     <div class="pending-page-arrows">
       <button type="button" data-pager-step="-1" aria-label="${previous}" aria-controls="${id}" aria-disabled="true">‹</button>
       <button type="button" data-pager-step="1" aria-label="${next}" aria-controls="${id}" aria-disabled="false">›</button>
@@ -175,10 +173,7 @@ function renderWidget(id: string) {
             return `<div class="attention-bookings">
               <div class="pending-browser" data-paged-widget="pending" data-page-key="${Number(people[0].id)}">
                 <div id="pending-people" role="region" aria-label="Reservas pendientes de hoy">
-                  ${Array.from({ length: Math.ceil(people.length / WIDGET_PAGE_SIZE) }, (_, page) =>
-                    `<div class="attention-people" data-page-index="${page}" ${page ? "hidden" : ""}>
-                      ${appointmentRows(people.slice(page * WIDGET_PAGE_SIZE, (page + 1) * WIDGET_PAGE_SIZE), summary.timezone, false, true)}
-                    </div>`).join("")}
+                  <div class="attention-people">${appointmentRows(people, summary.timezone, false, "pending")}</div>
                 </div>
                 ${widgetPager("pending-people", people.length, Math.max(people.length, item.count), "Pendientes anteriores", "Pendientes siguientes")}
               </div>
