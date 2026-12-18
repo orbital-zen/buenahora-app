@@ -19,6 +19,7 @@ import * as reservationPackages from "./20261118_060000_reservations_packages";
 import * as reservationPaymentHolds from "./20261118_070000_reservations_payment_holds";
 
 import * as practiceProfiles from './20261212_210000_practice_profiles';
+import * as cashFlow from './20261218_120000_cash_flow';
 export const migrations = [
   {
     up: migration_20261113_185307_initial.up,
@@ -40,4 +41,5 @@ export const migrations = [
  {up:workspaceNative.up,down:workspaceNative.down,name:"20261203_120000_workspace_native"},
  {up:publicReservations.up,down:publicReservations.down,name:"20261206_180000_public_reservations"},
  {up:practiceProfiles.up,down:practiceProfiles.down,name:"20261212_210000_practice_profiles"},
+ {up:cashFlow.up,down:cashFlow.down,name:"20261218_120000_cash_flow"},
 ];

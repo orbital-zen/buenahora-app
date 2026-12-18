@@ -257,3 +257,9 @@ Las tarjetas de Hoy usan «Ver facturación» y «Ver fichas». El borde derecho
 El paginador de Pendientes queda al pie de la tarjeta, alineado con el borde derecho de las reservas, incluso al quedar espacio libre debajo de la lista.
 
 El pie de Pendientes muestra el avance a la izquierda, con el formato «2 de 4 personas», y las flechas a la derecha. Al cambiar de página, las tarjetas entran con un desplazamiento corto y un fundido de 280 ms. La altura también se anima si cambia y se respeta la preferencia de movimiento reducido.
+
+## Flujo de caja (18 de diciembre de 2026)
+
+Nuevo módulo `cash-flow` en `/app/flujo-de-caja` (menú Administración → Flujo de caja), activable por negocio y sin dependencias. Solo titular/administrador. Ingresos = atenciones pagadas y no canceladas de la agenda (si Agendamiento está activo) + ingresos manuales; egresos manuales por categoría. Decisión de Cris: reservas pagadas + registro manual; la boleta de honorarios queda como fuente futura.
+
+Requiere ejecutar la migración `20261218_120000_cash_flow` (tablas `cash_flow_entries` y `cash_flow_audit`). Los movimientos se anulan, no se borran. La vista usa las tarjetas pastel de `workspace-surfaces.css` (azul gráfico, lavanda saldo, suave resumen, durazno egresos, salvia ingresos). Verificado con PostgreSQL local `_test` y navegador a 1440 px y 390 px con datos ficticios. Detalle en `modules/cash-flow/README.md`.

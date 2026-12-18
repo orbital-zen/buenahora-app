@@ -4,11 +4,12 @@ import {schedulingSection} from '@/features/appointments/catalog/navigation';
 import {payload} from '@/lib/api/server';
 import {canView,isAdmin} from '@/lib/permissions';
 import {clinicalRecordsEnabled} from '../../../modules/clinical-records/module';
+import {cashFlowEnabled} from '../../../modules/cash-flow/module';
 export const prerender=false;
 const route=(Astro.params.ruta||'').replace(/\/$/,'');
 if(route==='notificaciones')return Astro.redirect('/app?notificaciones=1',302);
 const settings=route==='configuracion'||route.startsWith('configuracion/');
-const area=route==='fichas'?'clinical-records':route==='pacientes'?'patients':schedulingSection('/app/'+route)?'reservations':
+const area=route==='fichas'?'clinical-records':route==='flujo-de-caja'?'cash-flow':route==='pacientes'?'patients':schedulingSection('/app/'+route)?'reservations':
  ['tienda/facturas-y-boletas','contabilidad','facturacion'].includes(route)?'billing':
  ['empresa/archivos','archivos','proyecto/archivos'].includes(route)?'files':
  ['empresa/documentos','documentos'].includes(route)?'documents':
@@ -16,6 +17,11 @@ const area=route==='fichas'?'clinical-records':route==='pacientes'?'patients':sc
  route==='recordatorios'?'reminders':route==='notificaciones'?'notifications':
  settings?(route.endsWith('integraciones')?'integrations':/empresa|logo-y-marca|apariencia|redes-sociales/.test(route)?'company':'settings'):null;
 if(!area)return new Response('Esta función ya no forma parte de BuenaHora.',{status:410,headers:{'Content-Type':'text/plain;charset=utf-8','Cache-Control':'private,no-store'}});
+if(area==='cash-flow'){
+ const user=Astro.locals.workspaceUser;
+ const access=user?await payload(Astro,'orbita-module-access').catch(()=>({modules:[]})):{modules:[]};
+ if(!user||!isAdmin(user)||!cashFlowEnabled(access.modules))Astro.response.status=403;
+}
 if(area==='clinical-records'){
  const user=Astro.locals.workspaceUser;
  const access=user?await payload(Astro,'orbita-module-access').catch(()=>({modules:[]})):{modules:[]};
