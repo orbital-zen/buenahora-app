@@ -67,11 +67,17 @@ test('cash flow: permissions, dated manual movements, idempotent creation, pagin
   assert.equal((await post(ownerActor,{action:'update',id,version:1,entry:{...rent,occurredOn:tomorrow}})).status,400);
   assert.equal((await post(ownerActor,{action:'update',id,version:99,entry:{...rent,amountMinor:200000}})).status,409);
   const updated=await post(ownerActor,{action:'update',id,version:1,entry:{...rent,amountMinor:200000}});assert.equal(updated.status,200);assert.equal(updated.data.version,2);
+  assert.deepEqual(await post(ownerActor,{action:'update',id,version:1,entry:{...rent,amountMinor:200000}}),updated,'retrying a saved edit returns its result');
+  assert.equal((await post(ownerActor,{action:'update',id,version:1,entry:{...rent,amountMinor:210000}})).status,409,'an old version cannot overwrite different values');
+  const otherOwner=actor(await user('owner',workspace,'other-owner'),'owner',workspace);
+  assert.equal((await post(otherOwner,{action:'update',id,version:1,entry:{...rent,amountMinor:200000}})).status,409,'another actor cannot claim an edit replay');
   assert.equal((await post(outsiderActor,{action:'void',id,version:2})).status,403);
   await grant(foreign,'cash-flow');
   assert.equal((await post(outsiderActor,{action:'void',id,version:2})).status,404,'cannot touch another business');
   assert.equal((await get(outsiderActor)).data.entries.length,0);
   assert.equal((await post(ownerActor,{action:'void',id,version:2})).status,200);
+  assert.equal((await post(ownerActor,{action:'void',id,version:2})).status,200,'retrying a saved void succeeds without another audit row');
+  assert.equal((await post(otherOwner,{action:'void',id,version:2})).status,404,'another actor cannot claim a void replay');
   summary=(await get(ownerActor)).data;assert.equal(summary.entries.length,1);assert.equal(Number(summary.monthly.at(-1).expenseMinor),0);
   assert.equal((await post(ownerActor,{action:'void',id,version:3})).status,404,'voided entries stay closed');
   const row=(await db.query('SELECT voided_at,voided_by FROM cash_flow_entries WHERE id=$1',[id])).rows[0];assert.ok(row.voided_at);assert.equal(row.voided_by,owner);

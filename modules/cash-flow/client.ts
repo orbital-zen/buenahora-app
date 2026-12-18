@@ -8,23 +8,29 @@ export function installCashFlow(ctx:Context){
   const message=root.querySelector<HTMLElement>('#cash-flow-message')!;
   let data:CashFlowSummary|null=null,busy=false,loadVersion=0;
   type Selection={months:number;page:number;filter:CashFlowFilter};
-  const current=():Selection=>({months:data?.months??6,page:data?.pagination.page??1,filter:data?.pagination.filter??'all'});
+  let selection:Selection={months:6,page:1,filter:'all'};
+  let loading:AbortController|null=null;
+  const current=():Selection=>({...selection});
   const api=async(init:RequestInit={},query?:URLSearchParams)=>{
-    const response=await fetch('/api/saas/cash-flow'+(query?'?'+query:''),{...init,headers:{'Content-Type':'application/json'}});
+    const response=await fetch('/api/saas/cash-flow'+(query?'?'+query:''),{...init,signal:init.signal??AbortSignal.timeout(25000),headers:{'Content-Type':'application/json'}});
     const body=await response.json().catch(()=>null);
     if(!response.ok||!body)throw Error(body?.error||'No pudimos completar la solicitud.');
     return body;
   };
   const show=(text:string)=>{message.textContent=text;message.hidden=!text;};
-  async function load(selection=current(),focus?:string){
+  async function load(requested=current(),focus?:string){
     const version=++loadVersion;
-    const query=new URLSearchParams({months:String(selection.months),page:String(selection.page),kind:selection.filter});
+    selection={...requested};
+    loading?.abort();
+    loading=new AbortController();
+    const query=new URLSearchParams({months:String(requested.months),page:String(requested.page),kind:requested.filter});
     if(!data)host.innerHTML='<div class="cf-card cf-loading" role="status">Cargando tu flujo de caja…</div>';
     host.setAttribute('aria-busy','true');
     try{
-      const result=await api({},query);
+      const result:CashFlowSummary=await api({signal:AbortSignal.any([loading.signal,AbortSignal.timeout(25000)])},query);
       if(version!==loadVersion)return;
       data=result;
+      selection={months:result.months,page:result.pagination.page,filter:result.pagination.filter};
       show('');
       draw();
       if(focus) (host.querySelector<HTMLElement>(focus+':not(:disabled)') ??
@@ -32,7 +38,10 @@ export function installCashFlow(ctx:Context){
     }catch(error){
       if(version!==loadVersion)return;
       show((error as Error).message);
-      if(data)draw();
+      if(data){
+        selection={months:data.months,page:data.pagination.page,filter:data.pagination.filter};
+        draw();
+      }
       else host.innerHTML='';
     }finally{
       if(version===loadVersion)host.removeAttribute('aria-busy');

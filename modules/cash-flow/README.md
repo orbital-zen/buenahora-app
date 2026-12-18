@@ -19,6 +19,8 @@ Módulo `cash-flow` para que el psicólogo vea ingresos, egresos y saldo de su c
 - Las altas usan un UUID por envío. La migración `20261218_130000_cash_flow_request_keys` permite devolver la misma alta si se reintenta con la misma clave y los mismos datos.
 - El servidor pagina y filtra los movimientos del período. El resumen conserva los totales de todo el período al cambiar el filtro o la página.
 - No se eliminan movimientos: se anulan (`voided_at`, `voided_by`) y cada alta, edición y anulación queda en `cash_flow_audit`. Ediciones con control de versión (409 si cambió).
+- Reintentar la última edición o anulación con el mismo usuario, versión original y datos devuelve su resultado guardado. Una versión antigua con datos distintos conserva el conflicto y cada operación genera una sola entrada de auditoría.
+- Las consultas conservan la selección más reciente de período y filtro. Una consulta nueva cancela la anterior y una respuesta atrasada se descarta. Si la consulta falla, se recupera la última selección cargada correctamente.
 - Desactivar el módulo bloquea el acceso sin borrar datos.
 - La descripción no debe contener nombres de pacientes ni datos clínicos (aviso en el formulario).
 
@@ -31,3 +33,5 @@ Módulo `cash-flow` para que el psicólogo vea ingresos, egresos y saldo de su c
 ## Pruebas
 
 `npm test` (incluye `tests/cash-flow.test.mjs`) y `npm --prefix services/payload run test:cash-flow-db` con `NATIVE_TEST_DATABASE_URL` local terminada en `_test`.
+
+`node tests/cash-flow-client.e2e.mjs` usa Chrome y una API interceptada para verificar cambios rápidos de período y filtro y la recuperación después de un error.

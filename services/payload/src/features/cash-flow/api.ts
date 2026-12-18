@@ -70,11 +70,15 @@ export async function cashFlowSummary(workspace:number,months:number,filter:Cash
     ), manual AS (
       SELECT e.* FROM cash_flow_entries e,bounds WHERE e.workspace_id=$1 AND e.voided_at IS NULL AND e.currency='CLP'
         AND e.occurred_on BETWEEN bounds.first AND bounds.last
+    ), monthly_totals AS (
+      SELECT to_char(occurred_on,'YYYY-MM') AS month,
+        coalesce(sum(amount_minor) FILTER (WHERE kind='income'),0)::bigint AS income,
+        coalesce(sum(amount_minor) FILTER (WHERE kind='expense'),0)::bigint AS expense
+      FROM manual GROUP BY 1
     ), monthly AS (
       SELECT s.month,
-        coalesce((SELECT sum(amount_minor) FROM manual WHERE kind='income' AND to_char(occurred_on,'YYYY-MM')=s.month),0)::bigint AS "incomeMinor",
-        coalesce((SELECT sum(amount_minor) FROM manual WHERE kind='expense' AND to_char(occurred_on,'YYYY-MM')=s.month),0)::bigint AS "expenseMinor"
-      FROM series s ORDER BY s.month
+        coalesce(t.income,0) AS "incomeMinor",coalesce(t.expense,0) AS "expenseMinor"
+      FROM series s LEFT JOIN monthly_totals t USING(month) ORDER BY s.month
     ), filtered AS (
       SELECT * FROM manual WHERE $4::text = 'all' OR kind = $4
     ), page_count AS (
@@ -144,9 +148,20 @@ export async function cashFlowPOST(req:PayloadRequest){
       const id=positiveId(body.id);
       if(!Number.isSafeInteger(body.version)||body.version<1)throw new ModuleError('Actualiza la página antes de guardar.');
       return response(await transaction(workspace,async client=>{
-        const current=(await client.query('SELECT *,occurred_on::text AS occurred_text FROM cash_flow_entries WHERE workspace_id=$1 AND id=$2 AND voided_at IS NULL FOR UPDATE',[workspace,id])).rows[0];
+        const current=(await client.query('SELECT *,occurred_on::text AS occurred_text FROM cash_flow_entries WHERE workspace_id=$1 AND id=$2 FOR UPDATE',[workspace,id])).rows[0];
         if(!current)throw new ModuleError('Movimiento no disponible.',404);
-        if(current.version!==body.version)throw new ModuleError('El movimiento cambió. Actualiza la página para ver la última versión.',409);
+        if(body.action==='void'&&current.voided_at&&current.version===body.version+1&&current.voided_by===actor)
+          return {voided:true,id};
+        if(current.voided_at)throw new ModuleError('Movimiento no disponible.',404);
+        if(current.version!==body.version){
+          if(body.action==='update'&&current.version===body.version+1){
+            const entry=validateCashFlowEntry(body.entry);
+            const latest=(await client.query('SELECT actor_id,action,data FROM cash_flow_audit WHERE workspace_id=$1 AND entry_id=$2 ORDER BY id DESC LIMIT 1',[workspace,id])).rows[0];
+            if(latest?.actor_id===actor&&latest.action==='update'&&Object.entries(entry).every(([key,value])=>latest.data.after?.[key]===value))
+              return {saved:true,id,version:current.version};
+          }
+          throw new ModuleError('El movimiento cambió. Actualiza la página para ver la última versión.',409);
+        }
         const before={kind:current.kind,category:current.category,occurredOn:current.occurred_text,amountMinor:Number(current.amount_minor),description:current.description};
         if(body.action==='void'){
           await client.query('UPDATE cash_flow_entries SET voided_at=now(),voided_by=$3,version=version+1,updated_at=now() WHERE workspace_id=$1 AND id=$2',[workspace,id,actor]);
