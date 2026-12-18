@@ -55,6 +55,7 @@ test('public demo button, drop feedback, local persistence and guided results',{
       assert.equal(await page.locator('#schedule-today .widget-top a').count(),0);
       assert.ok(await page.locator('.schedule-preview').evaluate(preview =>
         Math.abs(preview.getBoundingClientRect().bottom-preview.parentElement.getBoundingClientRect().bottom)<1
+        && getComputedStyle(preview).marginTop==='20px'
         && getComputedStyle(preview).paddingTop==='20px'));
       assert.equal(await page.locator('.schedule-panel-header a').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
       assert.equal(await page.locator('.schedule-preview-person').count(),2);
@@ -99,10 +100,10 @@ test('public demo button, drop feedback, local persistence and guided results',{
       const totalSlots = await times.count();
       assert.ok(totalSlots > 3, 'The demo needs more than one row of available hours');
       assert.equal(await page.locator('#availability-times .slot:visible').count(),totalSlots);
-      assert.ok(await times.evaluateAll(slots=>{
-        const rows=new Map();for(const slot of slots){const y=slot.getBoundingClientRect().y;rows.set(y,(rows.get(y)||0)+1);}
-        return [...rows.values()].every((count,index,all)=>count===(index===all.length-1?(slots.length%3||3):3));
-      }));
+      const columns=width===1440?4:width===992?2:3;
+      assert.equal(await page.locator('#availability-times').evaluate(grid =>
+        getComputedStyle(grid).gridTemplateColumns.split(' ').length),columns);
+      assert.ok(await times.evaluateAll(slots=>slots.every(slot=>slot.getBoundingClientRect().width>=72)));
       const nextSlots=page.getByRole('button',{name:'Día siguiente de disponibilidad',exact:true});
       const previousSlots=page.getByRole('button',{name:'Día anterior de disponibilidad',exact:true});
       const firstSlot=await times.first().getAttribute('data-slot');

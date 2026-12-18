@@ -5,7 +5,7 @@ import {appointmentRows} from "@/features/appointments/components/rows";
 import {installReorder} from "@/features/today/reorder";
 import {composeSchedulePanel,switchScheduleTab,groupedReservationLayout,arrangeScheduleCards,installScheduleSizing,type ScheduleTab} from '@/features/today/schedule-panel';
 import {changeAvailabilityDay,updateAvailabilitySlots} from '@/features/today/availability';
-import { WIDGET_PAGE_SIZE, renderTodayWidget, todayWidgetSubtitle } from '@/features/today/widgets';
+import { renderTodayWidget, todayWidgetSubtitle } from '@/features/today/widgets';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import {renderComponent as renderGenerativeComponent} from '@/features/assistant/renderers/components';
@@ -420,38 +420,111 @@ $("#bento-grid").addEventListener("scroll", (event) => {
   const more = list.querySelector<HTMLButtonElement>("[data-more-bookings]");
   if (more) void loadMoreBookings(more);
 }, true);
+const pendingPageStarts = new WeakMap<HTMLElement, number[]>();
+const pendingFitDimensions = new WeakMap<HTMLElement, string>();
+
 function showWidgetPage(navigation: HTMLElement, page: number, animate = false) {
   const total = Number(navigation.dataset.total);
-  const start = page * WIDGET_PAGE_SIZE;
-  if (start < 0 || start >= total) return;
-  const end = Math.min(start + WIDGET_PAGE_SIZE, total);
+  const pages = pendingPageStarts.get(navigation);
+  const start = pages?.[page];
+  if (start === undefined) return;
+  const end = pages?.[page+1] ?? total;
   const direction = Math.sign(page - Number(navigation.dataset.page));
-  const list = navigation.closest<HTMLElement>("[data-paged-widget]")!.querySelector<HTMLElement>("#pending-people")!;
+  const list = navigation.closest<HTMLElement>("[data-paged-widget]")!.querySelector<HTMLElement>(".attention-people")!;
   const shouldAnimate = animate && direction !== 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
   const previousHeight = shouldAnimate ? list.getBoundingClientRect().height : 0;
   list.getAnimations().forEach(animation => animation.cancel());
-  for (const entry of list.querySelectorAll<HTMLElement>("[data-page-index]")) {
-    entry.getAnimations().forEach(animation => animation.cancel());
-    entry.hidden = Number(entry.dataset.pageIndex) !== page;
-    if (shouldAnimate && !entry.hidden) {
-      entry.animate(
-        [{ opacity: 0, transform: `translateX(${direction * 8}px)` }, { opacity: 1, transform: "translateX(0)" }],
-        { duration: 280, easing: "cubic-bezier(.22,1,.36,1)" },
-      );
-    }
-  }
+  Array.from(list.children).forEach((entry, index) => {
+    (entry as HTMLElement).hidden = index < start || index >= end;
+  });
   const nextHeight = shouldAnimate ? list.getBoundingClientRect().height : 0;
-  if (shouldAnimate && Math.abs(previousHeight - nextHeight) > 1) {
+  if (shouldAnimate) {
+    const resize = Math.abs(previousHeight - nextHeight) > 1;
     list.animate(
-      [{ height: `${previousHeight}px`, overflow: "clip" }, { height: `${nextHeight}px`, overflow: "clip" }],
+      [
+        {opacity:0, transform:`translateX(${direction * 8}px)`, ...(resize ? {height:`${previousHeight}px`, overflow:"clip"} : {})},
+        {opacity:1, transform:"translateX(0)", ...(resize ? {height:`${nextHeight}px`, overflow:"clip"} : {})},
+      ],
       { duration: 280, easing: "cubic-bezier(.22,1,.36,1)" },
     );
   }
   navigation.dataset.page = String(page);
+  navigation.dataset.pageStart = String(start);
   navigation.querySelector(".pending-page-count")!.textContent = `${end} de ${navigation.dataset.peopleCount} personas`;
   navigation.querySelector('[data-pager-step="-1"]')!.setAttribute("aria-disabled", String(start === 0));
   navigation.querySelector('[data-pager-step="1"]')!.setAttribute("aria-disabled", String(end === total));
 }
+
+function fitPendingPage(widget: HTMLElement, previousOffset?: number) {
+  const list=widget.querySelector<HTMLElement>(".attention-people");
+  const navigation=widget.querySelector<HTMLElement>(".widget-pager");
+  const card=widget.closest<HTMLElement>('[data-widget="attention"]');
+  if (!list || !navigation || !card || !list.clientWidth) return;
+  const gap=parseFloat(getComputedStyle(list).rowGap)||0;
+  const cardTop=card.getBoundingClientRect().top+window.scrollY;
+  const gridTop=$('#bento-grid').getBoundingClientRect().top+window.scrollY;
+  const top=Math.min(cardTop,gridTop)+(list.getBoundingClientRect().top-card.getBoundingClientRect().top);
+  const cardPadding=parseFloat(getComputedStyle(card).paddingBottom)||0;
+  const available=window.innerHeight-top-cardPadding;
+  const desktop=matchMedia("(width > 1100px)").matches;
+  const twoColumns=matchMedia("(width < 880px)").matches && list.clientWidth>=480;
+  const desktopLayout=desktop||twoColumns;
+  const columns=twoColumns?2:1;
+  const dimensions=`${list.clientWidth}:${Math.round(available)}:${desktopLayout}:${columns}`;
+  if (pendingFitDimensions.get(widget)===dimensions && previousOffset===undefined) return;
+  pendingFitDimensions.set(widget,dimensions);
+
+  list.classList.toggle('pending-two-columns',twoColumns);
+  list.classList.toggle('pending-desktop-layout',desktopLayout);
+  const cards=Array.from(list.querySelectorAll<HTMLElement>('.appointment-card'));
+  cards.forEach(card=>{
+    card.hidden=false;
+    card.classList.remove('pending-status-above');
+  });
+  if (desktop) {
+    const needsTopRow=cards.map(card=>{
+      const name=card.querySelector<HTMLElement>('.appointment-name')!;
+      return name.scrollWidth>name.clientWidth;
+    });
+    cards.forEach((card,index)=>card.classList.toggle('pending-status-above',needsTopRow[index]));
+  }
+  const heights:number[]=[];
+  for(let index=0;index<cards.length;index+=columns) {
+    heights.push(Math.max(...cards.slice(index,index+columns).map(card=>card.offsetHeight)));
+  }
+  const footerHeight=parseFloat(getComputedStyle(widget).getPropertyValue('--pending-pager-height'))||40;
+  const pages=[0];
+  if (heights.reduce((height,rowHeight)=>height+rowHeight+gap,-gap)>available) {
+    const budget=available-footerHeight-gap;
+    let used=0;
+    for (const [index,height] of heights.entries()) {
+      if (used && used+gap+height>budget) {
+        pages.push(index*columns);
+        used=0;
+      }
+      used+=used?gap+height:height;
+    }
+  }
+  const offset=previousOffset??Number(navigation.dataset.pageStart??0);
+  pendingPageStarts.set(navigation,pages);
+  showWidgetPage(navigation,pages.findLastIndex(start=>start<=offset));
+  navigation.hidden=pages.length===1;
+}
+
+function fitPendingPages() {
+  for (const widget of $$('[data-paged-widget="pending"]')) fitPendingPage(widget);
+}
+let pendingSizeFrame=0;
+function schedulePendingSizing() {
+  cancelAnimationFrame(pendingSizeFrame);
+  pendingSizeFrame=requestAnimationFrame(fitPendingPages);
+}
+window.addEventListener("resize",schedulePendingSizing);
+void document.fonts.ready.then(()=>{
+  for (const widget of $$('[data-paged-widget="pending"]')) pendingFitDimensions.delete(widget);
+  schedulePendingSizing();
+});
+new ResizeObserver(schedulePendingSizing).observe($('#bento-grid'));
 installScheduleSizing($("#bento-grid"), updateRange);
 installDayAgendaGestures($("#bento-grid"), () => ({summary,authenticated,render:renderGrid}));
 $("#bento-grid").addEventListener("click", async (event) => {
@@ -527,10 +600,9 @@ function renderGrid() {
   const scrollPositions = new Map($$("[data-booking-list]").map(list => [
     list.dataset.bookingList, list.scrollTop,
   ]));
-  const pages = new Map($$("[data-paged-widget]").map(widget => [
-    widget.dataset.pagedWidget,
-    { key: widget.dataset.pageKey, page: Number(widget.querySelector<HTMLElement>(".widget-pager")?.dataset.page ?? 0) },
-  ]));
+  const previousWidget=$('[data-paged-widget="pending"]');
+  const previousPager=previousWidget?.querySelector<HTMLElement>(".widget-pager");
+  const previousOffset=Number(previousPager?.dataset.pageStart??0);
   $("#bento-grid").innerHTML = items
     .map((w, i) => {
       if (w.id === "documents" || w.id === "fichas") {
@@ -588,14 +660,9 @@ function renderGrid() {
       control.inert = true;
     }
   }
-  for (const widget of $$("[data-paged-widget]")) {
-    const previous = pages.get(widget.dataset.pagedWidget);
-    const navigation = widget.querySelector<HTMLElement>(".widget-pager");
-    if (navigation && previous?.key === widget.dataset.pageKey && previous?.page) {
-      const lastPage = Math.ceil(Number(navigation.dataset.total) / WIDGET_PAGE_SIZE) - 1;
-      showWidgetPage(navigation, Math.min(previous.page, lastPage));
-    }
-  }
+  const pendingWidget=$('[data-paged-widget="pending"]');
+  if(pendingWidget)fitPendingPage(pendingWidget,
+    pendingWidget.dataset.pageKey===previousWidget?.dataset.pageKey?previousOffset:0);
   for (const list of $$("[data-booking-list]")) {
     list.scrollTop = scrollPositions.get(list.dataset.bookingList) ?? 0;
     updateRange(list);

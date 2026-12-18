@@ -258,10 +258,20 @@ El paginador de Pendientes queda al pie de la tarjeta, alineado con el borde der
 
 El pie de Pendientes muestra el avance a la izquierda, con el formato «2 de 4 personas», y las flechas a la derecha. Al cambiar de página, las tarjetas entran con un desplazamiento corto y un fundido de 280 ms. La altura también se anima si cambia y se respeta la preferencia de movimiento reducido.
 
-## Flujo de caja (18 de diciembre de 2026)
+El avatar de cada reserva pendiente queda a la izquierda, con el nombre y la hora al lado. En escritorio el estado comparte la fila del nombre y pasa arriba si el nombre se cortaría. En la disposición apilada de Hoy, con al menos 480 px de ancho interior, se muestran dos tarjetas por fila. Dentro de ellas se alinean el avatar, el nombre y el estado, y el nombre puede ocupar varias líneas. En los demás casos de tablet y móvil, el estado va debajo de la información y se alinea con el borde izquierdo del avatar. En estas tarjetas se oculta la marca «· prueba» de los nombres ficticios. La paginación toma en cuenta la altura de cada fila y el pie aparece cuando la lista necesita más de una página.
 
-Nuevo módulo `cash-flow` en `/app/flujo-de-caja` (menú Administración → Flujo de caja), activable por negocio y sin dependencias. Solo titular/administrador. Los cobros de atenciones, otros ingresos y egresos se registran manualmente por fecha efectiva. La importación desde Agenda queda pendiente de una fuente que registre el importe y la fecha efectiva de cada pago.
+Próximas reservas conserva 20 px de margen por encima y el cálculo de filas de Hoy reserva el espacio de ese pie. La tarjeta de horarios adapta su cuadrícula al ancho disponible, con hasta cuatro columnas y un máximo de tres en móvil. En el detalle de una reserva se quita el relleno de la tarjeta interna, se muestra Reagendar en negro y Cancelar reserva en blanco con borde.
 
-Requiere las migraciones `20261218_120000_cash_flow` y `20261218_130000_cash_flow_request_keys`. Los movimientos se anulan y se auditan. Los reintentos de alta usan una clave por envío y la tabla pagina en el servidor, con totales independientes de la página y el filtro. Detalle en `modules/cash-flow/README.md`.
+El contenedor interno del detalle de reserva tiene esquinas rectas y el botón Cancelar reserva usa un borde suave. Los datos se organizan en dos columnas a partir de 26 rem de ancho interior y en una columna por debajo.
 
-Validación de la revisión: 53 pruebas web, tipos de los módulos y del backend, Astro y compilación local. PostgreSQL desechable cubrió altas concurrentes, reintentos tras anulación, aislamiento y acceso al último de 321 egresos. En Chrome a 390 px se comprobó el filtro, la segunda página y el reintento después de simular la pérdida de la respuesta.
+Cuando se muestran dos tarjetas de Pendientes por fila, la hora queda justo debajo del nombre y el avatar y el estado se centran respecto al bloque de texto. Ordenar queda al borde derecho de la cabecera de Hoy en todos los anchos.
+
+## Flujo de caja pendiente de revisión
+
+El usuario pidió pausar la integración. El [PR #1](https://github.com/orbital-zen/buenahora-app/pull/1) queda abierto contra `main`, con las correcciones adicionales de reintentos y filtros en el commit `063f257`. La copia de trabajo está en `/Users/cristiandinamarca/.codex/worktrees/cash-flow-review/buenahora-app`, rama `codex/cash-flow-review`. Los cambios se publicaron en la rama del PR.
+
+El módulo registra ingresos y egresos por fecha efectiva, calcula el saldo hasta el día local del negocio, reintenta altas sin duplicarlas y pagina y filtra movimientos en el servidor. Pasaron las pruebas locales de tipos, compilación y PostgreSQL desechable. En Chrome se comprobó la paginación y un reintento tras perder la respuesta. La importación desde Agenda depende de contar con un registro confiable de la fecha y el importe efectivos del cobro.
+
+Al retomar, preparar una vista previa separada con datos ficticios para revisar la pantalla y el flujo de registro. La integración queda pendiente de decisión. Si se integra, el despliegue requiere las migraciones `20261218_120000_cash_flow` y `20261218_130000_cash_flow_request_keys`. Revisar checks de GitHub solo si el usuario lo solicita.
+
+Revisión adicional del PR de flujo de caja. Las ediciones y anulaciones recuperan su resultado ante la pérdida de una respuesta, con control de actor, versión y auditoría. Los filtros conservan el período solicitado durante cargas simultáneas, cancelan la consulta anterior y recuperan la última selección válida si ocurre un error. Los totales mensuales se agrupan una sola vez. Pasaron 53 pruebas web, tipos web/backend, Astro sin diagnósticos, compilación, estructura, PostgreSQL desechable con ambas migraciones y Chrome con solicitudes interceptadas. La integración sigue pendiente y los checks de GitHub se revisan solo cuando el usuario lo solicite.
