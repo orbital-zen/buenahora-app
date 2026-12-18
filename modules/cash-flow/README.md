@@ -14,7 +14,7 @@ Módulo `cash-flow` para que el psicólogo vea ingresos, egresos y saldo de su c
 ## Reglas
 
 - Solo el titular o un administrador del negocio, con el módulo activo. La empresa se obtiene del JWT, nunca del navegador.
-- Los cobros de atenciones y demás ingresos se registran manualmente con la fecha en que se recibió el dinero. Los egresos se registran con la fecha del desembolso. La importación desde Agenda queda pendiente de una fuente que registre la fecha y el monto efectivos de cada pago.
+- Los cobros de atenciones y demás ingresos se registran manualmente con la fecha en que se recibió el dinero. Los egresos se registran con la fecha del desembolso. El saldo se calcula hasta hoy y solo se aceptan movimientos que ya ocurrieron, según la zona horaria del negocio. La importación desde Agenda queda pendiente de una fuente que registre la fecha y el monto efectivos de cada pago.
 - Los movimientos manuales se guardan en `cash_flow_entries`. Montos enteros en CLP.
 - Las altas usan un UUID por envío. La migración `20261218_130000_cash_flow_request_keys` permite devolver la misma alta si se reintenta con la misma clave y los mismos datos.
 - El servidor pagina y filtra los movimientos del período. El resumen conserva los totales de todo el período al cambiar el filtro o la página.

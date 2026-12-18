@@ -2,6 +2,7 @@ import type {Endpoint,PayloadRequest} from 'payload';
 import type {PoolClient} from 'pg';
 import {createHash} from 'node:crypto';
 import {reservationPool as db} from '../appointments/store.ts';
+import {businessDay} from '../assistant/contracts.ts';
 import {ModuleError,positiveId} from '../../modules/security.ts';
 import {isAdmin} from '../../access/permissions.ts';
 import {moduleGranted} from '../../modules/grants.ts';
@@ -46,15 +47,24 @@ function timezoneOf(value:unknown){
   if(typeof value==='string')try{new Intl.DateTimeFormat('es',{timeZone:value});return value;}catch{}
   return 'America/Santiago';
 }
+async function workspaceTimezone(workspace:number,connection:Pick<PoolClient,'query'>=db) {
+  const settings=(await connection.query('SELECT value FROM reservation_settings WHERE workspace_id=$1',[workspace])).rows[0]?.value;
+  return timezoneOf(settings?.timezone);
+}
+
+async function assertOccurred(client:PoolClient,workspace:number,day:string) {
+  const timezone=await workspaceTimezone(workspace,client);
+  if(day>businessDay(new Date(),timezone))throw new CashFlowInputError('La fecha del movimiento no puede ser futura.');
+}
 
 /** Only settled movements entered by actual cash date contribute to the summary. */
 export async function cashFlowSummary(workspace:number,months:number,filter:CashFlowFilter='all',page=1):Promise<CashFlowSummary>{
-  const settings=(await db.query('SELECT value FROM reservation_settings WHERE workspace_id=$1',[workspace])).rows[0]?.value;
-  const timezone=timezoneOf(settings?.timezone);
+  const timezone=await workspaceTimezone(workspace);
+  const today=businessDay(new Date(),timezone);
   const result=await db.query(`
     WITH bounds AS (
-      SELECT (date_trunc('month',(now() AT TIME ZONE $2)) - make_interval(months=>$3::integer-1))::date AS first,
-        (date_trunc('month',(now() AT TIME ZONE $2)) + interval '1 month - 1 day')::date AS last
+      SELECT (date_trunc('month',$2::date::timestamp) - make_interval(months=>$3::integer-1))::date AS first,
+        $2::date AS last
     ), series AS (
       SELECT to_char(m,'YYYY-MM') AS month FROM bounds,generate_series(bounds.first::timestamp,bounds.last::timestamp,interval '1 month') m
     ), manual AS (
@@ -84,7 +94,7 @@ export async function cashFlowSummary(workspace:number,months:number,filter:Cash
       'entries',coalesce((SELECT json_agg(json_build_object('id',id,'kind',kind,'category',category,'occurredOn',occurred_on::text,'amountMinor',amount_minor,
         'description',description,'version',version,'createdAt',created_at,'updatedAt',updated_at) ORDER BY occurred_on DESC,id DESC)
         FROM page_entries),'[]'::json)
-    ) AS summary`,[workspace,timezone,months,filter,page,PAGE_SIZE]);
+    ) AS summary`,[workspace,today,months,filter,page,PAGE_SIZE]);
   const summary=result.rows[0].summary;
   // bigint sums arrive as JSON numbers; amounts are bounded well below Number.MAX_SAFE_INTEGER.
   return {...summary,months,currency:'CLP',timezone};
@@ -123,6 +133,7 @@ export async function cashFlowPOST(req:PayloadRequest){
             throw new ModuleError('Este envío ya registró otro movimiento. Revisa la lista antes de crear uno nuevo.',409);
           return {saved:true,id:existing.id,version:1};
         }
+        await assertOccurred(client,workspace,entry.occurredOn);
         const row=(await client.query(`INSERT INTO cash_flow_entries(workspace_id,kind,category,occurred_on,amount_minor,description,created_by,request_key,request_fingerprint)
           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,version`,[workspace,entry.kind,entry.category,entry.occurredOn,entry.amountMinor,entry.description,actor,key,fingerprint])).rows[0];
         await audit(client,workspace,row.id,actor,'create',entry);
@@ -143,6 +154,7 @@ export async function cashFlowPOST(req:PayloadRequest){
           return {voided:true,id};
         }
         const entry=validateCashFlowEntry(body.entry);
+        await assertOccurred(client,workspace,entry.occurredOn);
         const row=(await client.query(`UPDATE cash_flow_entries SET kind=$3,category=$4,occurred_on=$5,amount_minor=$6,description=$7,version=version+1,updated_at=now()
           WHERE workspace_id=$1 AND id=$2 RETURNING version`,[workspace,id,entry.kind,entry.category,entry.occurredOn,entry.amountMinor,entry.description])).rows[0];
         await audit(client,workspace,id,actor,'update',{before,after:entry});

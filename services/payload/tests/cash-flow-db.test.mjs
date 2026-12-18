@@ -23,6 +23,7 @@ test('cash flow: permissions, dated manual movements, idempotent creation, pagin
   };
   const post=async(who,body)=>{const res=await cashFlowPOST({user:who,payload,method:'POST',headers:new Headers(),text:async()=>JSON.stringify(body)});return {status:res.status,data:await res.json()};};
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Santiago'}).format(new Date());
+  const tomorrow=new Date(Date.parse(today+'T12:00:00Z')+86400000).toISOString().slice(0,10);
   const rent={kind:'expense',category:'arriendo',occurredOn:today,amountMinor:180000,description:'TEST box'};
 
   assert.equal((await get(ownerActor)).status,403,'module not granted');
@@ -35,6 +36,9 @@ test('cash flow: permissions, dated manual movements, idempotent creation, pagin
   for(const bad of [{...rent,amountMinor:0},{...rent,amountMinor:12.5},{...rent,amountMinor:'180000'},{...rent,category:'talleres'},{...rent,kind:'transfer'},{...rent,occurredOn:'2026-02-30'},{...rent,description:'x'.repeat(201)}])
    assert.equal((await post(ownerActor,{action:'create',requestKey:randomUUID(),entry:bad})).status,400,JSON.stringify(bad));
   assert.equal((await post(ownerActor,{action:'create',entry:rent})).status,400);
+  const future=await post(ownerActor,{action:'create',requestKey:randomUUID(),entry:{...rent,occurredOn:tomorrow}});
+  assert.equal(future.status,400);
+  assert.match(future.data.error,/futura/);
   const createRent={action:'create',requestKey:randomUUID(),entry:rent};
   const [created,retried]=await Promise.all([post(ownerActor,createRent),post(ownerActor,createRent)]);
   assert.equal(created.status,200,JSON.stringify(created));
@@ -44,6 +48,7 @@ test('cash flow: permissions, dated manual movements, idempotent creation, pagin
 
   let summary=(await get(ownerActor)).data;
   assert.equal(summary.months,6);assert.equal(summary.monthly.length,6);
+  assert.equal(summary.to,today,'the reporting period ends on the business date');
   const current=summary.monthly.at(-1);assert.equal(current.month,today.slice(0,7));
   assert.equal(Number(current.expenseMinor),180000);assert.equal(Number(current.incomeMinor),90000);
   assert.equal(summary.entries.length,2);assert.deepEqual(summary.expenseCategories.map(c=>[c.category,Number(c.amountMinor)]),[['arriendo',180000]]);
@@ -59,6 +64,7 @@ test('cash flow: permissions, dated manual movements, idempotent creation, pagin
   assert.equal(summary.monthly.reduce((sum,m)=>sum+Number(m.incomeMinor),0),90000);
 
   const id=created.data.id;
+  assert.equal((await post(ownerActor,{action:'update',id,version:1,entry:{...rent,occurredOn:tomorrow}})).status,400);
   assert.equal((await post(ownerActor,{action:'update',id,version:99,entry:{...rent,amountMinor:200000}})).status,409);
   const updated=await post(ownerActor,{action:'update',id,version:1,entry:{...rent,amountMinor:200000}});assert.equal(updated.status,200);assert.equal(updated.data.version,2);
   assert.equal((await post(outsiderActor,{action:'void',id,version:2})).status,403);
@@ -87,8 +93,13 @@ test('cash flow: permissions, dated manual movements, idempotent creation, pagin
   assert.equal((await post(ownerActor,{action:'update',id:oldest.id,version:oldest.version,entry:{...rent,occurredOn:previousMonth}})).status,200);
   assert.equal((await post(ownerActor,{action:'void',id:oldest.id,version:oldest.version+1})).status,200);
   assert.deepEqual((await get(ownerActor,6,17,'expense')).data.pagination,{page:16,totalPages:16,totalEntries:320,filter:'expense'});
+  await db.query(`INSERT INTO cash_flow_entries(workspace_id,kind,category,occurred_on,amount_minor,created_by)
+    VALUES($1,'expense','arriendo',$2,1234,$3)`,[workspace,tomorrow,owner]);
+  const cutoff=(await get(ownerActor)).data;
+  assert.equal(cutoff.pagination.totalEntries,321,'future rows are excluded from the ledger view');
+  assert.equal(cutoff.monthly.at(-1).expenseMinor,0);
   await grant(workspace,'cash-flow',false);
   assert.equal((await get(ownerActor)).status,403,'disabling the module blocks access without deleting data');
-  assert.equal((await db.query('SELECT count(*)::int AS n FROM cash_flow_entries WHERE workspace_id=$1',[workspace])).rows[0].n,323);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM cash_flow_entries WHERE workspace_id=$1',[workspace])).rows[0].n,324);
  }finally{await db.end();}
 });

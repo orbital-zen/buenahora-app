@@ -90,7 +90,7 @@ export function cashFlowHTML(data:CashFlowSummary){
     <section class="cf-card cf-balance">
       <p class="cf-eyebrow">${glyph('calculator')}Saldo de ${esc(current?monthLabel(current.month,true):'este mes')}</p>
       <strong class="cf-big" data-negative="${currentTotals.net<0}">${esc(money(currentTotals.net))}</strong>
-      <p>${esc(money(currentTotals.income))} de ingresos y ${esc(money(currentTotals.expense))} de egresos este mes.</p>
+      <p>${esc(money(currentTotals.income))} de ingresos y ${esc(money(currentTotals.expense))} de egresos al ${esc(dayLabel(data.to))}.</p>
     </section>
     <section class="cf-card cf-summary" aria-labelledby="cf-summary-title">
       ${glyph('dollar')}<h2 id="cf-summary-title">Resumen del período</h2>
@@ -119,7 +119,7 @@ export function entryFormHTML(entry:CashFlowEntry|null,today:string){
       <label><input type="radio" name="kind" value="expense" ${kind==='expense'?'checked':''}/> Egreso</label>
     </fieldset>
     <label>Categoría<select name="category" required>${options(kind)}</select></label>
-    <div class="form-grid"><label>Fecha<input name="occurredOn" type="date" required value="${esc(entry?.occurredOn||today)}"/></label>
+    <div class="form-grid"><label>Fecha del cobro o pago<input name="occurredOn" type="date" required max="${esc(today)}" value="${esc(entry?.occurredOn||today)}"/></label>
     <label>Monto en pesos<input name="amount" inputmode="numeric" autocomplete="off" required placeholder="45.000" value="${entry?esc(entry.amountMinor.toLocaleString('es-CL')):''}"/></label></div>
     <label>Descripción <small>(opcional)</small><input name="description" maxlength="200" value="${esc(entry?.description||'')}" placeholder="Ej.: arriendo de box, marzo"/></label>
     <p class="field-hint">No anotes nombres de pacientes ni datos clínicos en la descripción.</p>

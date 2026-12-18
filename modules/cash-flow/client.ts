@@ -77,9 +77,11 @@ export function installCashFlow(ctx:Context){
     form.onsubmit=async event=>{
       event.preventDefault();if(busy)return;
       const values=new FormData(form);
+      const occurredOn=String(values.get('occurredOn')||'');
+      if(occurredOn>today())return fail('La fecha del movimiento no puede ser futura.');
       const amountMinor=parsePesos(String(values.get('amount')||''));
       if(!Number.isSafeInteger(amountMinor)||amountMinor<1)return fail('Escribe el monto en pesos, sin decimales. Ej.: 45.000');
-      const payload={kind:values.get('kind'),category:values.get('category'),occurredOn:values.get('occurredOn'),amountMinor,description:String(values.get('description')||'')};
+      const payload={kind:values.get('kind'),category:values.get('category'),occurredOn,amountMinor,description:String(values.get('description')||'')};
       busy=true;
       try{
         await api({method:'POST',body:JSON.stringify(entry?{action:'update',id:entry.id,version:entry.version,entry:payload}:{action:'create',requestKey,entry:payload})});
