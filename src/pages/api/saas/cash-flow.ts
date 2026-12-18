@@ -9,8 +9,13 @@ const handle: APIRoute = async (ctx) => {
     const raw = ctx.request.method === "POST" ? await ctx.request.text() : undefined;
     if (raw && raw.length > 4000) return json({ error: "Solicitud demasiado extensa." }, 413);
     const months = ctx.url.searchParams.get("months") === "12" ? "12" : "6";
+    const query = new URLSearchParams({
+      months,
+      page: ctx.url.searchParams.get("page") ?? "1",
+      kind: ctx.url.searchParams.get("kind") ?? "all",
+    });
     const res = await fetch(
-      setting(ctx, "PAYLOAD_URL").replace(/\/$/, "") + "/api/cash-flow" + (raw ? "" : "?months=" + months),
+      setting(ctx, "PAYLOAD_URL").replace(/\/$/, "") + "/api/cash-flow" + (ctx.request.method === "GET" ? "?" + query : ""),
       {
         method: ctx.request.method,
         headers: { "Content-Type": "application/json", Authorization: "JWT " + ctx.cookies.get(COOKIE)!.value },

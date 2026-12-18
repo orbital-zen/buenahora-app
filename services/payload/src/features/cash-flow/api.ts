@@ -1,12 +1,14 @@
 import type {Endpoint,PayloadRequest} from 'payload';
 import type {PoolClient} from 'pg';
+import {createHash} from 'node:crypto';
 import {reservationPool as db} from '../appointments/store.ts';
 import {ModuleError,positiveId} from '../../modules/security.ts';
 import {isAdmin} from '../../access/permissions.ts';
 import {moduleGranted} from '../../modules/grants.ts';
-import {validateCashFlowEntry,CashFlowInputError,type CashFlowSummary} from '../../../../../modules/cash-flow/domain.ts';
+import {validateCashFlowEntry,CashFlowInputError,type CashFlowFilter,type CashFlowSummary} from '../../../../../modules/cash-flow/domain.ts';
 
 const MODULE='cash-flow';
+const PAGE_SIZE=20;
 const response=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
 const workspaceOf=(user:any)=>Number(typeof user.workspace==='object'?user.workspace?.id:user.workspace);
 
@@ -45,11 +47,10 @@ function timezoneOf(value:unknown){
   return 'America/Santiago';
 }
 
-/** Monthly summary. Paid bookings are read from the agenda (same rule as its dashboard) and never copied. */
-export async function cashFlowSummary(workspace:number,months:number):Promise<CashFlowSummary>{
+/** Only settled movements entered by actual cash date contribute to the summary. */
+export async function cashFlowSummary(workspace:number,months:number,filter:CashFlowFilter='all',page=1):Promise<CashFlowSummary>{
   const settings=(await db.query('SELECT value FROM reservation_settings WHERE workspace_id=$1',[workspace])).rows[0]?.value;
   const timezone=timezoneOf(settings?.timezone);
-  const bookingsIncluded=!!(await db.query("SELECT 1 FROM module_grants WHERE workspace_id=$1 AND module_id='reservations' AND enabled=true",[workspace])).rowCount;
   const result=await db.query(`
     WITH bounds AS (
       SELECT (date_trunc('month',(now() AT TIME ZONE $2)) - make_interval(months=>$3::integer-1))::date AS first,
@@ -59,36 +60,46 @@ export async function cashFlowSummary(workspace:number,months:number):Promise<Ca
     ), manual AS (
       SELECT e.* FROM cash_flow_entries e,bounds WHERE e.workspace_id=$1 AND e.voided_at IS NULL AND e.currency='CLP'
         AND e.occurred_on BETWEEN bounds.first AND bounds.last
-    ), paid AS (
-      SELECT to_char((b.start_at AT TIME ZONE $2)::date,'YYYY-MM') AS month,b.amount_minor FROM reservation_bookings b,bounds
-      WHERE $4::boolean AND b.workspace_id=$1 AND b.payment_status='paid' AND b.status<>'canceled' AND b.currency='CLP'
-        AND (b.start_at AT TIME ZONE $2)::date BETWEEN bounds.first AND bounds.last
     ), monthly AS (
       SELECT s.month,
         coalesce((SELECT sum(amount_minor) FROM manual WHERE kind='income' AND to_char(occurred_on,'YYYY-MM')=s.month),0)::bigint AS "incomeMinor",
-        coalesce((SELECT sum(amount_minor) FROM paid WHERE paid.month=s.month),0)::bigint AS "bookingsMinor",
         coalesce((SELECT sum(amount_minor) FROM manual WHERE kind='expense' AND to_char(occurred_on,'YYYY-MM')=s.month),0)::bigint AS "expenseMinor"
       FROM series s ORDER BY s.month
+    ), filtered AS (
+      SELECT * FROM manual WHERE $4::text = 'all' OR kind = $4
+    ), page_count AS (
+      SELECT count(*) AS total, greatest(1,(count(*)+$6::bigint-1)/$6) AS pages FROM filtered
+    ), paging AS (
+      SELECT total, pages, least($5::bigint,pages) AS page FROM page_count
+    ), page_entries AS (
+      SELECT * FROM filtered ORDER BY occurred_on DESC,id DESC
+      LIMIT $6 OFFSET (SELECT (page-1)*$6 FROM paging)
     )
     SELECT json_build_object(
       'from',(SELECT first::text FROM bounds),'to',(SELECT last::text FROM bounds),
-      'monthly',coalesce((SELECT json_agg(monthly) FROM monthly),'[]'::json),
+      'monthly',coalesce((SELECT json_agg(monthly ORDER BY month) FROM monthly),'[]'::json),
       'expenseCategories',coalesce((SELECT json_agg(c ORDER BY c."amountMinor" DESC) FROM (SELECT category,sum(amount_minor)::bigint AS "amountMinor" FROM manual WHERE kind='expense' GROUP BY category) c),'[]'::json),
       'incomeCategories',coalesce((SELECT json_agg(c ORDER BY c."amountMinor" DESC) FROM (SELECT category,sum(amount_minor)::bigint AS "amountMinor" FROM manual WHERE kind='income' GROUP BY category) c),'[]'::json),
+      'pagination',(SELECT json_build_object('page',page,'totalPages',pages,'totalEntries',total,'filter',$4::text) FROM paging),
       'entries',coalesce((SELECT json_agg(json_build_object('id',id,'kind',kind,'category',category,'occurredOn',occurred_on::text,'amountMinor',amount_minor,
         'description',description,'version',version,'createdAt',created_at,'updatedAt',updated_at) ORDER BY occurred_on DESC,id DESC)
-        FROM (SELECT * FROM manual ORDER BY occurred_on DESC,id DESC LIMIT 300) recent),'[]'::json)
-    ) AS summary`,[workspace,timezone,months,bookingsIncluded]);
+        FROM page_entries),'[]'::json)
+    ) AS summary`,[workspace,timezone,months,filter,page,PAGE_SIZE]);
   const summary=result.rows[0].summary;
   // bigint sums arrive as JSON numbers; amounts are bounded well below Number.MAX_SAFE_INTEGER.
-  return {...summary,months,currency:'CLP',timezone,bookingsIncluded};
+  return {...summary,months,currency:'CLP',timezone};
 }
 
 export async function cashFlowGET(req:PayloadRequest){
   try{
     const workspace=await guard(req);
-    const months=new URL(req.url||'http://local/').searchParams.get('months')==='12'?12:6;
-    return response(await cashFlowSummary(workspace,months));
+    const params=new URL(req.url||'http://local/').searchParams;
+    const months=params.get('months')==='12'?12:6;
+    const filter=params.get('kind')??'all';
+    const page=Number(params.get('page')??'1');
+    if(!Number.isSafeInteger(page)||page<1||(filter!=='all'&&filter!=='income'&&filter!=='expense'))
+      throw new ModuleError('Página o filtro no válido.');
+    return response(await cashFlowSummary(workspace,months,filter,page));
   }catch(error){return failure(error);}
 }
 export async function cashFlowPOST(req:PayloadRequest){
@@ -98,9 +109,22 @@ export async function cashFlowPOST(req:PayloadRequest){
     const body=await bodyOf(req);
     if(body.action==='create'){
       const entry=validateCashFlowEntry(body.entry);
+      const key=body.requestKey;
+      if(typeof key!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key))
+        throw new ModuleError('Identificador de solicitud no válido.');
+      const fingerprint=createHash('sha256').update(JSON.stringify(entry)).digest('hex');
       return response(await transaction(workspace,async client=>{
-        const row=(await client.query(`INSERT INTO cash_flow_entries(workspace_id,kind,category,occurred_on,amount_minor,description,created_by)
-          VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,version`,[workspace,entry.kind,entry.category,entry.occurredOn,entry.amountMinor,entry.description,actor])).rows[0];
+        const existing=(await client.query(
+          'SELECT id,request_fingerprint FROM cash_flow_entries WHERE workspace_id=$1 AND request_key=$2',
+          [workspace,key],
+        )).rows[0];
+        if(existing){
+          if(existing.request_fingerprint!==fingerprint)
+            throw new ModuleError('Este envío ya registró otro movimiento. Revisa la lista antes de crear uno nuevo.',409);
+          return {saved:true,id:existing.id,version:1};
+        }
+        const row=(await client.query(`INSERT INTO cash_flow_entries(workspace_id,kind,category,occurred_on,amount_minor,description,created_by,request_key,request_fingerprint)
+          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,version`,[workspace,entry.kind,entry.category,entry.occurredOn,entry.amountMinor,entry.description,actor,key,fingerprint])).rows[0];
         await audit(client,workspace,row.id,actor,'create',entry);
         return {saved:true,id:row.id,version:row.version};
       }));

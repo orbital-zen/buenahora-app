@@ -1,4 +1,4 @@
-/** Cash flow for the practice: manual income/expense entries plus paid bookings as read-only income. */
+/** Cash flow for the practice, recorded by the actual date of each receipt or payment. */
 export const cashFlowModule={
   id:'cash-flow',
   name:'Flujo de caja',

@@ -14,15 +14,17 @@ Módulo `cash-flow` para que el psicólogo vea ingresos, egresos y saldo de su c
 ## Reglas
 
 - Solo el titular o un administrador del negocio, con el módulo activo. La empresa se obtiene del JWT, nunca del navegador.
-- Ingresos: atenciones con `payment_status='paid'` y no canceladas de la agenda (si Agendamiento está activo), más ingresos manuales. Las reservas no se copian a la tabla del módulo.
-- Egresos e ingresos manuales en `cash_flow_entries` (migración `20261218_120000_cash_flow`). Montos enteros en CLP.
+- Los cobros de atenciones y demás ingresos se registran manualmente con la fecha en que se recibió el dinero. Los egresos se registran con la fecha del desembolso. La importación desde Agenda queda pendiente de una fuente que registre la fecha y el monto efectivos de cada pago.
+- Los movimientos manuales se guardan en `cash_flow_entries`. Montos enteros en CLP.
+- Las altas usan un UUID por envío. La migración `20261218_130000_cash_flow_request_keys` permite devolver la misma alta si se reintenta con la misma clave y los mismos datos.
+- El servidor pagina y filtra los movimientos del período. El resumen conserva los totales de todo el período al cambiar el filtro o la página.
 - No se eliminan movimientos: se anulan (`voided_at`, `voided_by`) y cada alta, edición y anulación queda en `cash_flow_audit`. Ediciones con control de versión (409 si cambió).
 - Desactivar el módulo bloquea el acceso sin borrar datos.
 - La descripción no debe contener nombres de pacientes ni datos clínicos (aviso en el formulario).
 
 ## Fuera de alcance (trabajo futuro)
 
-- Ingresos desde boletas de honorarios emitidas (`billing-cl`), cuando la emisión desde reservas esté disponible.
+- Conciliación con boletas de honorarios de `billing-cl` y sus pagos efectivos.
 - Cálculo de retención de honorarios o impuestos: el módulo solo registra lo que la persona anota.
 - Exportación a Excel/PDF, saldo inicial y tarjeta en la pantalla Hoy.
 

@@ -16,11 +16,11 @@ test('peso parsing follows Chilean thousands separators without decimals',()=>{
  assert.equal(parsePesos('45000'),45000);
  for(const bad of ['45,5','4.50','abc','','45.000,50'])assert.ok(Number.isNaN(parsePesos(bad)),bad);
 });
-test('monthly totals include paid bookings as income and keep a running balance',()=>{
- const monthly=[{month:'2026-11',incomeMinor:100,bookingsMinor:400,expenseMinor:700},{month:'2026-12',incomeMinor:0,bookingsMinor:500,expenseMinor:100}];
+test('monthly totals use posted movements and keep a running balance',()=>{
+ const monthly=[{month:'2026-11',incomeMinor:500,expenseMinor:700},{month:'2026-12',incomeMinor:500,expenseMinor:100}];
  assert.deepEqual(cumulativeNet(monthly),[-200,200]);
- assert.deepEqual(periodTotals(monthly),{income:1000,expense:800,net:200,bookings:900});
- assert.equal(categoryLabel('income','agenda'),'Atenciones pagadas (Agenda)');
+ assert.deepEqual(periodTotals(monthly),{income:1000,expense:800,net:200});
+ assert.equal(categoryLabel('income','atenciones'),'Cobros de atenciones');
  assert.equal(categoryLabel('expense','desconocida'),'Sin categoría');
 });
 test('charts keep negative balances visible and use round axis steps',()=>{

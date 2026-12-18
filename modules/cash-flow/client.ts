@@ -1,28 +1,47 @@
 import {cashFlowHTML,entryFormHTML,categoryOptions} from './view.ts';
-import {parsePesos,type CashFlowKind,type CashFlowSummary} from './domain.ts';
+import {parsePesos,type CashFlowFilter,type CashFlowKind,type CashFlowSummary} from './domain.ts';
 type Context={modal:(html:string)=>void;close:()=>void;notify:(message:string)=>void};
 /** Web adapter for the cash-flow module. All amounts and permissions are validated again by Payload. */
 export function installCashFlow(ctx:Context){
   const root=document.querySelector<HTMLElement>('[data-panel=cash-flow]')!;
   const host=root.querySelector<HTMLElement>('#cash-flow-content')!;
   const message=root.querySelector<HTMLElement>('#cash-flow-message')!;
-  let months=6,visible=10,filter:'all'|CashFlowKind='all',data:CashFlowSummary|null=null,busy=false;
-  const api=async(init:RequestInit={})=>{
-    const response=await fetch('/api/saas/cash-flow'+(init.method==='POST'?'':'?months='+months),{...init,headers:{'Content-Type':'application/json'}});
-    const body=await response.json().catch(()=>({}));
-    if(!response.ok)throw Error(body.error||'No pudimos completar la solicitud.');
+  let data:CashFlowSummary|null=null,busy=false,loadVersion=0;
+  type Selection={months:number;page:number;filter:CashFlowFilter};
+  const current=():Selection=>({months:data?.months??6,page:data?.pagination.page??1,filter:data?.pagination.filter??'all'});
+  const api=async(init:RequestInit={},query?:URLSearchParams)=>{
+    const response=await fetch('/api/saas/cash-flow'+(query?'?'+query:''),{...init,headers:{'Content-Type':'application/json'}});
+    const body=await response.json().catch(()=>null);
+    if(!response.ok||!body)throw Error(body?.error||'No pudimos completar la solicitud.');
     return body;
   };
   const show=(text:string)=>{message.textContent=text;message.hidden=!text;};
-  async function load(){
+  async function load(selection=current(),focus?:string){
+    const version=++loadVersion;
+    const query=new URLSearchParams({months:String(selection.months),page:String(selection.page),kind:selection.filter});
     if(!data)host.innerHTML='<div class="cf-card cf-loading" role="status">Cargando tu flujo de caja…</div>';
-    try{data=await api();show('');draw();}
-    catch(error){show((error as Error).message);if(!data)host.innerHTML='';}
+    host.setAttribute('aria-busy','true');
+    try{
+      const result=await api({},query);
+      if(version!==loadVersion)return;
+      data=result;
+      show('');
+      draw();
+      if(focus) (host.querySelector<HTMLElement>(focus+':not(:disabled)') ??
+        host.querySelector<HTMLElement>('[data-cash-flow-page]:not(:disabled)'))?.focus();
+    }catch(error){
+      if(version!==loadVersion)return;
+      show((error as Error).message);
+      if(data)draw();
+      else host.innerHTML='';
+    }finally{
+      if(version===loadVersion)host.removeAttribute('aria-busy');
+    }
   }
   function draw(){
     if(!data)return;
     const selectedTab=host.querySelector('[role="tab"][aria-selected="true"]')?.id;
-    host.innerHTML=cashFlowHTML(data,filter,visible);
+    host.innerHTML=cashFlowHTML(data);
     const tabs=[...host.querySelectorAll<HTMLButtonElement>('.cf-main [role="tab"]')];
     const select=(selected:HTMLButtonElement)=>{for(const tab of tabs){const active=tab===selected;tab.setAttribute('aria-selected',String(active));tab.setAttribute('aria-pressed',String(active));tab.tabIndex=active?0:-1;document.getElementById(tab.getAttribute('aria-controls')!)!.hidden=!active;}};
     for(const [index,tab] of tabs.entries()){
@@ -30,14 +49,26 @@ export function installCashFlow(ctx:Context){
       tab.onkeydown=event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=tabs[event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+1)%tabs.length];select(next);next.focus();};
     }
     select(tabs.find(tab=>tab.id===selectedTab)||tabs[0]);
-    host.querySelector<HTMLSelectElement>('#cash-flow-period')!.onchange=event=>{months=Number((event.target as HTMLSelectElement).value)===12?12:6;void load();};
-    host.querySelectorAll<HTMLButtonElement>('[data-cash-flow-filter]').forEach(button=>button.onclick=()=>{filter=button.dataset.cashFlowFilter as typeof filter;visible=10;draw();host.querySelector<HTMLButtonElement>(`[data-cash-flow-filter="${filter}"]`)?.focus();});
-    const more=host.querySelector<HTMLButtonElement>('[data-cash-flow-more]');if(more)more.onclick=()=>{const first=visible;visible+=20;draw();host.querySelectorAll<HTMLButtonElement>('[data-cash-flow-edit]')[first]?.focus();};
+    host.querySelector<HTMLSelectElement>('#cash-flow-period')!.onchange=event=>{
+      const months=Number((event.target as HTMLSelectElement).value)===12?12:6;
+      void load({...current(),months,page:1},'#cash-flow-period');
+    };
+    host.querySelectorAll<HTMLButtonElement>('[data-cash-flow-filter]').forEach(button=>button.onclick=()=>{
+      const filter=button.dataset.cashFlowFilter as CashFlowFilter;
+      void load({...current(),filter,page:1},`[data-cash-flow-filter="${filter}"]`);
+    });
+    host.querySelectorAll<HTMLButtonElement>('[data-cash-flow-page]').forEach(button=>button.onclick=()=>{
+      const direction=button.dataset.cashFlowPage;
+      const selection=current();
+      void load({...selection,page:selection.page+(direction==='next'?1:-1)},`[data-cash-flow-page="${direction}"]`);
+    });
     host.querySelectorAll<HTMLButtonElement>('[data-cash-flow-edit]').forEach(button=>button.onclick=()=>edit(Number(button.dataset.cashFlowEdit)));
   }
   const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:data?.timezone||'America/Santiago'}).format(new Date());
   function edit(id:number|null){
+    if(busy)return;
     const entry=id?data?.entries.find(item=>item.id===id)||null:null;
+    const requestKey=entry?null:crypto.randomUUID();
     ctx.modal(entryFormHTML(entry,today()));
     const form=document.querySelector<HTMLFormElement>('#cash-flow-form')!;
     const error=form.querySelector<HTMLElement>('.cash-flow-error')!;
@@ -51,8 +82,11 @@ export function installCashFlow(ctx:Context){
       const payload={kind:values.get('kind'),category:values.get('category'),occurredOn:values.get('occurredOn'),amountMinor,description:String(values.get('description')||'')};
       busy=true;
       try{
-        await api({method:'POST',body:JSON.stringify(entry?{action:'update',id:entry.id,version:entry.version,entry:payload}:{action:'create',entry:payload})});
-        ctx.close();ctx.notify(entry?'Movimiento actualizado.':'Movimiento guardado.');await load();
+        await api({method:'POST',body:JSON.stringify(entry?{action:'update',id:entry.id,version:entry.version,entry:payload}:{action:'create',requestKey,entry:payload})});
+        ctx.close();
+        ctx.notify(entry?'Movimiento actualizado.':'Movimiento guardado.');
+        const selection=current();
+        await load(entry?selection:{...selection,page:1,filter:selection.filter===payload.kind?selection.filter:'all'});
       }catch(problem){fail((problem as Error).message);}
       finally{busy=false;}
     };

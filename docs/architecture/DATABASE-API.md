@@ -15,7 +15,7 @@
 | Payload `/api/users/login`, `/api/users/me` | Sesión existente | JWT; almacenamiento seguro de tokens debe diseñarse para mobile |
 | Payload `/api/orbita-reservations` (alias `/orbital-reservations`) | Catálogo, agenda, disponibilidad y acciones | JWT, permisos y empresa derivados del usuario |
 | Payload `/api/native-workspace` | Preferencias, conversaciones, herramientas y confirmaciones | JWT; firma interna sólo para mensajes del proveedor; no exponer el secreto a mobile |
-| Payload `/api/cash-flow` | Resumen mensual y movimientos del módulo Flujo de caja | JWT; sólo titular/administrador con el módulo activo; montos enteros CLP |
+| Payload `/api/cash-flow` | Resumen de caja y movimientos manuales por fecha efectiva. GET admite `months`, `kind` y `page`. El alta requiere `requestKey` (UUID). | JWT, solo titular/administrador con el módulo activo, montos enteros CLP |
 | Payload `/api/orbita-modules` | Módulo fiscal nativo | Sólo administradores; no usar escrituras fiscales sin revisión |
 | Astro `/api/reservas/publicas` | Reserva pública y gestión mediante token privado | Proxy web con control de origen; no sustituye una API mobile autenticada |
 | Astro `/api/saas/*` | Perfil, empresa, usuarios, archivos, Google y notificaciones | Cookie HttpOnly y protección de origen; depende de la sesión web |

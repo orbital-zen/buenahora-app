@@ -1,18 +1,20 @@
 /** Shared contract for the cash-flow module. Pure functions only: used by the web panel and the Payload API. */
 export type CashFlowKind='income'|'expense';
+export type CashFlowFilter='all'|CashFlowKind;
 export type CashFlowEntryInput={kind:CashFlowKind;category:string;occurredOn:string;amountMinor:number;description:string};
 export type CashFlowEntry=CashFlowEntryInput&{id:number;version:number;createdAt:string;updatedAt:string};
-export type CashFlowMonth={month:string;incomeMinor:number;bookingsMinor:number;expenseMinor:number};
+export type CashFlowMonth={month:string;incomeMinor:number;expenseMinor:number};
 export type CashFlowSummary={
-  from:string;to:string;months:number;currency:'CLP';timezone:string;bookingsIncluded:boolean;
+  from:string;to:string;months:number;currency:'CLP';timezone:string;
   monthly:CashFlowMonth[];
   expenseCategories:{category:string;amountMinor:number}[];
   incomeCategories:{category:string;amountMinor:number}[];
   entries:CashFlowEntry[];
+  pagination:{page:number;totalPages:number;totalEntries:number;filter:CashFlowFilter};
 };
 export const cashFlowCategories={
   income:[
-    {id:'atenciones',label:'Atenciones fuera de la agenda'},
+    {id:'atenciones',label:'Cobros de atenciones'},
     {id:'talleres',label:'Talleres y charlas'},
     {id:'supervision-dada',label:'Supervisión a colegas'},
     {id:'otros-ingresos',label:'Otros ingresos'},
@@ -28,11 +30,8 @@ export const cashFlowCategories={
     {id:'otros-egresos',label:'Otros egresos'},
   ],
 } as const satisfies Record<CashFlowKind,readonly {id:string;label:string}[]>;
-/** Income from paid bookings is computed from the agenda; it is never stored as a manual entry. */
-export const bookingsCategory={id:'agenda',label:'Atenciones pagadas (Agenda)'} as const;
 export const MAX_AMOUNT_MINOR=1_000_000_000;
 export function categoryLabel(kind:CashFlowKind,id:string){
-  if(kind==='income'&&id===bookingsCategory.id)return bookingsCategory.label;
   return cashFlowCategories[kind].find(category=>category.id===id)?.label||'Sin categoría';
 }
 export function validDate(value:unknown):value is string{
@@ -62,7 +61,7 @@ export function parsePesos(text:string){
   return Number(clean.replaceAll('.',''));
 }
 export function monthTotals(month:CashFlowMonth){
-  const income=month.incomeMinor+month.bookingsMinor;
+  const income=month.incomeMinor;
   return {income,expense:month.expenseMinor,net:income-month.expenseMinor};
 }
 /** Running balance from the first month shown; it does not include balances before the period. */
@@ -71,5 +70,5 @@ export function cumulativeNet(monthly:readonly CashFlowMonth[]){
   return monthly.map(month=>(total+=monthTotals(month).net));
 }
 export function periodTotals(monthly:readonly CashFlowMonth[]){
-  return monthly.reduce((sum,month)=>{const totals=monthTotals(month);return {income:sum.income+totals.income,expense:sum.expense+totals.expense,net:sum.net+totals.net,bookings:sum.bookings+month.bookingsMinor};},{income:0,expense:0,net:0,bookings:0});
+  return monthly.reduce((sum,month)=>{const totals=monthTotals(month);return {income:sum.income+totals.income,expense:sum.expense+totals.expense,net:sum.net+totals.net};},{income:0,expense:0,net:0});
 }

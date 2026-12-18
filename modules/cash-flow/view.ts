@@ -1,6 +1,6 @@
 import {uiIcon} from '../../src/components/ui/icons.ts';
 import {balanceChart,comparisonBars} from './chart.ts';
-import {bookingsCategory,cashFlowCategories,categoryLabel,cumulativeNet,monthTotals,periodTotals,type CashFlowEntry,type CashFlowKind,type CashFlowSummary} from './domain.ts';
+import {cashFlowCategories,categoryLabel,cumulativeNet,monthTotals,periodTotals,type CashFlowEntry,type CashFlowKind,type CashFlowSummary} from './domain.ts';
 
 export const esc=(value:unknown)=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]!);
 const pesos=new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0});
@@ -58,17 +58,17 @@ function entryRow(entry:CashFlowEntry){
   return `<tr><td>${esc(dayLabel(entry.occurredOn))}</td><td><span class="cf-kind" data-kind="${entry.kind}">${entry.kind==='income'?'Ingreso':'Egreso'}</span></td><td>${esc(categoryLabel(entry.kind,entry.category))}${entry.description?`<small>${esc(entry.description)}</small>`:''}</td><td class="cf-amount" data-kind="${entry.kind}">${sign} ${esc(money(entry.amountMinor))}</td><td><button type="button" class="button cf-edit" data-cash-flow-edit="${entry.id}" aria-label="Editar movimiento del ${esc(dayLabel(entry.occurredOn))}">Editar</button></td></tr>`;
 }
 const glyph=(icon:string)=>`<span class="round-glyph" aria-hidden="true">${uiIcon(icon,20)}</span>`;
-export function cashFlowHTML(data:CashFlowSummary,filter:'all'|CashFlowKind='all',visible=10){
+export function cashFlowHTML(data:CashFlowSummary){
   const totals=periodTotals(data.monthly);
   const current=data.monthly.at(-1);
   const currentTotals=current?monthTotals(current):{income:0,expense:0,net:0};
   const margin=totals.income?Math.round(totals.net/totals.income*100):null;
   const incomeSources=[
-    ...(data.bookingsIncluded&&totals.bookings?[{label:bookingsCategory.label,amountMinor:totals.bookings}]:[]),
     ...data.incomeCategories.map(item=>({label:categoryLabel('income',item.category),amountMinor:Number(item.amountMinor)})),
   ].sort((a,b)=>b.amountMinor-a.amountMinor);
   const expenses=data.expenseCategories.map(item=>({label:categoryLabel('expense',item.category),amountMinor:Number(item.amountMinor)}));
-  const entries=data.entries.filter(entry=>filter==='all'||entry.kind===filter);
+  const {page,totalPages,filter}=data.pagination;
+  const entries=data.entries;
   const period=`${monthLabel(data.from.slice(0,7),true)} a ${monthLabel(data.to.slice(0,7),true)}`;
   return `<div class="cf-layout">
   <div class="cf-primary">
@@ -80,9 +80,10 @@ export function cashFlowHTML(data:CashFlowSummary,filter:'all'|CashFlowKind='all
       <div role="tabpanel" id="cash-flow-balance-panel" aria-labelledby="cash-flow-balance-tab" hidden>${balance(data)}</div>
     </section>
     <section class="cf-card cf-entries" aria-labelledby="cf-entries-title">
-      <div class="cf-card-heading"><div><h2 id="cf-entries-title">Movimientos</h2><p>Registrados a mano. Las atenciones pagadas se suman solas desde la agenda.</p></div>
+      <div class="cf-card-heading"><div><h2 id="cf-entries-title">Movimientos</h2><p>Registra cada ingreso o egreso en la fecha en que recibiste o entregaste el dinero.</p></div>
       <div class="agenda-filters" role="group" aria-label="Filtrar movimientos">${(['all','income','expense'] as const).map(kind=>`<button type="button" data-cash-flow-filter="${kind}" aria-pressed="${filter===kind}">${kind==='all'?'Todos':kind==='income'?'Ingresos':'Egresos'}</button>`).join('')}</div></div>
-      ${entries.length?`<div class="cf-table-wrap"><table class="cf-table"><thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Categoría</th><th scope="col">Monto</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead><tbody>${entries.slice(0,visible).map(entryRow).join('')}</tbody></table></div>${entries.length>visible?`<div class="cf-more"><button type="button" class="button" data-cash-flow-more>Mostrar más (${entries.length-visible})</button></div>`:''}`:`<p class="cf-empty">${data.entries.length?'No hay movimientos de este tipo en el período.':'Aún no registras movimientos. Usa «Nuevo movimiento» para anotar un ingreso o un gasto.'}</p>`}
+      ${entries.length?`<div class="cf-table-wrap"><table class="cf-table"><thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Categoría</th><th scope="col">Monto</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead><tbody>${entries.map(entryRow).join('')}</tbody></table></div>`:`<p class="cf-empty">${filter==='all'?'Aún no registras movimientos en este período.':'No hay movimientos de este tipo en el período.'}</p>`}
+      ${totalPages>1?`<nav class="cf-more" aria-label="Páginas de movimientos"><button type="button" class="button" data-cash-flow-page="previous" ${page===1?'disabled':''}>Anterior</button><span>Página ${page} de ${totalPages}</span><button type="button" class="button" data-cash-flow-page="next" ${page===totalPages?'disabled':''}>Siguiente</button></nav>`:''}
     </section>
   </div>
   <aside class="cf-context" aria-label="Resumen del flujo de caja">
@@ -104,7 +105,7 @@ export function cashFlowHTML(data:CashFlowSummary,filter:'all'|CashFlowKind='all
     </section>
     <section class="cf-card cf-income" aria-labelledby="cf-income-title">
       ${glyph('calendar')}<h2 id="cf-income-title">Ingresos por origen</h2>
-      ${ranking(incomeSources,data.bookingsIncluded?'Las atenciones pagadas y otros ingresos aparecerán aquí.':'Los ingresos del período aparecerán aquí.',totals.income)}
+      ${ranking(incomeSources,'Los ingresos registrados del período aparecerán aquí.',totals.income)}
     </section>
   </aside>
   </div>`;

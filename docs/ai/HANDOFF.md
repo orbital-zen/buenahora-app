@@ -260,6 +260,8 @@ El pie de Pendientes muestra el avance a la izquierda, con el formato «2 de 4 p
 
 ## Flujo de caja (18 de diciembre de 2026)
 
-Nuevo módulo `cash-flow` en `/app/flujo-de-caja` (menú Administración → Flujo de caja), activable por negocio y sin dependencias. Solo titular/administrador. Ingresos = atenciones pagadas y no canceladas de la agenda (si Agendamiento está activo) + ingresos manuales; egresos manuales por categoría. Decisión de Cris: reservas pagadas + registro manual; la boleta de honorarios queda como fuente futura.
+Nuevo módulo `cash-flow` en `/app/flujo-de-caja` (menú Administración → Flujo de caja), activable por negocio y sin dependencias. Solo titular/administrador. Los cobros de atenciones, otros ingresos y egresos se registran manualmente por fecha efectiva. La importación desde Agenda queda pendiente de una fuente que registre el importe y la fecha efectiva de cada pago.
 
-Requiere ejecutar la migración `20261218_120000_cash_flow` (tablas `cash_flow_entries` y `cash_flow_audit`). Los movimientos se anulan, no se borran. La vista usa las tarjetas pastel de `workspace-surfaces.css` (azul gráfico, lavanda saldo, suave resumen, durazno egresos, salvia ingresos). Verificado con PostgreSQL local `_test` y navegador a 1440 px y 390 px con datos ficticios. Detalle en `modules/cash-flow/README.md`.
+Requiere las migraciones `20261218_120000_cash_flow` y `20261218_130000_cash_flow_request_keys`. Los movimientos se anulan y se auditan. Los reintentos de alta usan una clave por envío y la tabla pagina en el servidor, con totales independientes de la página y el filtro. Detalle en `modules/cash-flow/README.md`.
+
+Validación de la revisión: 53 pruebas web, tipos de los módulos y del backend, Astro y compilación local. PostgreSQL desechable cubrió altas concurrentes, reintentos tras anulación, aislamiento y acceso al último de 321 egresos. En Chrome a 390 px se comprobó el filtro, la segunda página y el reintento después de simular la pérdida de la respuesta.
