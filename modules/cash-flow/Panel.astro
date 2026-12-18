@@ -1,0 +1,101 @@
+---
+import Icon from "../../src/components/ui/Icon.astro";
+---
+<section class="view cash-flow-module" data-panel="cash-flow" aria-labelledby="cash-flow-title">
+  <div class="cf-heading">
+    <div><p class="eyebrow">FINANZAS</p><h1 id="cash-flow-title">Flujo de caja</h1><p class="subtitle">Ingresos y egresos de tu consulta, mes a mes.</p></div>
+    <div class="cf-actions"><button type="button" class="icon-button" id="cash-flow-refresh" aria-label="Actualizar flujo de caja"><Icon name="rotate" size={18}/></button><button type="button" class="button primary" id="cash-flow-new"><Icon name="plus" size={16}/>Nuevo movimiento</button></div>
+  </div>
+  <p id="cash-flow-message" hidden class="section-note" role="status" aria-live="polite"></p>
+  <div id="cash-flow-content" aria-labelledby="cash-flow-title"></div>
+</section>
+<style>
+  /* Same surfaces as Hoy and Agenda: workspace-surfaces.css tokens, 20px cards, pastel backgrounds. */
+  .cash-flow-module { --cf-income: var(--ws-charcoal,#252527); --cf-expense: #e58a5f; --cf-line: #7460b9; }
+  .cf-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:32px; }
+  .cf-heading .eyebrow { font-size:12px; margin-bottom:12px; }
+  .cf-heading h1 { font-size:36px; font-weight:450; letter-spacing:-1.2px; line-height:1.15; }
+  .cf-heading .subtitle { color:var(--ws-muted,#707077); margin-top:8px; }
+  .cf-actions { display:flex; align-items:center; gap:12px; }
+  .cash-flow-module :global(.cf-layout) { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:24px; align-items:start; }
+  .cash-flow-module :global(:is(.cf-primary,.cf-context)) { display:flex; flex-direction:column; gap:24px; min-width:0; }
+  .cash-flow-module :global(.cf-card) { border-radius:20px; padding:36px; min-width:0; background:var(--ws-soft,#f3f1fb); color:var(--ws-ink,#1b1b1d); }
+  .cash-flow-module :global(.cf-main) { background:var(--ws-blue,#ecf5fc); }
+  .cash-flow-module :global(.cf-balance) { background:var(--ws-lavender,#dcd3ff); }
+  .cash-flow-module :global(.cf-expenses) { background:var(--ws-peach,#ffebdc); }
+  .cash-flow-module :global(.cf-income) { background:var(--ws-sage,#e5f3ed); }
+  .cash-flow-module :global(.cf-loading) { color:var(--ws-muted); }
+  .cash-flow-module :global(.cf-card-heading) { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
+  .cash-flow-module :global(.cf-card h2) { font-size:18px; font-weight:500; letter-spacing:-.4px; line-height:1.3; }
+  .cash-flow-module :global(.cf-card-heading p) { font-size:13px; color:var(--ws-muted); margin-top:6px; line-height:1.5; }
+  .cash-flow-module :global(.cf-card > .round-glyph) { margin-bottom:20px; }
+  .cash-flow-module :global(.cf-period select) { border:0; background:#fff; min-height:40px; padding:8px 16px; font-size:14px; }
+  .cash-flow-module :global(.cf-chart) { margin:24px 0 0; }
+  .cash-flow-module :global(.cf-chart svg) { display:block; width:100%; height:auto; overflow:visible; }
+  .cash-flow-module :global(.cf-chart text) { font-size:11px; fill:var(--ws-muted); }
+  .cash-flow-module :global(.cf-more) { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin-top:12px; }
+  .cash-flow-module :global(.cf-more .button) { background:#fff; border:0; }
+  .cash-flow-module :global(.cf-chart figcaption) { font-size:12px; color:var(--ws-muted); margin-top:12px; }
+  .cash-flow-module :global(.cf-gridline) { stroke:#25252718; stroke-dasharray:4 4; }
+  .cash-flow-module :global(.cf-zero) { stroke:#25252755; stroke-dasharray:none; }
+  .cash-flow-module :global(.cf-bar[data-series=income]) { fill:var(--cf-income); }
+  .cash-flow-module :global(.cf-bar[data-series=expense]) { fill:var(--cf-expense); }
+  .cash-flow-module :global(.cf-line) { stroke:var(--cf-line); }
+  .cash-flow-module :global(.cf-point) { fill:#fff; stroke:var(--cf-line); stroke-width:2; }
+  .cash-flow-module :global(.cf-sample) { fill:transparent; outline:none; cursor:default; }
+  .cash-flow-module :global(rect.cf-sample:is(:hover,:focus-visible)) { fill:#ffffff8c; }
+  .cash-flow-module :global(circle.cf-sample:is(:hover,:focus-visible)) { fill:#7460b92e; }
+  .cash-flow-module :global(.cf-legend) { display:flex; gap:16px; font-size:12px; color:var(--ws-muted); margin-bottom:8px; }
+  .cash-flow-module :global(.cf-legend span::before) { content:""; display:inline-block; width:9px; height:9px; border-radius:3px; margin-inline-end:6px; background:var(--cf-income); }
+  .cash-flow-module :global(.cf-legend [data-series=expense]::before) { background:var(--cf-expense); }
+  .cash-flow-module :global(.cf-eyebrow) { display:flex; align-items:center; gap:10px; font-size:13px; margin-bottom:24px; }
+  .cash-flow-module :global(.cf-big) { display:block; font-size:34px; font-weight:450; letter-spacing:-1.1px; font-variant-numeric:tabular-nums; line-height:1.15; }
+  .cash-flow-module :global(.cf-big[data-negative=true]) { color:#9a3a1e; }
+  .cash-flow-module :global(.cf-balance p:last-child) { font-size:14px; line-height:1.6; color:#5c556e; margin-top:12px; }
+  .cash-flow-module :global(.cf-summary .overview-metric) { display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:14px 0; border-bottom:1px solid #25252716; }
+  .cash-flow-module :global(.cf-summary .overview-metric:last-child) { border:0; padding-bottom:0; }
+  .cash-flow-module :global(.cf-summary .overview-metric span) { color:var(--ws-muted); }
+  .cash-flow-module :global(.cf-summary .overview-metric strong) { font-size:20px; letter-spacing:-.5px; }
+  .cash-flow-module :global(.cf-ranking) { list-style:none; margin:16px 0 0; padding:0; display:grid; gap:16px; }
+  .cash-flow-module :global(.cf-ranking li > div:first-child) { display:flex; justify-content:space-between; gap:12px; font-size:13px; }
+  .cash-flow-module :global(.cf-ranking strong) { font-weight:500; }
+  .cash-flow-module :global(.cf-ranking span) { color:var(--ws-muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .cash-flow-module :global(.cf-track) { margin-top:8px; height:6px; border-radius:999px; background:#ffffff99; overflow:hidden; }
+  .cash-flow-module :global(.cf-track span) { display:block; height:100%; border-radius:inherit; background:var(--ws-charcoal); }
+  .cash-flow-module :global(.cf-empty) { font-size:14px; color:var(--ws-muted); line-height:1.6; margin-top:12px; }
+  .cash-flow-module :global(.cf-table-wrap) { overflow-x:auto; }
+  .cash-flow-module :global(.cf-table) { width:100%; min-width:620px; border-collapse:separate; border-spacing:0 8px; }
+  .cash-flow-module :global(.cf-table th) { text-align:left; font-size:12px; font-weight:400; color:var(--ws-muted); padding:0 14px; }
+  .cash-flow-module :global(.cf-table td) { background:#fff; padding:14px; font-size:13px; vertical-align:middle; }
+  .cash-flow-module :global(.cf-table td:first-child) { border-radius:14px 0 0 14px; white-space:nowrap; }
+  .cash-flow-module :global(.cf-table td:last-child) { border-radius:0 14px 14px 0; text-align:right; }
+  .cash-flow-module :global(.cf-table small) { display:block; color:var(--ws-muted); margin-top:4px; font-size:12px; overflow-wrap:anywhere; }
+  .cash-flow-module :global(.cf-kind) { display:inline-flex; align-items:center; justify-content:center; min-width:72px; padding:5px 10px; border-radius:999px; font-size:12px; background:var(--ws-sage); }
+  .cash-flow-module :global(.cf-kind[data-kind=expense]) { background:var(--ws-peach); }
+  .cash-flow-module :global(.cf-amount) { font-variant-numeric:tabular-nums; font-weight:500; white-space:nowrap; }
+  .cash-flow-module :global(.cf-amount[data-kind=expense]) { color:#9a3a1e; }
+  .cash-flow-module :global(.cf-edit) { background:var(--ws-soft); border:0; min-height:34px; padding:6px 14px; font-size:13px; }
+  :global(#cash-flow-form .cash-flow-kind-picker) { display:flex; gap:1rem; border:0; padding:0; margin:0 0 .5rem; }
+  :global(#cash-flow-form .cash-flow-kind-picker label) { display:inline-flex; align-items:center; gap:.4rem; }
+  :global(#cash-flow-form .cash-flow-error:not([hidden])) { color:#9a3a1e; }
+  :global(#cash-flow-form .cash-flow-form-actions) { justify-content:flex-end; margin-top:1rem; }
+  @media (max-width:1100px) { .cash-flow-module :global(.cf-layout) { grid-template-columns:minmax(0,1fr) 280px; gap:20px; } }
+  @media (max-width:860px) {
+    .cash-flow-module :global(.cf-layout) { grid-template-columns:1fr; }
+    .cash-flow-module :global(.cf-card) { padding:24px; }
+    .cf-heading { flex-direction:column; align-items:flex-start; }
+    .cf-heading h1 { font-size:30px; }
+    .cash-flow-module :global(.cf-context) { order:-1; }
+    .cash-flow-module :global(.cf-chart text) { font-size:20px; }
+  }
+  @media (max-width:600px) {
+    .cash-flow-module :global(.cf-table) { min-width:0; border-spacing:0; }
+    .cash-flow-module :global(.cf-table thead) { display:none; }
+    .cash-flow-module :global(.cf-table tr) { display:grid; grid-template-columns:1fr auto; gap:6px 12px; background:#fff; border-radius:14px; padding:14px; margin-bottom:8px; }
+    .cash-flow-module :global(.cf-table td) { display:block; padding:0; background:none; border:0!important; border-radius:0!important; text-align:left!important; }
+    .cash-flow-module :global(.cf-table td:nth-child(1)) { color:var(--ws-muted); font-size:12px; }
+    .cash-flow-module :global(.cf-table td:nth-child(2)) { justify-self:end; }
+    .cash-flow-module :global(.cf-table td:nth-child(3)) { grid-column:1 / -1; }
+    .cash-flow-module :global(.cf-table td:nth-child(5)) { justify-self:end; }
+  }
+</style>

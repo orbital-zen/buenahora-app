@@ -40,6 +40,14 @@ export const workspaceNavigation = [
     category: "Administración",
     items: [
       {
+        name: "Flujo de caja",
+        href: "/app/flujo-de-caja",
+        permission: "calendar",
+        module: "cash-flow",
+        admin: true,
+        icon: "dollar",
+      },
+      {
         name: "Facturación",
         href: "/app/tienda/facturas-y-boletas",
         permission: "invoices",

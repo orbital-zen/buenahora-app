@@ -268,8 +268,12 @@ Cuando se muestran dos tarjetas de Pendientes por fila, la hora queda justo deba
 
 ## Flujo de caja pendiente de revisión
 
-El usuario pidió pausar la integración. El [PR #1](https://github.com/orbital-zen/buenahora-app/pull/1) queda abierto contra `main`, con la revisión en el commit `3b91d22`. La copia de trabajo está en `/Users/cristiandinamarca/.codex/worktrees/cash-flow-review/buenahora-app`, rama `codex/cash-flow-review`. Los cambios se publicaron en la rama del PR.
+El usuario pidió pausar la integración. El [PR #1](https://github.com/orbital-zen/buenahora-app/pull/1) queda abierto contra `main`, con las correcciones adicionales de reintentos y filtros en el commit `063f257`. La copia de trabajo está en `/Users/cristiandinamarca/.codex/worktrees/cash-flow-review/buenahora-app`, rama `codex/cash-flow-review`. Los cambios se publicaron en la rama del PR.
 
 El módulo registra ingresos y egresos por fecha efectiva, calcula el saldo hasta el día local del negocio, reintenta altas sin duplicarlas y pagina y filtra movimientos en el servidor. Pasaron las pruebas locales de tipos, compilación y PostgreSQL desechable. En Chrome se comprobó la paginación y un reintento tras perder la respuesta. La importación desde Agenda depende de contar con un registro confiable de la fecha y el importe efectivos del cobro.
 
 Al retomar, preparar una vista previa separada con datos ficticios para revisar la pantalla y el flujo de registro. La integración queda pendiente de decisión. Si se integra, el despliegue requiere las migraciones `20261218_120000_cash_flow` y `20261218_130000_cash_flow_request_keys`. Revisar checks de GitHub solo si el usuario lo solicita.
+
+Revisión adicional del PR de flujo de caja. Las ediciones y anulaciones recuperan su resultado ante la pérdida de una respuesta, con control de actor, versión y auditoría. Los filtros conservan el período solicitado durante cargas simultáneas, cancelan la consulta anterior y recuperan la última selección válida si ocurre un error. Los totales mensuales se agrupan una sola vez. Pasaron 53 pruebas web, tipos web/backend, Astro sin diagnósticos, compilación, estructura, PostgreSQL desechable con ambas migraciones y Chrome con solicitudes interceptadas. La integración sigue pendiente y los checks de GitHub se revisan solo cuando el usuario lo solicite.
+
+La rama del PR incorpora el main actual y pasó la prueba completa de navegación, Hoy y Agenda. La medición de la prueba de tarjetas espera el reajuste del navegador tras cambiar el viewport para evitar leer estilos de un nodo reemplazado durante el render.

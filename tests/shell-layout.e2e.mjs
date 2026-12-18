@@ -252,6 +252,7 @@ test('authenticated workspace navigation and scrolling through today’s reserva
     }
     await page.setViewportSize({width:1054,height:919});
     await page.waitForFunction(()=>document.querySelectorAll('#pending-people .appointment-card:not([hidden])').length===4);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const compactHeight=await attention.evaluate(region=>{
       const widget=region.closest('.widget');
       const list=region.querySelector('.attention-people');

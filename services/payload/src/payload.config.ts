@@ -16,6 +16,7 @@ import {publicReservationEndpoints} from './features/appointments/public.ts';
 import {whatsappReservationEndpoints} from './features/appointments/whatsapp.ts';
 import {nativeWorkspaceEndpoints} from './features/assistant/api.ts';
 import {platformAdminEndpoints} from './features/platform-admin/api.ts';
+import {cashFlowEndpoints} from './features/cash-flow/api.ts';
 import {inviteMemberEndpoint,acceptInvitationEndpoint} from './features/auth/invitations.ts';
 import {registrationEndpoint} from './features/auth/registration.ts';
 import {brandingEndpoint} from './features/company/branding.ts';
@@ -26,5 +27,5 @@ export default buildConfig({
  db:postgresAdapter({pool:{connectionString:process.env.DATABASE_URL},push:false,tablesFilter:['!billing_*','!reservation_*','!module_grant_events','!native_*','!comments','!vault','!polls','!poll_votes']}),
  collections:[ModuleInstallations,ModuleGrants,Users,Workspaces,Documents,Integrations,Deliveries,Notifications,Files,WorkspaceFiles,WorkspaceFolders],
  typescript:{outputFile:'src/payload-types.ts'},
- endpoints:[...nativeWorkspaceEndpoints,...modulesEndpoints,...reservationEndpoints,...publicReservationEndpoints,...whatsappReservationEndpoints,...platformAdminEndpoints,inviteMemberEndpoint,acceptInvitationEndpoint,brandingEndpoint,registrationEndpoint,meetingDirectoryEndpoint,notificationDirectoryEndpoint],
+ endpoints:[...nativeWorkspaceEndpoints,...modulesEndpoints,...reservationEndpoints,...publicReservationEndpoints,...whatsappReservationEndpoints,...platformAdminEndpoints,...cashFlowEndpoints,inviteMemberEndpoint,acceptInvitationEndpoint,brandingEndpoint,registrationEndpoint,meetingDirectoryEndpoint,notificationDirectoryEndpoint],
 });

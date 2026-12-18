@@ -127,7 +127,7 @@ jobs:
           process.exit(0);
           JS
       - name: Reservas, módulos, aislamiento y confirmaciones
-        run: node --import tsx --test --test-concurrency=1 --test-force-exit tests/reservations-db.test.mjs tests/public-reservations-db.test.mjs tests/native-workspace-db.test.mjs
+        run: node --import tsx --test --test-concurrency=1 --test-force-exit tests/reservations-db.test.mjs tests/public-reservations-db.test.mjs tests/native-workspace-db.test.mjs tests/cash-flow-db.test.mjs
       - name: Libro fiscal con certificados y transportes simulados
         run: npm run test:billing-db
 

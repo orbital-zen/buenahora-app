@@ -25,7 +25,8 @@
     "test:workspace-db": "node --import tsx --test tests/native-workspace-db.test.mjs",
     "retention:workspace": "node workers/native-retention.mjs",
     "reservations:messages": "node --experimental-strip-types workers/public-reservations-worker.mjs",
-    "test:public-reservations-db": "node --import tsx --test tests/public-reservations-db.test.mjs"
+    "test:public-reservations-db": "node --import tsx --test tests/public-reservations-db.test.mjs",
+    "test:cash-flow-db": "node --import tsx --test tests/cash-flow-db.test.mjs"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.92.1",
